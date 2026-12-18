@@ -1,0 +1,69 @@
+<app-modal
+  [isOpen]="isOpen()"
+  title="Modifica viaggio"
+  icon="edit"
+  (close)="closed.emit()">
+
+  <form [formGroup]="form" (ngSubmit)="save()">
+    <div class="form-group">
+      <label class="form-label" for="edit_title">Titolo del Viaggio *</label>
+      <input type="text" id="edit_title" formControlName="title" class="form-input" maxlength="120"
+        [attr.aria-invalid]="form.controls.title.invalid && form.controls.title.touched ? true : null">
+      @if (form.controls.title.invalid && form.controls.title.touched) {
+        <small class="form-error" role="alert">Il titolo deve avere almeno 3 caratteri.</small>
+      }
+    </div>
+
+    <div class="form-grid-2">
+      <div class="form-group">
+        <label class="form-label" for="edit_destination">Città / Destinazione *</label>
+        <app-city-autocomplete
+          inputId="edit_destination"
+          [control]="form.controls.destination"
+          placeholder="Es. Marsala"
+          (picked)="pickCity($event)" />
+      </div>
+      <div class="form-group">
+        <label class="form-label" for="edit_country">Nazione *</label>
+        <input type="text" id="edit_country" formControlName="country" class="form-input">
+      </div>
+    </div>
+
+    <div class="form-grid-2">
+      <div class="form-group">
+        <label class="form-label" for="edit_start">Data di Inizio *</label>
+        <input type="date" id="edit_start" formControlName="startDate" class="form-input">
+      </div>
+      <div class="form-group">
+        <label class="form-label" for="edit_end">Data di Fine *</label>
+        <input type="date" id="edit_end" formControlName="endDate" class="form-input">
+      </div>
+    </div>
+    @if (form.hasError('dateRange')) {
+      <p class="form-error" role="alert">La data di fine non può precedere la data di inizio.</p>
+    } @else if (stopsOutside().length) {
+      <p class="form-error" role="alert" data-cy="edit-stops-outside">
+        Con queste date il viaggio non arriva al giorno {{ lastStopDay() }}, dove ci sono tappe pianificate:
+        @for (s of stopsOutside(); track $index; let last = $last) {
+          <strong>{{ s.name }}</strong> (giorno {{ s.assignedDay }}){{ last ? '.' : ', ' }}
+        }
+        Spostale in un altro giorno o rimettile nel backlog, poi cambia le date.
+      </p>
+    }
+
+    <div class="form-group">
+      <label class="form-label" for="edit_budget">Budget Stimato a Persona ({{ trip()?.currency || 'EUR' }})</label>
+      <input type="number" id="edit_budget" formControlName="budgetEstimate" class="form-input" min="0" step="1">
+    </div>
+
+    <div class="form-group">
+      <label class="form-label" for="edit_notes">Note & Idee di Viaggio</label>
+      <textarea id="edit_notes" formControlName="notes" class="form-textarea" rows="3"></textarea>
+    </div>
+  </form>
+
+  <div modal-footer>
+    <button type="button" class="btn btn-secondary" (click)="closed.emit()">Annulla</button>
+    <button type="button" class="btn btn-primary" [disabled]="form.invalid || stopsOutside().length > 0" (click)="save()">Salva modifiche</button>
+  </div>
+</app-modal>
