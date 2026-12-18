@@ -1,4 +1,5 @@
 import { Trip, isProposal } from '../../../core/models/trip.model';
+import { LoadStatus } from '../../../core/models/load-status.model';
 
 /**
  * Funzioni pure della home «I tuoi viaggi» (#192): in che sezione sta un viaggio, giorni mancanti,
@@ -106,4 +107,31 @@ export function nextStopToday(
     .filter(s => s.day === day && !s.closed && !!s.time && s.time >= nowHm)
     .sort((a, b) => a.time!.localeCompare(b.time!));
   return stops.length ? { time: stops[0].time!, name: stops[0].name } : null;
+}
+
+// ── Stati della lista (#194) ──────────────────────────────────────────────
+
+/** Cosa mostra la home: scheletri, errore, primo accesso (nessun viaggio) o le sezioni. */
+export type HomeView = 'loading' | 'error' | 'empty' | 'content';
+
+/**
+ * Stato complessivo di più caricamenti: basta uno in corso (o non ancora partito) per dire «in corso»;
+ * finiti tutti, basta un errore per dire «errore». Nessun caricamento = «caricato».
+ */
+export function combineLoad(statuses: readonly LoadStatus[]): LoadStatus {
+  if (statuses.some(s => s === 'loading' || s === 'idle')) return 'loading';
+  if (statuses.includes('error')) return 'error';
+  return 'loaded';
+}
+
+/**
+ * Quale stato della home mostrare. I viaggi già salvati sul dispositivo si mostrano sempre (anche offline o se
+ * l'aggiornamento fallisce); senza viaggi: scheletri finché gruppi e viaggi non sono arrivati, poi l'errore se
+ * qualcosa è fallito, altrimenti il primo accesso.
+ */
+export function homeView(hasTrips: boolean, groups: LoadStatus, trips: readonly LoadStatus[]): HomeView {
+  if (hasTrips) return 'content';
+  const all = combineLoad([groups, ...trips]);
+  if (all === 'loading') return 'loading';
+  return all === 'error' ? 'error' : 'empty';
 }

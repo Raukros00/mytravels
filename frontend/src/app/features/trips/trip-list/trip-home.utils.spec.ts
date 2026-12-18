@@ -1,5 +1,5 @@
 import {
-  daysBetween, formatPastMonth, formatTripRange, nextStopToday, proposalsToVote, splitHomeSections, tripDayOf, triedPlacesCount,
+  combineLoad, daysBetween, formatPastMonth, homeView, formatTripRange, nextStopToday, proposalsToVote, splitHomeSections, tripDayOf, triedPlacesCount,
 } from './trip-home.utils';
 
 const trip = (startDate: string, endDate: string, decision?: 'proposal' | 'confirmed') => ({ startDate, endDate, decision });
@@ -168,6 +168,46 @@ describe('trip-home.utils', () => {
     it('è null se non resta niente o i dati non ci sono', () => {
       expect(nextStopToday(trip, 3, '18:00')).toBeNull();
       expect(nextStopToday({}, 3, '08:00')).toBeNull();
+    });
+  });
+
+  describe('combineLoad', () => {
+    it('in corso se almeno uno è in corso o non è ancora partito', () => {
+      expect(combineLoad(['loaded', 'loading', 'error'])).toBe('loading');
+      expect(combineLoad(['loaded', 'idle'])).toBe('loading');
+    });
+
+    it('errore se, finiti tutti, almeno uno è fallito', () => {
+      expect(combineLoad(['loaded', 'error'])).toBe('error');
+    });
+
+    it('caricato se tutti sono arrivati, o se non c\'è niente da caricare', () => {
+      expect(combineLoad(['loaded', 'loaded'])).toBe('loaded');
+      expect(combineLoad([])).toBe('loaded');
+    });
+  });
+
+  describe('homeView', () => {
+    it('con viaggi salvati mostra sempre le sezioni, anche durante il caricamento o dopo un errore', () => {
+      expect(homeView(true, 'loading', [])).toBe('content');
+      expect(homeView(true, 'error', ['error'])).toBe('content');
+    });
+
+    it('senza viaggi: scheletri finché gruppi o viaggi non sono arrivati', () => {
+      expect(homeView(false, 'idle', [])).toBe('loading');
+      expect(homeView(false, 'loading', [])).toBe('loading');
+      expect(homeView(false, 'loaded', ['loaded', 'loading'])).toBe('loading');
+      expect(homeView(false, 'error', ['loading'])).toBe('loading');
+    });
+
+    it('senza viaggi: errore se gruppi o viaggi non si sono caricati', () => {
+      expect(homeView(false, 'error', [])).toBe('error');
+      expect(homeView(false, 'loaded', ['loaded', 'error'])).toBe('error');
+    });
+
+    it('primo accesso: tutto caricato e nessun viaggio (anche senza gruppi)', () => {
+      expect(homeView(false, 'loaded', [])).toBe('empty');
+      expect(homeView(false, 'loaded', ['loaded', 'loaded'])).toBe('empty');
     });
   });
 });

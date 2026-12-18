@@ -23,7 +23,8 @@ import {
 } from '../models/trip.model';
 import { addDaysIso } from '../utils/date.utils';
 import { OfflineQueueService } from './offline-queue.service';
-import { NetworkStatusService } from './network-status.service';
+import { NetworkStatusService, TRIP_LIST_SAVED_ID } from './network-status.service';
+import { LoadStatus } from '../models/load-status.model';
 import { QueueCollection, applyPending, isNetworkError } from '../utils/offline-queue.utils';
 
 @Injectable({
@@ -59,6 +60,10 @@ export class TripService {
   // non esistono sul server, quindi non vanno mostrati (i dati demo locali usano lo stesso prefisso).
   private tripsSignal = signal<Trip[]>(this.cachedTrips());
   public readonly trips = this.tripsSignal.asReadonly();
+
+  /** Esito dell'ultimo caricamento dei viaggi di ogni gruppo, per id del gruppo (#194: stati della home). */
+  private listStatusSignal = signal<Record<string, LoadStatus>>({});
+  public readonly listStatus = this.listStatusSignal.asReadonly();
 
   // Confirmed trips for the active group, with the status derived from their dates
   public readonly activeGroupTrips = computed(() => {
@@ -105,7 +110,10 @@ export class TripService {
 
     // Logout: niente viaggi dell'utente precedente in memoria.
     effect(() => {
-      if (!this.authService.currentUser()) this.tripsSignal.set([]);
+      if (!this.authService.currentUser()) {
+        this.tripsSignal.set([]);
+        this.listStatusSignal.set({});
+      }
     });
 
     // When active group changes, fetch trips for that group from backend
@@ -151,11 +159,19 @@ export class TripService {
   }
 
   public loadTripsByGroup(groupId: string): void {
-    if (USE_MOCK_DATA) return;
-    this.apiService.get<Trip[]>(`/api/v1/trips/group/${groupId}`).subscribe({
-      next: (trips) => {
+    if (USE_MOCK_DATA) {
+      this.setListStatus(groupId, 'loaded');
+      return;
+    }
+    this.setListStatus(groupId, 'loading');
+    this.apiService.getResponse<Trip[]>(`/api/v1/trips/group/${groupId}`).subscribe({
+      next: (res) => {
         // Risposta arrivata dopo il logout: non va rimessa in cache.
         if (!this.authService.currentUser()) return;
+        this.setListStatus(groupId, 'loaded');
+        // #194: ora dei viaggi salvati sul dispositivo, per il banner offline della home (header Date, vedi markSaved).
+        this.network.markSaved(TRIP_LIST_SAVED_ID, res.headers.get('Date'));
+        const trips = res.body;
         if (trips) {
           const otherTrips = this.tripsSignal().filter(t => t.groupId !== groupId);
           const merged = [...trips.filter(t => !this.deletedIds.has(t.id)).map(t => this.withPendingChildren(t)), ...otherTrips];
@@ -164,9 +180,14 @@ export class TripService {
         }
       },
       error: (err) => {
+        if (this.authService.currentUser()) this.setListStatus(groupId, 'error');
         console.warn('Backend unavailable, using cached trips:', err.status, err.error?.message || err.message);
       }
     });
+  }
+
+  private setListStatus(groupId: string, status: LoadStatus): void {
+    this.listStatusSignal.update(all => all[groupId] === status ? all : { ...all, [groupId]: status });
   }
 
   /**

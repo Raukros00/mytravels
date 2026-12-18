@@ -9,6 +9,9 @@
   font-family: var(--font-sans);
 }
 
+/* ── Banner offline / errore di aggiornamento (#194) ── */
+.th-banner { margin-bottom: var(--space-4); }
+
 /* ── Testata ── */
 .th-head { display: flex; align-items: center; gap: var(--space-3); margin-bottom: var(--space-3); }
 .th-title { flex: 1; margin: 0; font: 800 28px/1.05 var(--font-display); letter-spacing: -0.03em; }
@@ -123,6 +126,32 @@
 .th-tile__meta { font: 500 12px/1.35 var(--font-sans); color: var(--ink-muted); }
 
 .th-only-desktop { display: none; }
+
+/* ── Errore di caricamento (#194) ── */
+.th-error {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-3);
+  max-width: 340px;
+  margin: 64px auto 0;
+  text-align: center;
+}
+.th-error__tag {
+  height: 28px;
+  padding: 0 10px;
+  border-radius: var(--radius-controllo);
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  background: var(--danger-bg);
+  color: var(--danger-ink);
+  font: 700 12px var(--font-sans);
+}
+.th-error__tag .material-symbols-outlined { font-size: 16px; color: var(--danger); }
+.th-error__title { margin: 0; font: 800 22px/1.2 var(--font-display); letter-spacing: -0.03em; }
+.th-error__text { margin: 0; font: 500 14px/1.45 var(--font-sans); color: var(--ink-body); }
+.th-error__retry { margin-top: 6px; }
 
 /* ── Desktop ── */
 @media (min-width: 768px) {
