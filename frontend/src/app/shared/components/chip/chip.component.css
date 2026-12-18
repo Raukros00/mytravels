@@ -1,0 +1,59 @@
+:host {
+  position: relative;
+  box-sizing: border-box;
+  height: 40px;
+  min-width: var(--touch-min);
+  flex-shrink: 0;
+  padding: 0 16px;
+  border: none;
+  border-radius: var(--radius-controllo);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  background: var(--card);
+  color: var(--ink);
+  box-shadow: inset 0 0 0 1px var(--dash);
+  font: 600 14px/1 var(--font-sans);
+  white-space: nowrap;
+  cursor: pointer;
+  touch-action: manipulation;
+  transition: background-color var(--motion-stato) var(--ease-uscita), box-shadow var(--motion-stato) var(--ease-uscita);
+}
+
+/* Area di tocco ≥44 anche quando il chip disegnato è più basso. */
+:host::after {
+  content: "";
+  position: absolute;
+  inset: -4px 0;
+}
+
+:host(:focus-visible) {
+  outline: var(--ring-focus) solid var(--focus);
+  outline-offset: 3px;
+}
+
+:host([aria-pressed="true"]) {
+  background: var(--basilico-100);
+  color: var(--ink);
+  box-shadow: inset 0 0 0 1.5px var(--confirm);
+}
+
+@media (hover: hover) {
+  :host([aria-pressed="false"]:not(:disabled):hover) { background: var(--lino-100); }
+}
+
+:host(.mc--s) { height: 36px; padding: 0 12px; font-size: 13px; }
+
+.mc__icon { font-size: 18px; }
+
+:host(:disabled) {
+  color: var(--ink-muted);
+  background: var(--lino-100);
+  box-shadow: none;
+  cursor: not-allowed;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :host { transition: none; }
+}
