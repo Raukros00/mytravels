@@ -47,7 +47,7 @@
     <span class="vo-sub">{{ o.sub }}</span>
   }
   <app-progress-bar class="vo-bar" [class.vo-bar--card]="o.winner && decided()" [value]="o.percent"
-    [tone]="(o.winner && decided()) || o.mine ? 'confirm' : 'action'"
+    [tone]="(markWinner() ? o.winner : (o.winner && decided()) || o.mine) ? 'confirm' : 'action'"
     [label]="o.label + ': ' + (o.votes === 1 ? '1 voto' : o.votes + ' voti')" />
   @if (o.voters) {
     <span class="vo-voters">{{ o.voters }}</span>

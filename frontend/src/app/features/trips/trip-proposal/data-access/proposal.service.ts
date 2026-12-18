@@ -31,6 +31,26 @@ export class ProposalService {
     return this.api.post<RemindResponse>(`${this.url(tripId)}/remind`, {});
   }
 
+  /** Chiude subito la votazione (chi l'ha creata): vince la più votata, con un pareggio si sceglie. */
+  close(tripId: string): Observable<ProposalView> {
+    return this.api.post<ProposalView>(`${this.url(tripId)}/close`, {});
+  }
+
+  /** Riapre una votazione chiusa o decisa con una nuova scadenza (ISO-8601 con fuso); i voti restano. */
+  reopen(tripId: string, deadline: string): Observable<ProposalView> {
+    return this.api.post<ProposalView>(`${this.url(tripId)}/reopen`, { deadline });
+  }
+
+  /** Risolve il pareggio: per ogni tipo a pari merito una delle opzioni in testa. */
+  choose(tripId: string, choice: { destinationOptionId?: string | null; datesOptionId?: string | null }): Observable<ProposalView> {
+    return this.api.post<ProposalView>(`${this.url(tripId)}/choose`, choice);
+  }
+
+  /** «Crea il viaggio»: la meta e le date vincenti diventano quelle del viaggio. */
+  confirm(tripId: string): Observable<ProposalView> {
+    return this.api.post<ProposalView>(`${this.url(tripId)}/confirm`, {});
+  }
+
   private url(tripId: string): string {
     return `/api/v1/trips/${encodeURIComponent(tripId)}/proposal`;
   }

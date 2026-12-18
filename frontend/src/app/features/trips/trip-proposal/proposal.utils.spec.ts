@@ -1,7 +1,8 @@
 import {
-  addUniqueRange, canRemindNow, deadlineBounds, deadlineError, deadlineErrorText, defaultDeadline, formatDeadlineLong,
-  formatDeadlineShort, formatTime, joinOr, membersWithYou, missingVoteKinds, optionLabel, pendingText, suggestedTitle,
-  toLocalInputValue, toOffsetIso, voteOptionIds, votePercent, votedText, votersSentence,
+  addUniqueRange, canRemindNow, chooserText, creatorText, deadlineBounds, deadlineError, deadlineErrorText, decidedSummary,
+  defaultDeadline, formatDeadlineLong, formatDeadlineShort, formatTime, joinOr, membersWithYou, missingVoteKinds, optionLabel,
+  pendingText, suggestedTitle, tieMessage, toLocalInputValue, toOffsetIso, voteOptionIds, votePercent, votedText,
+  votersSentence,
 } from './proposal.utils';
 
 // I test girano con TZ=Europe/Rome (vedi `npm run test:unit`).
@@ -133,6 +134,38 @@ describe('proposal.utils', () => {
       expect(canRemindNow(null, '2026-12-18T10:00:00Z')).toBeTrue();
       expect(canRemindNow('2026-12-18T09:30:00Z', '2026-12-18T10:00:00Z')).toBeFalse();
       expect(canRemindNow('2026-12-18T09:00:00Z', '2026-12-18T10:00:00Z')).toBeTrue();
+    });
+  });
+
+  describe('votazione chiusa (#204)', () => {
+    it('testo del pareggio calcolato dai dati', () => {
+      expect(tieMessage({ labels: ['Lecce', 'Polignano'], votes: 2 }, null))
+        .toBe('Pareggio sulla meta: Lecce e Polignano hanno 2 voti.');
+      expect(tieMessage(null, { labels: ['24 – 26 aprile', '1 – 3 maggio', '8 – 10 maggio'], votes: 1 }))
+        .toBe('Pareggio sulle date: 24 – 26 aprile, 1 – 3 maggio e 8 – 10 maggio hanno 1 voto.');
+      expect(tieMessage({ labels: ['Bari', 'Ostuni'], votes: 0 }, { labels: ['A', 'B'], votes: 1 }))
+        .toBe('Pareggio sulla meta (Bari e Ostuni non hanno voti) e sulle date (A e B hanno 1 voto).');
+      expect(tieMessage(null, null)).toBe('');
+      expect(tieMessage({ labels: ['Lecce'], votes: 2 }, null)).toBe('Pareggio sulla meta: ora è in testa Lecce con 2 voti.');
+    });
+
+    it('chi sceglie nel pareggio', () => {
+      expect(chooserText(true, 'Sofia')).toContain('Scegli tu');
+      expect(chooserText(false, 'Sofia')).toBe('Sceglie Sofia, che ha creato la proposta, o riapre il voto.');
+      expect(chooserText(false, null)).toBe('Sceglie un admin del gruppo, o riapre il voto.');
+    });
+
+    it('esito della votazione decisa', () => {
+      expect(decidedSummary('Lecce', '24 – 26 aprile', 4, 4)).toBe('Lecce, 24 – 26 aprile · hanno votato tutti');
+      expect(decidedSummary('Lecce', '24 – 26 aprile', 3, 4)).toBe('Lecce, 24 – 26 aprile · hanno votato 3 su 4');
+      expect(decidedSummary('Lecce', '24 – 26 aprile', 1, 4)).toBe('Lecce, 24 – 26 aprile · ha votato 1 su 4');
+      expect(decidedSummary('Lecce', '', 0, 4)).toBe('Lecce · nessuno ha votato');
+      expect(decidedSummary('Lecce', '24 – 26 aprile', 1, 1)).toBe('Lecce, 24 – 26 aprile · hai votato tu');
+    });
+
+    it('chi crea il viaggio deciso', () => {
+      expect(creatorText('Sofia')).toContain('Il viaggio lo crea Sofia');
+      expect(creatorText(null)).toContain('un admin del gruppo');
     });
   });
 
