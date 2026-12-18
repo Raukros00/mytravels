@@ -1,7 +1,13 @@
 import {
-  EMPTY_RANGE, addUniqueName, dateRangeError, departureCountdown, doneMessage, invitedSummary, ticketDay, dayLabel, dayMonth, dayNumber, dayRole, formatLongRange, formatShortRange,
+  EMPTY_RANGE, addUniqueName, dateRangeError, draftSummary, hasDraftContent, parseDrafts, upsertDraft, departureCountdown, doneMessage, invitedSummary, ticketDay, dayLabel, dayMonth, dayNumber, dayRole, formatLongRange, formatShortRange,
   isMonthBefore, isRangeComplete, joinNames, monthGrid, monthOf, monthTitle, pickDay, pushRecent, shiftMonth, stayLength, whoSummary,
 } from './trip-create.utils';
+import { TripDraft } from './trip-wizard.model';
+
+const draft = (over: Partial<TripDraft> = {}): TripDraft => ({
+  id: 'd1', savedAt: '2026-12-18T10:00:00.000Z', step: 2, mete: [{ name: 'Porto', place: null }],
+  start: null, end: null, groupId: null, people: [], title: null, ...over,
+});
 
 describe('trip-create.utils', () => {
   describe('mesi del calendario', () => {
@@ -176,6 +182,40 @@ describe('trip-create.utils', () => {
       expect(addUniqueName(list, { name: ' porto ' })).toEqual([{ name: 'Porto' }]);
       expect(addUniqueName(list, { name: 'Lisbona' })).toEqual([{ name: 'Porto' }, { name: 'Lisbona' }]);
       expect(addUniqueName(list, { name: '  ' })).toEqual([{ name: 'Porto' }]);
+    });
+  });
+  describe('bozze', () => {
+    it('c\'è qualcosa da salvare solo se il flusso è stato toccato', () => {
+      const empty = { mete: [], start: null, groupId: null, people: [], title: null };
+      expect(hasDraftContent(empty)).toBeFalse();
+      expect(hasDraftContent({ ...empty, title: '  ' })).toBeFalse();
+      expect(hasDraftContent({ ...empty, mete: [{ name: 'Porto', place: null }] })).toBeTrue();
+      expect(hasDraftContent({ ...empty, start: '2027-02-06' })).toBeTrue();
+      expect(hasDraftContent({ ...empty, groupId: 'g1' })).toBeTrue();
+      expect(hasDraftContent({ ...empty, people: [{ id: 'u1', name: 'Sara' }] })).toBeTrue();
+      expect(hasDraftContent({ ...empty, title: 'Weekend' })).toBeTrue();
+    });
+
+    it('salvare di nuovo una bozza la aggiorna e la porta in cima', () => {
+      const list = [draft({ id: 'a' }), draft({ id: 'b' })];
+      expect(upsertDraft(list, draft({ id: 'b', step: 3 })).map(d => [d.id, d.step])).toEqual([['b', 3], ['a', 2]]);
+      expect(upsertDraft(list, draft({ id: 'c' })).map(d => d.id)).toEqual(['c', 'a', 'b']);
+    });
+
+    it('scarta le bozze rovinate o di un formato diverso', () => {
+      expect(parseDrafts(null)).toEqual([]);
+      expect(parseDrafts('x')).toEqual([]);
+      expect(parseDrafts([draft()])).toEqual([draft()]);
+      expect(parseDrafts([draft(), { id: 'x' }, draft({ step: 7 as never }), draft({ start: '6 febbraio' })]).length).toBe(1);
+      expect(parseDrafts([draft({ people: [{ id: 1 } as never] })])).toEqual([]);
+    });
+
+    it('riga della bozza nella home', () => {
+      expect(draftSummary(draft())).toEqual({ title: 'Porto', meta: 'Bozza · passo 2 di 4' });
+      expect(draftSummary(draft({ start: '2027-02-06', end: '2027-02-09', step: 3 })))
+        .toEqual({ title: 'Porto', meta: 'Bozza · passo 3 di 4 · 6 – 9 feb' });
+      expect(draftSummary(draft({ title: 'Porto con calma' })).title).toBe('Porto con calma');
+      expect(draftSummary(draft({ mete: [], groupId: 'g1' })).title).toBe('Viaggio senza meta');
     });
   });
 });

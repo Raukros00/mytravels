@@ -1,0 +1,40 @@
+/* Come il flusso «Crea da zero»: alta almeno quanto lo schermo, piè fisso con le azioni. */
+:host { display: block; background: var(--bg); min-height: 100vh; }
+
+.tj {
+  box-sizing: border-box;
+  max-width: 560px;
+  margin: 0 auto;
+  /* Spazio per il piè fisso e le aree sicure dell'iPhone. */
+  padding: 0 var(--space-5) calc(200px + env(safe-area-inset-bottom));
+  color: var(--ink);
+  font-family: var(--font-sans);
+}
+
+.tj-top { display: flex; align-items: center; gap: var(--space-3); padding-top: var(--space-4); }
+
+.tj-loading { display: flex; flex-direction: column; gap: 16px; padding-top: 22px; }
+
+.tj-foot {
+  position: fixed;
+  z-index: 40;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  background: var(--bg);
+  box-shadow: 0 -1px 0 var(--border);
+}
+.tj-foot__in {
+  box-sizing: border-box;
+  max-width: 560px;
+  margin: 0 auto;
+  padding: 14px var(--space-5) calc(20px + env(safe-area-inset-bottom));
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.tj-foot__why { margin: 0; font: 600 13px/1.35 var(--font-sans); color: var(--ink-muted); text-align: center; }
+
+@media (min-width: 768px) {
+  .tj { padding-top: var(--space-6); }
+}

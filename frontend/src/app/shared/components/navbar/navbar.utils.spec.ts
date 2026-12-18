@@ -33,6 +33,21 @@ describe('navbar.utils', () => {
       expect(hidesTabBar('/groups/new')).toBeFalse();
     });
 
+    it('nasconde la barra nell\'ingresso con il codice di un viaggio (#207)', () => {
+      expect(hidesTabBar('/join')).toBeTrue();
+      expect(hidesTabBar('/join/')).toBeTrue();
+      expect(hidesTabBar('/join/NAP7K2')).toBeTrue();
+      expect(hidesTabBar('/join/nap-7k2?x=1')).toBeTrue();
+      expect(hidesTabBar('/join/nap%207k2')).toBeTrue();
+    });
+
+    it('la lascia sul link di un gruppo e su percorsi simili', () => {
+      expect(hidesTabBar('/join/GRP-ABC234')).toBeFalse();
+      expect(hidesTabBar('/join/NON-ESISTE')).toBeFalse();
+      expect(hidesTabBar('/joined')).toBeFalse();
+      expect(hidesTabBar('/join/%E0%A4%A')).toBeFalse();
+    });
+
     it('la lascia con un URL vuoto o assente', () => {
       expect(hidesTabBar('')).toBeFalse();
       expect(hidesTabBar(null)).toBeFalse();
