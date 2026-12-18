@@ -15,6 +15,13 @@ describe('navbar.utils', () => {
       expect(hidesTabBar('/trips/proposed')).toBeFalse();
     });
 
+    it('nasconde la barra nella votazione di una proposta (#203)', () => {
+      expect(hidesTabBar('/trips/abc-123/vote')).toBeTrue();
+      expect(hidesTabBar('/trips/abc-123/vote?x=1')).toBeTrue();
+      expect(hidesTabBar('/trips/abc-123/voters')).toBeFalse();
+      expect(hidesTabBar('/trips/vote')).toBeFalse();
+    });
+
     it('la lascia sulle altre pagine dei viaggi', () => {
       expect(hidesTabBar('/trips')).toBeFalse();
       expect(hidesTabBar('/trips/42')).toBeFalse();

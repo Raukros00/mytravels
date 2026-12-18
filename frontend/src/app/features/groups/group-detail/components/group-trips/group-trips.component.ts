@@ -62,14 +62,11 @@ export class GroupTripsComponent {
     const me = this.authService.currentUser();
     return this.proposals().map(trip => {
       const validVotes = this.tripService.validVotes(trip);
-      const needed = this.tripService.votesNeeded(trip);
       return {
         trip,
         days: tripDays(trip),
         proposer: this.members().find(m => m.id === trip.proposedBy)?.name ?? '',
         proposerDeleted: !!trip.proposedBy && this.deletedMemberIds().includes(trip.proposedBy),
-        votes: validVotes.length,
-        needed,
         hasVoted: !!me && validVotes.includes(me.id)
       };
     });
@@ -109,10 +106,6 @@ export class GroupTripsComponent {
     if (el.scrollTop + el.clientHeight >= el.scrollHeight - 80) {
       this.loaded.update(n => n + this.pageSize);
     }
-  }
-
-  toggleVote(trip: Trip): void {
-    this.tripService.toggleVote(trip.id);
   }
 
   createTrip(): void {

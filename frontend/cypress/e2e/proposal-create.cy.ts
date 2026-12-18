@@ -3,7 +3,7 @@ import { groupWith, nextMonthDay } from '../support/proposals';
 
 /**
  * «Proponi al gruppo» (#202, design F_Proponi): mete e date in gara, il gruppo che vota, la scadenza.
- * La proposta parte solo con «Invia la proposta» e compare nella home in «Da decidere».
+ * La proposta parte solo con «Invia la proposta», apre la votazione e compare nella home in «Da decidere».
  */
 
 const pad = (n: number) => String(n).padStart(2, '0');
@@ -95,7 +95,12 @@ describe('Proponi al gruppo (#202)', () => {
         expect(response?.body.status).to.eq('open');
       });
       cy.toast(`Proposta inviata a ${group.name}`).should('be.visible');
-      cy.location('pathname').should('eq', '/trips');
+      // Si apre la votazione (#203): chi ha proposto vota per primo.
+      cy.get('@create').its('response.body.tripId').then(tripId => {
+        cy.location('pathname').should('eq', `/trips/${tripId}/vote`);
+      });
+      cy.contains('h1', title).should('be.visible');
+      cy.visit('/trips');
       cy.get('section[aria-labelledby="th-da-decidere"]').should('contain.text', title);
     });
   });

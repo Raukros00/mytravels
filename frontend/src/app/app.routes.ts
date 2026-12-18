@@ -86,6 +86,11 @@ export const routes: Routes = [
         loadComponent: () => import('./features/trips/trip-all/trip-all.component').then(m => m.TripAllComponent)
       },
       {
+        // Votazione di una proposta (#203, #204): voto per opzione, pareggio, «Crea il viaggio».
+        path: ':id/vote',
+        loadComponent: () => import('./features/trips/trip-proposal/proposal-vote/proposal-vote.component').then(m => m.ProposalVoteComponent)
+      },
+      {
         // Modalità "In viaggio": guida della giornata (#103).
         path: ':id/live',
         loadComponent: () => import('./features/trips/trip-live/trip-live.component').then(m => m.TripLiveComponent)

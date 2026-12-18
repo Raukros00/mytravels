@@ -76,7 +76,7 @@
                       [title]="p.trip.title" [meta]="'trips.home.vote_offline' | translate"></div>
                   } @else {
                     <a app-list-row surface="dashed" icon="thumb_up" iconTone="dashed" [title]="p.trip.title" [meta]="p.meta"
-                      [routerLink]="['/groups', p.trip.groupId]">
+                      [routerLink]="['/trips', p.trip.id, 'vote']">
                       <span rowEnd class="th-vote" [class.th-vote--done]="p.voted">{{ p.voted ? 'Votato' : 'Vota' }}</span>
                     </a>
                   }

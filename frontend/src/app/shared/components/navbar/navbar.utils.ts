@@ -9,6 +9,8 @@ const FLOW_PATHS: readonly RegExp[] = [
   /^\/trips\/new(?:[/?#]|$)/,
   // «Proponilo al gruppo» (#202).
   /^\/trips\/propose(?:[/?#]|$)/,
+  // Votazione di una proposta (#203).
+  /^\/trips\/[^/?#]+\/vote(?:[/?#]|$)/,
   // «Unisciti con un codice» (#207): inserimento del codice.
   /^\/join\/?(?:[?#]|$)/,
 ];
