@@ -1,0 +1,106 @@
+:host {
+  display: block;
+}
+
+.picker {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  padding: 0.6rem 0.7rem;
+  border: 1px solid var(--wb-secondary-border);
+  background: var(--wb-secondary-surface);
+  border-radius: var(--wb-radius-sm);
+}
+
+.picker-hint,
+.picker-status {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.3rem;
+  margin: 0;
+  font-size: 0.8rem;
+  color: var(--wb-text-secondary);
+}
+
+.picker-status {
+  color: var(--wb-text-primary);
+}
+
+.picker-hint .material-symbols-outlined,
+.picker-status .material-symbols-outlined {
+  font-size: 16px;
+  color: var(--wb-secondary);
+}
+
+.picker-map {
+  width: 100%;
+  height: 240px;
+  border-radius: var(--wb-radius-sm);
+  border: 1px solid var(--wb-border);
+  overflow: hidden;
+  /* Sotto le liste dei suggerimenti e le modali: i pannelli di Leaflet hanno z-index alti. */
+  position: relative;
+  z-index: 0;
+  cursor: crosshair;
+}
+
+@media (min-width: 768px) {
+  .picker-map {
+    height: 300px;
+  }
+}
+
+.picker-paste {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+}
+
+.picker-label {
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: var(--wb-text-secondary);
+}
+
+.picker-error {
+  font-size: 0.78rem;
+  color: var(--wb-error, #b91c1c);
+}
+
+.picker-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+}
+
+.picker-attribution {
+  font-size: 0.7rem;
+  color: var(--wb-text-tertiary);
+}
+
+.picker-attribution a {
+  color: inherit;
+}
+
+/* Il segnaposto è creato da Leaflet, fuori dall'incapsulamento del componente. */
+:host ::ng-deep .pick-marker-icon {
+  background: none;
+  border: none;
+}
+
+:host ::ng-deep .pick-marker {
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  cursor: grab;
+}
+
+:host ::ng-deep .pick-marker .material-symbols-outlined {
+  font-size: 36px;
+  color: var(--wb-primary);
+  font-variation-settings: 'FILL' 1;
+  filter: drop-shadow(0 2px 2px rgba(0, 0, 0, 0.35));
+}

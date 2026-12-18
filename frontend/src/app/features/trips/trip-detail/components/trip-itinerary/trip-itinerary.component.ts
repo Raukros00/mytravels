@@ -5,7 +5,6 @@ import { InteractiveMapComponent, MapStopPoint } from '../../../../../shared/com
 import { EmptyStateComponent } from '../../../../../shared/components/empty-state/empty-state.component';
 import { PoiLocateComponent } from '../../../../../shared/components/poi-autocomplete/poi-locate.component';
 import { GeoPoint } from '../../../../../core/models/trip.model';
-import { Poi } from '../../../../../core/services/poi.service';
 
 @Component({
   selector: 'app-trip-itinerary',
@@ -61,8 +60,8 @@ export class TripItineraryComponent {
     return item.address?.trim() || item.name;
   }
 
-  protected located(item: TimelineItem, poi: Poi): void {
-    this.locate.emit({ item, coordinates: { lat: poi.lat, lng: poi.lng } });
+  protected located(item: TimelineItem, coordinates: GeoPoint): void {
+    this.locate.emit({ item, coordinates });
   }
 
   protected move(index: number, delta: number): void {

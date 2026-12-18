@@ -1,6 +1,5 @@
 import { ChangeDetectionStrategy, Component, input, output } from '@angular/core';
 import { GeoPoint } from '../../../core/models/trip.model';
-import { Poi } from '../../../core/services/poi.service';
 import { PlaceCoordinates } from './place-coordinates';
 import { PoiLocateComponent } from './poi-locate.component';
 
@@ -42,5 +41,5 @@ import { PoiLocateComponent } from './poi-locate.component';
 export class PlaceStatusComponent {
   readonly place = input.required<PlaceCoordinates>();
   readonly near = input<GeoPoint | null>(null);
-  readonly located = output<Poi>();
+  readonly located = output<GeoPoint>();
 }
