@@ -1,0 +1,66 @@
+:host { display: block; color: var(--ink); font-family: var(--font-sans); }
+
+.ce-q { margin: 0; padding: 22px 0 6px; color: var(--ink); font: 800 28px/1.1 var(--font-display); letter-spacing: -0.03em; }
+.ce-q:focus { outline: none; }
+.ce-sub { margin: 0; padding: 0 0 16px; font: 500 14px/1.45 var(--font-sans); color: var(--ink-muted); }
+
+/* ── Sei caselle sopra un unico campo vero ── */
+.ce-code {
+  position: relative;
+  display: flex;
+  justify-content: space-between;
+  gap: 6px;
+  max-width: 360px;
+}
+.ce-code__field {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  padding: 0;
+  border: none;
+  opacity: 0;
+  /* ≥16px: niente zoom automatico di iOS sul campo. */
+  font-size: 16px;
+  cursor: text;
+}
+.ce-code__box {
+  flex: none;
+  width: min(50px, calc((100% - 30px) / 6));
+  aspect-ratio: 1;
+  border-radius: var(--radius-icona);
+  background: var(--card);
+  box-shadow: inset 0 0 0 1.5px var(--lino-500);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--ink);
+  font: 800 24px var(--font-display);
+  transition: box-shadow var(--motion-stato) var(--ease-uscita);
+}
+.ce-code__box--on { box-shadow: inset 0 0 0 2px var(--ink), 0 0 0 4px var(--paprika-100); }
+.ce-code--err .ce-code__box { box-shadow: inset 0 0 0 2px var(--danger); }
+/* Con l'errore il fuoco resta visibile sull'intera fila. */
+.ce-code--err.ce-code--focus { outline: var(--ring-focus) solid var(--focus); outline-offset: 4px; border-radius: var(--radius-controllo); }
+
+.ce-banner { margin-top: 8px; }
+.ce-banner--hint { margin-top: 18px; }
+
+.ce-art { display: flex; justify-content: center; padding-top: 28px; }
+.ce-art .material-symbols-outlined {
+  width: 96px;
+  height: 96px;
+  border-radius: var(--radius-icona);
+  background: var(--crema);
+  color: var(--ink-muted);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 44px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ce-code__box { transition: none; }
+}

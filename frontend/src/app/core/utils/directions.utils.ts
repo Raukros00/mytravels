@@ -11,6 +11,11 @@
 import { LatLng, formatDistance, hasCoords, haversineMeters } from './geo.utils';
 
 export type MapsApp = 'apple' | 'google' | 'citymapper';
+/** Mezzo per le indicazioni (#181): stessi nomi del parametro `travelmode` di Google Maps. */
+export type TravelMode = 'transit' | 'driving' | 'walking';
+
+/** `dirflg` di Apple Maps per ogni mezzo. */
+const APPLE_DIRFLG: Readonly<Record<TravelMode, string>> = { transit: 'r', driving: 'd', walking: 'w' };
 export type DevicePlatform = 'ios' | 'android' | 'desktop';
 
 export const MAPS_APP_LABELS: Readonly<Record<MapsApp, string>> = {
@@ -72,17 +77,18 @@ export function isRoutable(place: MapPlace | null | undefined): place is MapPlac
 }
 
 /**
- * Link alle indicazioni con i mezzi pubblici verso `destination`, nell'app `app`. Con `origin` la partenza è quel
- * luogo, altrimenti la posizione attuale (decide l'app).
+ * Link alle indicazioni verso `destination`, nell'app `app`, con il mezzo `mode` (di default i mezzi pubblici).
+ * Con `origin` la partenza è quel luogo, altrimenti la posizione attuale (decide l'app). Citymapper sceglie da sé
+ * il mezzo: il parametro non c'è.
  */
-export function directionsUrl(app: MapsApp, destination: MapPlace, origin?: MapPlace | null): string {
+export function directionsUrl(app: MapsApp, destination: MapPlace, origin?: MapPlace | null, mode: TravelMode = 'transit'): string {
   const from = isRoutable(origin) ? origin : null;
   switch (app) {
     case 'apple': {
       const params: [string, string][] = [];
       if (from) params.push(['saddr', hasCoords(from.coordinates) ? coordText(from.coordinates) : placeQuery(from)]);
       params.push(['daddr', hasCoords(destination.coordinates) ? coordText(destination.coordinates) : placeQuery(destination)]);
-      params.push(['dirflg', 'r']);
+      params.push(['dirflg', APPLE_DIRFLG[mode] ?? 'r']);
       return `https://maps.apple.com/?${query(params)}`;
     }
     case 'citymapper': {
@@ -101,7 +107,7 @@ export function directionsUrl(app: MapsApp, destination: MapPlace, origin?: MapP
       const params: [string, string][] = [['api', '1']];
       if (from) params.push(['origin', hasCoords(from.coordinates) ? coordText(from.coordinates) : placeQuery(from)]);
       params.push(['destination', hasCoords(destination.coordinates) ? coordText(destination.coordinates) : placeQuery(destination)]);
-      params.push(['travelmode', 'transit']);
+      params.push(['travelmode', mode in APPLE_DIRFLG ? mode : 'transit']);
       return `https://www.google.com/maps/dir/?${query(params)}`;
     }
   }

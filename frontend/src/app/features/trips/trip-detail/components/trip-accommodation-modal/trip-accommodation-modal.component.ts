@@ -1,6 +1,6 @@
 import { ChangeDetectionStrategy, Component, computed, effect, inject, input, output, untracked } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
-import { AccommodationDetails, Trip } from '../../../../../core/models/trip.model';
+import { AccommodationDetails, GeoPoint, Trip } from '../../../../../core/models/trip.model';
 import { Poi } from '../../../../../core/services/poi.service';
 import { ModalComponent } from '../../../../../shared/components/modal/modal.component';
 import { PoiAutocompleteComponent } from '../../../../../shared/components/poi-autocomplete/poi-autocomplete.component';
@@ -76,8 +76,8 @@ export class TripAccommodationModalComponent {
     });
   }
 
-  protected located(poi: Poi): void {
-    this.place.set(this.form.controls.address.value, { lat: poi.lat, lng: poi.lng });
+  protected located(point: GeoPoint): void {
+    this.place.set(this.form.controls.address.value, point);
   }
 
   protected save(): void {

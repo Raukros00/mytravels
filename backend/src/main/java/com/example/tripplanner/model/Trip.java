@@ -95,6 +95,13 @@ public class Trip implements Persistable<String> {
     @Builder.Default
     private List<TripExpense> expenses = new ArrayList<>();
 
+    /** Punti di partenza delle giornate (#181): al massimo uno per giorno. */
+    @OneToMany(mappedBy = "trip", cascade = CascadeType.ALL, orphanRemoval = true, fetch = FetchType.EAGER)
+    @Fetch(FetchMode.SUBSELECT)
+    @OrderBy("day ASC")
+    @Builder.Default
+    private List<TripDayStart> dayStarts = new ArrayList<>();
+
     @Embedded
     private FlightDetails flights;
 

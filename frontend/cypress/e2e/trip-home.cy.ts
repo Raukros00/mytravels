@@ -98,22 +98,25 @@ describe('In viaggio – homepage durante il viaggio', () => {
       cy.login(user);
       cy.clock(DURING, ['Date']);
       cy.visit('/trips');
-      bottomNav().contains('a.wb-nav-item', 'Oggi').should('be.visible')
+      bottomNav().contains('a.mtb__item', 'Oggi').should('be.visible')
         .and('have.attr', 'href', `/trips/${trip.id}/live`);
 
       bottomNav().then($nav => {
         const nav = $nav[0].getBoundingClientRect();
-        const items = Array.from($nav[0].querySelectorAll('.wb-nav-item')).map(i => i.getBoundingClientRect());
-        expect(items).to.have.length(5); // Esplora, Oggi, Viaggi, Gruppi, Profilo (più il pulsante +, largo uguale)
+        const items = Array.from($nav[0].querySelectorAll('.mtb__item')).map(i => i.getBoundingClientRect());
+        expect(items).to.have.length(5); // Esplora, Oggi, Viaggi, Gruppi, Profilo (più il pulsante +)
         items.forEach(r => expect(r.width).to.be.closeTo(items[0].width, 1));
-        expect(items[0].left - nav.left).to.be.gte(10);
-        expect(nav.right - items[items.length - 1].right).to.be.gte(10);
+        // Con cinque voci stanno tutte dentro la barra.
+        items.forEach(r => {
+          expect(r.left).to.be.gte(nav.left);
+          expect(r.right).to.be.lte(nav.right);
+        });
       });
 
-      bottomNav().contains('a.wb-nav-item', 'Oggi').click();
+      bottomNav().contains('a.mtb__item', 'Oggi').click();
       cy.location('pathname').should('eq', `/trips/${trip.id}/live`);
-      bottomNav().contains('a.wb-nav-item', 'Oggi').should('have.class', 'active-nav');
-      bottomNav().contains('a.wb-nav-item', 'Viaggi').should('not.have.class', 'active-nav');
+      bottomNav().contains('a.mtb__item', 'Oggi').should('have.attr', 'aria-current', 'page');
+      bottomNav().contains('a.mtb__item', 'Viaggi').should('not.have.attr', 'aria-current');
     });
   });
 
@@ -123,8 +126,8 @@ describe('In viaggio – homepage durante il viaggio', () => {
     cy.login(user);
     cy.clock(AFTER, ['Date']);
     cy.visit('/trips');
-    bottomNav().contains('a.wb-nav-item', 'Viaggi').should('be.visible');
-    bottomNav().contains('.wb-nav-item', 'Oggi').should('not.exist');
+    bottomNav().contains('a.mtb__item', 'Viaggi').should('be.visible');
+    bottomNav().contains('.mtb__item', 'Oggi').should('not.exist');
   });
 
   it('più viaggi in corso: si apre l\'ultimo usato, con il selettore in alto', () => {

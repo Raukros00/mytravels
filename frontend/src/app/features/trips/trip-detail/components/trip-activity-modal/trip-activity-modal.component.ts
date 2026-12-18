@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, effect, inject, input, output } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, effect, inject, input, output, untracked } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { ActivityCategory, GeoPoint, TripActivity } from '../../../../../core/models/trip.model';
 import { Poi } from '../../../../../core/services/poi.service';
@@ -22,6 +22,8 @@ export class TripActivityModalComponent {
   readonly isOpen = input(false);
   /** Coordinate della destinazione del viaggio: i suggerimenti vicini compaiono per primi. */
   readonly near = input<GeoPoint | null>(null);
+  /** Attività da modificare (#179); null = nuova attività. */
+  readonly activity = input<TripActivity | null>(null);
   readonly closed = output<void>();
   readonly saved = output<NewActivityValue>();
 
@@ -40,19 +42,37 @@ export class TripActivityModalComponent {
 
   /** Coordinate del luogo scelto o trovato: valgono finché l'indirizzo resta quello. */
   protected readonly place = new PlaceCoordinates(this.form.controls.address);
+  protected readonly isEditing = computed(() => !!this.activity());
 
   constructor() {
     effect(() => {
-      if (this.isOpen()) {
+      if (!this.isOpen()) return;
+      const a = this.activity();
+      untracked(() => {
         this.form.reset();
         this.place.clear();
-      }
+        if (!a) return;
+        // In modifica: i dati salvati, posizione compresa (vale finché l'indirizzo non cambia).
+        this.form.patchValue({
+          name: a.name,
+          category: a.category || 'monument',
+          address: a.address || '',
+          ticketsRequired: !!a.ticketsRequired,
+          ticketPrice: a.ticketPrice ?? 0,
+          bookingRequired: !!a.bookingRequired,
+          bookingUrl: a.bookingUrl || '',
+          openingHours: a.openingHours || '',
+          closingDays: a.closingDays || '',
+          notes: a.notes || ''
+        });
+        this.place.set(a.address || '', a.coordinates);
+      });
     });
   }
 
   /** "Trova sulla mappa": l'indirizzo scritto resta, si aggiungono le coordinate confermate. */
-  protected located(poi: Poi): void {
-    this.place.set(this.form.controls.address.value, { lat: poi.lat, lng: poi.lng });
+  protected located(point: GeoPoint): void {
+    this.place.set(this.form.controls.address.value, point);
   }
 
   /**

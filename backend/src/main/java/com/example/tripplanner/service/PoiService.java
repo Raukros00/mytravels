@@ -327,6 +327,16 @@ public class PoiService {
         }
     }
 
+    /**
+     * Indirizzo leggibile del punto (via, civico, CAP, città, nazione), dal reverse geocoding di Photon in cache;
+     * vuoto se il servizio è spento o non risponde. Usato anche dai suggerimenti dei luoghi (#183).
+     */
+    public String addressAt(double lat, double lng) {
+        if (!isEnabled()) return "";
+        Address address = reverse(lat, lng);
+        return address == null ? "" : address.text();
+    }
+
     /** Indirizzo (via, civico, CAP, città, nazione) del punto: mai il nome del luogo vicino (es. un ristorante). */
     private Address reverse(double lat, double lng) {
         String key = String.format(Locale.ROOT, "%.5f,%.5f", lat, lng);

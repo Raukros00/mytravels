@@ -3,6 +3,8 @@ import { DOCUMENT } from '@angular/common';
 import { StorageService } from './storage.service';
 
 export const OFFLINE_SAVED_AT_KEY = 'wb_offline_saved_at';
+/** Voce di `savedAt` per l'elenco dei viaggi della home (#194), accanto a quelle dei singoli viaggi. */
+export const TRIP_LIST_SAVED_ID = '__trip-list__';
 /** Viaggi di cui si ricorda l'ora di salvataggio (i più recenti). */
 const MAX_SAVED = 20;
 

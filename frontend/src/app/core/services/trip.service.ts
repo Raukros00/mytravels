@@ -7,6 +7,7 @@ import { AuthService } from './auth.service';
 import { ApiService } from './api.service';
 import { USE_MOCK_DATA } from '../config/mock.config';
 import { TripTemplate } from '../models/trip-template.model';
+import { PlaceSuggestions } from '../models/suggestion.model';
 import { 
   AccommodationDetails, 
   AirportTransfer, 
@@ -14,6 +15,7 @@ import {
   FlightDetails, 
   Trip, 
   TripActivity, 
+  TripDayStart,
   TripExpense,
   TripPlaceToEat,
   deriveTripStatus,
@@ -21,7 +23,8 @@ import {
 } from '../models/trip.model';
 import { addDaysIso } from '../utils/date.utils';
 import { OfflineQueueService } from './offline-queue.service';
-import { NetworkStatusService } from './network-status.service';
+import { NetworkStatusService, TRIP_LIST_SAVED_ID } from './network-status.service';
+import { LoadStatus } from '../models/load-status.model';
 import { QueueCollection, applyPending, isNetworkError } from '../utils/offline-queue.utils';
 
 @Injectable({
@@ -57,6 +60,10 @@ export class TripService {
   // non esistono sul server, quindi non vanno mostrati (i dati demo locali usano lo stesso prefisso).
   private tripsSignal = signal<Trip[]>(this.cachedTrips());
   public readonly trips = this.tripsSignal.asReadonly();
+
+  /** Esito dell'ultimo caricamento dei viaggi di ogni gruppo, per id del gruppo (#194: stati della home). */
+  private listStatusSignal = signal<Record<string, LoadStatus>>({});
+  public readonly listStatus = this.listStatusSignal.asReadonly();
 
   // Confirmed trips for the active group, with the status derived from their dates
   public readonly activeGroupTrips = computed(() => {
@@ -103,7 +110,10 @@ export class TripService {
 
     // Logout: niente viaggi dell'utente precedente in memoria.
     effect(() => {
-      if (!this.authService.currentUser()) this.tripsSignal.set([]);
+      if (!this.authService.currentUser()) {
+        this.tripsSignal.set([]);
+        this.listStatusSignal.set({});
+      }
     });
 
     // When active group changes, fetch trips for that group from backend
@@ -149,11 +159,19 @@ export class TripService {
   }
 
   public loadTripsByGroup(groupId: string): void {
-    if (USE_MOCK_DATA) return;
-    this.apiService.get<Trip[]>(`/api/v1/trips/group/${groupId}`).subscribe({
-      next: (trips) => {
+    if (USE_MOCK_DATA) {
+      this.setListStatus(groupId, 'loaded');
+      return;
+    }
+    this.setListStatus(groupId, 'loading');
+    this.apiService.getResponse<Trip[]>(`/api/v1/trips/group/${groupId}`).subscribe({
+      next: (res) => {
         // Risposta arrivata dopo il logout: non va rimessa in cache.
         if (!this.authService.currentUser()) return;
+        this.setListStatus(groupId, 'loaded');
+        // #194: ora dei viaggi salvati sul dispositivo, per il banner offline della home (header Date, vedi markSaved).
+        this.network.markSaved(TRIP_LIST_SAVED_ID, res.headers.get('Date'));
+        const trips = res.body;
         if (trips) {
           const otherTrips = this.tripsSignal().filter(t => t.groupId !== groupId);
           const merged = [...trips.filter(t => !this.deletedIds.has(t.id)).map(t => this.withPendingChildren(t)), ...otherTrips];
@@ -162,9 +180,14 @@ export class TripService {
         }
       },
       error: (err) => {
+        if (this.authService.currentUser()) this.setListStatus(groupId, 'error');
         console.warn('Backend unavailable, using cached trips:', err.status, err.error?.message || err.message);
       }
     });
+  }
+
+  private setListStatus(groupId: string, status: LoadStatus): void {
+    this.listStatusSignal.update(all => all[groupId] === status ? all : { ...all, [groupId]: status });
   }
 
   /**
@@ -341,7 +364,8 @@ export class TripService {
    * rimandare la propria copia cancellerebbe le modifiche fatte nel frattempo da altri membri.
    * In caso di errore i campi tornano ai valori precedenti e l'utente viene avvisato.
    */
-  public updateTrip(id: string, partial: Partial<Trip>): Trip | undefined {
+  /** `success`: messaggio mostrato dopo la risposta del server (es. "Viaggio aggiornato!"); senza, nessun messaggio. */
+  public updateTrip(id: string, partial: Partial<Trip>, success?: string): Trip | undefined {
     const found = this.getTripById(id);
     if (!found) return undefined;
 
@@ -353,7 +377,10 @@ export class TripService {
 
     this.apiService.put<Trip>(`/api/v1/trips/${id}`, fields).subscribe({
       // La copia del server è la più aggiornata: comprende anche le modifiche degli altri membri.
-      next: (syncedTrip) => this.patchLocalTrip(id, this.withPendingChildren(syncedTrip)),
+      next: (syncedTrip) => {
+        this.patchLocalTrip(id, this.withPendingChildren(syncedTrip));
+        if (success) this.toastService.success(success);
+      },
       error: (err) => {
         this.patchLocalTrip(id, previous);
         this.warnFailure('salvare le modifiche al viaggio', err);
@@ -403,6 +430,24 @@ export class TripService {
   }
 
   /** `success`: messaggio di conferma al posto di quello generico (es. "Fatto!" nella guida della giornata); '' = nessun messaggio. */
+  /**
+   * Più attività insieme (#183, suggerimenti): un solo toast di conferma dopo le risposte del server, con il
+   * numero di quelle salvate; quelle rifiutate tornano indietro con il loro messaggio d'errore.
+   */
+  public async addActivities(tripId: string, activities: Omit<TripActivity, 'id' | 'tripId'>[]): Promise<number> {
+    const outcomes = await Promise.all(activities.map(a => this.addChild(tripId, 'activities',
+      { ...a, id: localId('act'), tripId } as TripActivity,
+      { success: '', action: `aggiungere l'attrazione "${a.name}"` })));
+    const added = outcomes.filter(o => o !== 'failed').length;
+    if (added) this.toastService.success(added === 1 ? '1 attività aggiunta al viaggio!' : `${added} attività aggiunte al viaggio!`);
+    return added;
+  }
+
+  /** Luoghi da visitare attorno alla destinazione (#183): reali, da Wikipedia, scelti da Claude se attivo. */
+  public getSuggestions(tripId: string): Observable<PlaceSuggestions> {
+    return this.apiService.get<PlaceSuggestions>(`/api/v1/trips/${tripId}/suggestions`);
+  }
+
   public updateActivity(tripId: string, activityId: string, partial: Partial<TripActivity>, success?: string): void {
     this.updateChild(tripId, 'activities', activityId, partial, {
       success: success ?? 'Attrazione aggiornata!',
@@ -504,6 +549,50 @@ export class TripService {
     });
   }
 
+  // ── Punto di partenza delle giornate (#181) ─────────────────────────────────
+
+  /** Imposta o sostituisce il punto di partenza del giorno: subito in locale, ripristinato se il server rifiuta. */
+  public setDayStart(tripId: string, day: number, start: Omit<TripDayStart, 'id' | 'tripId' | 'day'>): void {
+    const previous = this.dayStartOf(tripId, day);
+    this.replaceDayStart(tripId, day, { ...previous, ...start, day });
+    this.apiService.put<TripDayStart>(`/api/v1/trips/${tripId}/days/${day}/start`, start).subscribe({
+      next: saved => {
+        this.replaceDayStart(tripId, day, saved);
+        this.toastService.success(`Punto di partenza del giorno ${day} salvato!`);
+      },
+      error: err => {
+        this.replaceDayStart(tripId, day, previous);
+        this.warnFailure('salvare il punto di partenza', err);
+      }
+    });
+  }
+
+  public removeDayStart(tripId: string, day: number): void {
+    const previous = this.dayStartOf(tripId, day);
+    if (!previous) return;
+    this.replaceDayStart(tripId, day, null);
+    this.apiService.delete(`/api/v1/trips/${tripId}/days/${day}/start`).subscribe({
+      next: () => this.toastService.info(`Punto di partenza del giorno ${day} rimosso.`),
+      error: err => {
+        this.replaceDayStart(tripId, day, previous);
+        this.warnFailure('rimuovere il punto di partenza', err);
+      }
+    });
+  }
+
+  private dayStartOf(tripId: string, day: number): TripDayStart | null {
+    return this.getTripById(tripId)?.dayStarts?.find(s => s.day === day) ?? null;
+  }
+
+  /** Sostituisce (o toglie, con null) solo la partenza di quel giorno: le altre non si toccano. */
+  private replaceDayStart(tripId: string, day: number, start: TripDayStart | null): void {
+    const trip = this.getTripById(tripId);
+    if (!trip) return;
+    const others = (trip.dayStarts ?? []).filter(s => s.day !== day);
+    const dayStarts = (start ? [...others, start] : others).sort((a, b) => a.day - b.day);
+    this.patchLocalTrip(tripId, { dayStarts });
+  }
+
   // ── Sincronizzazione ottimistica, con ripristino in caso di errore ─────────
 
   private setLocalTrips(trips: Trip[]): void {
@@ -543,17 +632,23 @@ export class TripService {
     return this.savedIds.get(id) ?? id;
   }
 
-  private addChild<K extends ChildKey>(tripId: string, key: K, item: ChildOf<K>, msg: SyncMessages): void {
-    if (!this.getTripById(tripId)) return;
+  /**
+   * Aggiunge subito in locale e salva sul server. Risolve con l'esito: 'saved' (risposta del server), 'queued'
+   * (offline, inviato al ritorno della connessione) o 'failed' (annullato). `msg.success` vuoto = nessun toast.
+   */
+  private addChild<K extends ChildKey>(tripId: string, key: K, item: ChildOf<K>, msg: SyncMessages): Promise<AddOutcome> {
+    if (!this.getTripById(tripId)) return Promise.resolve('failed');
     this.patchChildren(tripId, key, items => [...items, item]);
 
     // #109: offline si salva sul dispositivo e si invia al ritorno della connessione.
     if (this.network.browserOffline) {
       this.queueOffline(tripId, key, 'create', item.id, item, msg.success);
-      return;
+      return Promise.resolve('queued');
     }
 
     let settle: (savedId: string | null) => void = () => undefined;
+    let done: (outcome: AddOutcome) => void = () => undefined;
+    const outcome = new Promise<AddOutcome>(resolve => done = resolve);
     this.pendingCreates.set(item.id, new Promise<string | null>(resolve => settle = resolve));
     // L'id locale non viene inviato: lo assegna il server.
     const { id: _localId, ...body } = item;
@@ -568,20 +663,24 @@ export class TripService {
         this.patchChildren(tripId, key, items => items
           .filter(i => i.id !== saved.id)
           .map(i => i.id === item.id ? { ...saved, ...i, id: saved.id } : i));
-        this.toastService.success(msg.success);
+        if (msg.success) this.toastService.success(msg.success);
         settle(saved.id);
+        done('saved');
       },
       error: (err) => {
         if (isNetworkError(err?.status)) {
           this.queueOffline(tripId, key, 'create', item.id, item, msg.success);
           settle(null);
+          done('queued');
           return;
         }
         this.patchChildren(tripId, key, items => items.filter(i => i.id !== item.id));
         this.warnFailure(msg.action, err);
         settle(null);
+        done('failed');
       }
     });
+    return outcome;
   }
 
   private updateChild<K extends ChildKey>(tripId: string, key: K, itemId: string, partial: Partial<ChildOf<K>>, msg: SyncMessages): void {
@@ -698,6 +797,9 @@ const LIST_KEYS: (keyof Trip)[] = ['activities', 'placesToEat', 'expenses', 'vot
 type ChildKey ='activities' | 'placesToEat' | 'expenses';
 type ChildOf<K extends ChildKey> = K extends 'activities' ? TripActivity : K extends 'placesToEat' ? TripPlaceToEat : TripExpense;
 interface SyncMessages { success: string; action: string; }
+
+/** Esito di un'aggiunta: salvata dal server, in coda offline o annullata. */
+type AddOutcome = 'saved' | 'queued' | 'failed';
 
 /** Una tappa della giornata, per salvarne l'ordine. */
 export interface DayStopRef { type: 'activity' | 'food'; id: string; }

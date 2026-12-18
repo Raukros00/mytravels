@@ -54,6 +54,17 @@ describe('directions.utils', () => {
         .toBe('https://www.google.com/maps/dir/?api=1&origin=41.4036,2.1744&destination=41.3916,2.1649&travelmode=transit');
     });
 
+    it('#181 mezzo scelto: auto e a piedi su Apple e Google Maps; Citymapper senza parametro', () => {
+      expect(directionsUrl('apple', BATLLO, SAGRADA, 'driving'))
+        .toBe('https://maps.apple.com/?saddr=41.4036,2.1744&daddr=41.3916,2.1649&dirflg=d');
+      expect(directionsUrl('apple', BATLLO, null, 'walking')).toBe('https://maps.apple.com/?daddr=41.3916,2.1649&dirflg=w');
+      expect(directionsUrl('google', BATLLO, NO_COORDS, 'driving')).toBe(
+        'https://www.google.com/maps/dir/?api=1&origin=Bar%20Ca%C3%B1ete,%20Carrer%20de%20la%20Uni%C3%B3%2017,%20Barcelona'
+        + '&destination=41.3916,2.1649&travelmode=driving');
+      expect(directionsUrl('google', BATLLO, SAGRADA, 'walking')).toContain('&travelmode=walking');
+      expect(directionsUrl('citymapper', BATLLO, SAGRADA, 'driving')).not.toContain('driving');
+    });
+
     it('Citymapper con coordinate e nomi', () => {
       expect(directionsUrl('citymapper', BATLLO, SAGRADA)).toBe(
         'https://citymapper.com/directions?startcoord=41.4036,2.1744&startname=Sagrada%20Fam%C3%ADlia'

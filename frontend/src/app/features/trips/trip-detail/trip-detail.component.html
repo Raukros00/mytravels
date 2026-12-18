@@ -10,7 +10,8 @@
       <app-trip-hero
         [trip]="t"
         [status]="currentTripStatus()"
-        (share)="shareTrip()" />
+        (share)="shareTrip()"
+        (edit)="isEditTripModalOpen.set(true)" />
 
       @if (currentTripStatus() === 'ongoing') {
         <!-- Viaggio in corso: la guida della giornata (#103) -->
@@ -23,6 +24,13 @@
 
       <!-- #109: offline e spese in attesa di sincronizzazione -->
       <app-offline-banner [tripId]="t.id" />
+
+      <!-- #207: codice per far entrare altre persone (gli admin lo generano, i membri lo condividono) -->
+      @defer (on idle) {
+        <app-trip-join-code [tripId]="t.id" [isAdmin]="isGroupAdmin()" />
+      } @placeholder {
+        <div aria-hidden="true"></div>
+      }
 
       <!-- Navigation Tabs Bar -->
       <nav class="trip-tabs-nav" aria-label="Sezioni viaggio">
@@ -118,7 +126,11 @@
             (moveItem)="movingStop.set({ type: $event.type, id: $event.id })"
             (reorder)="reorderDay($event)"
             [near]="destinationPoint()"
-            (locate)="locateStop($event)" />
+            (locate)="locateStop($event)"
+            [dayStart]="selectedDayStart()"
+            [startDirectionsUrl]="startDirectionsUrl()"
+            (editStart)="isDayStartModalOpen.set(true)"
+            (removeStart)="removeDayStart()" />
         }
 
         @case ('food') {
@@ -128,8 +140,9 @@
             [mapCenter]="mapCenter()"
             [(searchQuery)]="foodSearchQuery"
             [(filter)]="selectedFoodFilter"
-            (addPlace)="isPlaceModalOpen.set(true)"
+            (addPlace)="openPlaceModal()"
             (assignPlace)="openAssignDayModal($event, 'food')"
+            (editPlace)="openPlaceModal($event)"
             (deletePlace)="deletePlaceToEat($event)" />
         }
 
@@ -157,7 +170,9 @@
           <app-trip-activities-tab
             [activities]="t.activities"
             [(searchQuery)]="activitySearchQuery"
-            (addActivity)="isActivityModalOpen.set(true)"
+            (addActivity)="openActivityModal()"
+            (suggest)="openSuggestions()"
+            (editActivity)="openActivityModal($event)"
             (assignActivity)="openAssignDayModal($event, 'activity')"
             (deleteActivity)="deleteActivity($event)" />
         }
@@ -181,15 +196,43 @@
 <!-- Modals -->
 <app-trip-activity-modal
   [isOpen]="isActivityModalOpen()"
+  [activity]="editingActivity()"
   [near]="destinationPoint()"
   (closed)="isActivityModalOpen.set(false)"
   (saved)="saveActivity($event)" />
 
 <app-trip-place-modal
   [isOpen]="isPlaceModalOpen()"
+  [placeToEat]="editingPlace()"
   [near]="destinationPoint()"
   (closed)="isPlaceModalOpen.set(false)"
   (saved)="savePlaceToEat($event)" />
+
+<!-- #183 Caricata alla prima apertura, poi resta (si chiude con isOpen, così la pagina torna a scorrere) -->
+@defer (when suggestionsOpen()) {
+  <app-trip-suggestions-modal
+    [isOpen]="suggestionsOpen()"
+    [destination]="trip()?.destination ?? ''"
+    [state]="suggestionsState()"
+    (closed)="suggestionsOpen.set(false)"
+    (retry)="loadSuggestions()"
+    (confirmed)="addSuggested($event)" />
+}
+
+<app-trip-day-start-modal
+  [isOpen]="isDayStartModalOpen()"
+  [day]="selectedDay()"
+  [start]="selectedDayStart()"
+  [presets]="dayStartPresets()"
+  [near]="destinationPoint()"
+  (closed)="isDayStartModalOpen.set(false)"
+  (saved)="saveDayStart($event)" />
+
+<app-trip-edit-modal
+  [isOpen]="isEditTripModalOpen()"
+  [trip]="trip() ?? null"
+  (closed)="isEditTripModalOpen.set(false)"
+  (saved)="saveTripDetails($event)" />
 
 <app-trip-expense-modal
   [isOpen]="isExpenseModalOpen()"

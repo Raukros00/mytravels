@@ -28,7 +28,7 @@ import {
   SuggestionsResult,
   computeSuggestions
 } from '../../../core/utils/live-suggestions.utils';
-import { MAPS_APP_LABELS, MapPlace, MapsApp, formatWalkEstimate, isRoutable, walkEstimate } from '../../../core/utils/directions.utils';
+import { MAPS_APP_LABELS, MapPlace, MapsApp, TravelMode, formatWalkEstimate, isRoutable, walkEstimate } from '../../../core/utils/directions.utils';
 import { TimelineItem, buildDayTimeline, mealOf } from '../trip-detail/trip-detail.utils';
 import { TripMovePanelComponent } from '../trip-move/trip-move-panel.component';
 import { MoveUndoBarComponent } from '../trip-move/move-undo-bar.component';
@@ -47,6 +47,10 @@ interface StopLeg {
   origin: MapPlace | null;
   /** La partenza è l'alloggio (prima tappa della giornata). */
   fromHome: boolean;
+  /** #181: la partenza è il punto di partenza della giornata (prima tappa). */
+  fromStart?: boolean;
+  /** #181: mezzo scelto per arrivare alla prima tappa dal punto di partenza. */
+  mode?: TravelMode;
   /** #108: la partenza è la posizione del telefono (tappa in corso o prossima, con la posizione attiva). */
   fromHere?: boolean;
   /** "1,2 km · ~15 min a piedi", solo se partenza e tappa hanno coordinate. */
@@ -203,7 +207,9 @@ export class TripLiveComponent {
    */
   protected readonly legs = computed(() => {
     const lang = this.i18n.currentLang();
-    const home = this.homePlace();
+    const start = this.dayStart();
+    // #181: la giornata parte dal punto di partenza, se c'è; altrimenti dall'alloggio.
+    const home = start?.place ?? this.homePlace();
     const result = new Map<string, StopLeg>();
     let previous: MapPlace | null = null;
     // #108: con la posizione attiva, verso la tappa in corso o la prossima si parte da dove si è davvero.
@@ -213,9 +219,12 @@ export class TripLiveComponent {
       const here = placeOf(stop);
       const fromHere = !!me && stop.id === focusId;
       const origin = fromHere ? me : previous ?? home;
-      const estimate = walkEstimate(origin, here);
+      const firstFromStart = !fromHere && !previous && !!start;
+      // In auto o con i mezzi la stima a piedi non ha senso (Palermo → Marsala).
+      const estimate = firstFromStart && start.mode !== 'walking' ? null : walkEstimate(origin, here);
       result.set(stop.id, {
-        origin, fromHome: !fromHere && !previous && !!home, fromHere, walk: estimate ? formatWalkEstimate(estimate, lang) : null
+        origin, fromHome: !fromHere && !previous && !!home && !start, fromStart: firstFromStart, fromHere,
+        mode: firstFromStart ? start.mode : undefined, walk: estimate ? formatWalkEstimate(estimate, lang) : null
       });
       if (!stop.skipped && isRoutable(here)) previous = here;
     }
@@ -294,7 +303,8 @@ export class TripLiveComponent {
 
   /** Indicazioni con i mezzi pubblici verso la tappa, dalla tappa precedente (o dall'alloggio) se non si sa dove si è. */
   protected stopDirections(stop: LiveStop): string {
-    return this.maps.url(placeOf(stop), this.legs().get(stop.id)?.origin ?? null);
+    const leg = this.legs().get(stop.id);
+    return this.maps.url(placeOf(stop), leg?.origin ?? null, this.maps.app(), leg?.mode ?? 'transit');
   }
 
   /** Indicazioni per tornare all'alloggio: dall'ultima tappa con un luogo, se non si sa dove si è. */
@@ -310,6 +320,15 @@ export class TripLiveComponent {
   protected chooseMapsApp(app: MapsApp): void {
     this.maps.setApp(app);
   }
+
+  /** #181: punto di partenza di oggi (luogo e mezzo), se impostato. */
+  private readonly dayStart = computed<{ place: MapPlace; mode: TravelMode } | null>(() => {
+    const day = this.dayInfo()?.dayNumber;
+    const s = day ? this.trip()?.dayStarts?.find(d => d.day === day) : null;
+    return s && (s.name || s.address)
+      ? { place: { name: s.name, address: s.address, coordinates: s.coordinates ?? null }, mode: s.travelMode }
+      : null;
+  });
 
   private homePlace(): MapPlace | null {
     const home = this.trip()?.accommodation;

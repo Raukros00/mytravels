@@ -15,6 +15,7 @@ export class TripHeroComponent {
   readonly status = input.required<TripStatus>();
 
   readonly share = output<void>();
+  readonly edit = output<void>();
 
   protected readonly statusIcon = computed(() => {
     switch (this.status()) {

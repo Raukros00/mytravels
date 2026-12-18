@@ -1,0 +1,19 @@
+@if (icon()) {
+  <span class="mlr__disc mlr__disc--{{ iconTone() }}" aria-hidden="true">
+    <span class="material-symbols-outlined">{{ icon() }}</span>
+  </span>
+}
+<ng-content select="[rowStart]" />
+<span class="mlr__text">
+  @if (title()) {
+    <span class="mlr__title">{{ title() }}</span>
+  }
+  @if (meta()) {
+    <span class="mlr__meta">{{ meta() }}</span>
+  }
+  <ng-content />
+</span>
+<ng-content select="[rowEnd]" />
+@if (chevron()) {
+  <span class="material-symbols-outlined mlr__chevron" aria-hidden="true">chevron_right</span>
+}

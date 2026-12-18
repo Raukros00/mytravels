@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, effect, inject, input, output } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, effect, inject, input, output, untracked } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { FoodCategory, GeoPoint, PriceRange, TripPlaceToEat } from '../../../../../core/models/trip.model';
 import { Poi } from '../../../../../core/services/poi.service';
@@ -22,6 +22,8 @@ export class TripPlaceModalComponent {
   readonly isOpen = input(false);
   /** Coordinate della destinazione del viaggio: i suggerimenti vicini compaiono per primi. */
   readonly near = input<GeoPoint | null>(null);
+  /** Locale da modificare (#179); null = nuovo locale. */
+  readonly placeToEat = input<TripPlaceToEat | null>(null);
   readonly closed = output<void>();
   readonly saved = output<NewPlaceValue>();
 
@@ -38,13 +40,29 @@ export class TripPlaceModalComponent {
 
   /** Coordinate del locale scelto o trovato: valgono finché l'indirizzo resta quello. */
   protected readonly place = new PlaceCoordinates(this.form.controls.address);
+  protected readonly isEditing = computed(() => !!this.placeToEat());
 
   constructor() {
     effect(() => {
-      if (this.isOpen()) {
+      if (!this.isOpen()) return;
+      const p = this.placeToEat();
+      untracked(() => {
         this.form.reset();
         this.place.clear();
-      }
+        if (!p) return;
+        // In modifica: i dati salvati, posizione compresa (vale finché l'indirizzo non cambia).
+        this.form.patchValue({
+          name: p.name,
+          category: p.category || 'lunch',
+          priceRange: p.priceRange || '€€',
+          address: p.address || '',
+          specialties: p.specialties || '',
+          openingHours: p.openingHours || '',
+          closingDays: p.closingDays || '',
+          notes: p.notes || ''
+        });
+        this.place.set(p.address || '', p.coordinates);
+      });
     });
   }
 
@@ -62,13 +80,14 @@ export class TripPlaceModalComponent {
   }
 
   /** "Trova sulla mappa": l'indirizzo scritto resta, si aggiungono le coordinate confermate. */
-  protected located(poi: Poi): void {
-    this.place.set(this.form.controls.address.value, { lat: poi.lat, lng: poi.lng });
+  protected located(point: GeoPoint): void {
+    this.place.set(this.form.controls.address.value, point);
   }
 
   protected save(): void {
     if (this.form.invalid) return;
     const val = this.form.getRawValue();
+    const editing = this.placeToEat();
     this.saved.emit({
       name: val.name,
       category: val.category || 'lunch',
@@ -76,7 +95,8 @@ export class TripPlaceModalComponent {
       address: val.address || '',
       coordinates: this.place.coordinates(),
       specialties: val.specialties || '',
-      bookingRequired: false,
+      // Non c'è nel form: in modifica resta quello salvato.
+      bookingRequired: editing?.bookingRequired ?? false,
       openingHours: val.openingHours || '',
       closingDays: val.closingDays || '',
       notes: val.notes || '',

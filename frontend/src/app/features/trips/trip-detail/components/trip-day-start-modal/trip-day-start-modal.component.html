@@ -1,0 +1,61 @@
+<app-modal
+  [isOpen]="isOpen()"
+  [title]="title()"
+  icon="flag"
+  (close)="closed.emit()">
+
+  <form [formGroup]="form" (ngSubmit)="save()">
+    <p class="start-intro">Da dove parte la giornata: casa, aeroporto, stazione, hotel… Lo vede tutto il gruppo.</p>
+
+    @if (presets().length) {
+      <div class="start-presets" role="group" aria-label="Scelte rapide">
+        @for (p of presets(); track $index) {
+          <button type="button" class="start-preset-btn" (click)="usePreset(p)">
+            <span class="material-symbols-outlined" aria-hidden="true">history</span>
+            {{ p.label }}
+          </button>
+        }
+      </div>
+    }
+
+    <div class="form-group">
+      <label class="form-label" for="start_name">Nome del luogo</label>
+      <app-poi-autocomplete
+        inputId="start_name"
+        [control]="form.controls.name"
+        [near]="near()"
+        listLabel="Luoghi suggeriti per il nome"
+        placeholder="Es. Casa, Aeroporto di Palermo"
+        (picked)="pickPlace($event, 'name')" />
+    </div>
+
+    <div class="form-group">
+      <label class="form-label" for="start_address">Indirizzo / Posizione</label>
+      <app-poi-autocomplete
+        inputId="start_address"
+        [control]="form.controls.address"
+        listLabel="Indirizzi suggeriti"
+        placeholder="Es. Via Roma 1, Palermo"
+        (picked)="pickPlace($event, 'address')" />
+      <app-place-status [place]="place" [near]="near()" (located)="located($event)" />
+    </div>
+
+    <fieldset class="form-group start-modes">
+      <legend class="form-label">Come arrivi alla prima tappa?</legend>
+      <div class="start-modes-row">
+        @for (m of modes; track m.value) {
+          <label class="start-mode" [class.start-mode--active]="form.controls.travelMode.value === m.value">
+            <input type="radio" formControlName="travelMode" [value]="m.value">
+            <span class="material-symbols-outlined" aria-hidden="true">{{ m.icon }}</span>
+            {{ m.label }}
+          </label>
+        }
+      </div>
+    </fieldset>
+  </form>
+
+  <div modal-footer>
+    <button type="button" class="btn btn-secondary" (click)="closed.emit()">Annulla</button>
+    <button type="button" class="btn btn-primary" [disabled]="!canSave()" (click)="save()">Salva partenza</button>
+  </div>
+</app-modal>

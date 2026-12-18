@@ -50,10 +50,15 @@
       </div>
     </div>
 
-    <!-- Share button (top-right corner) -->
-    <button type="button" class="hero-share-btn" (click)="share.emit()" title="Condividi itinerario">
-      <span class="material-symbols-outlined">share</span>
-    </button>
+    <!-- Modifica (#179) e condivisione (angolo in alto a destra) -->
+    <div class="hero-actions">
+      <button type="button" class="hero-action-btn hero-edit-btn" (click)="edit.emit()" title="Modifica viaggio" aria-label="Modifica viaggio">
+        <span class="material-symbols-outlined" aria-hidden="true">edit</span>
+      </button>
+      <button type="button" class="hero-action-btn hero-share-btn" (click)="share.emit()" title="Condividi itinerario" aria-label="Condividi itinerario">
+        <span class="material-symbols-outlined" aria-hidden="true">share</span>
+      </button>
+    </div>
   </div>
 
 </div>

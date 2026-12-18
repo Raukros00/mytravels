@@ -14,6 +14,12 @@
     </div>
     <small class="locate-attribution">Dati © <a [href]="osmLink" target="_blank" rel="noopener">OpenStreetMap contributors</a></small>
   </div>
+} @else if (state().kind === 'picking') {
+  @defer (on immediate) {
+    <app-poi-map-picker [near]="near()" [idPrefix]="pickerId" (picked)="picked($event)" (cancelled)="cancel()" />
+  } @loading (minimum 200ms) {
+    <p class="locate-miss" role="status">Carico la mappa…</p>
+  }
 } @else {
   <div class="locate-row">
     <button type="button" class="btn btn-secondary btn-sm locate-btn"
@@ -23,8 +29,14 @@
       <span class="material-symbols-outlined" aria-hidden="true">travel_explore</span>
       {{ state().kind === 'searching' ? 'Cerco…' : 'Trova sulla mappa' }}
     </button>
+    <button type="button" class="btn btn-secondary btn-sm locate-btn"
+      [attr.aria-label]="stopName() ? 'Scegli sulla mappa: ' + stopName() : null"
+      (click)="openPicker()">
+      <span class="material-symbols-outlined" aria-hidden="true">add_location_alt</span>
+      Scegli sulla mappa
+    </button>
     @if (state().kind === 'not-found') {
-      <span class="locate-miss" role="status">Nessun luogo trovato per questo indirizzo.</span>
+      <span class="locate-miss" role="status">Nessun luogo trovato per questo indirizzo: puoi sceglierlo sulla mappa.</span>
     }
   </div>
 }

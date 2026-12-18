@@ -1,7 +1,10 @@
-import { Component, inject, signal } from '@angular/core';
+import { Component, computed, inject, signal } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { filter, map } from 'rxjs';
 import { ModalComponent } from '../modal/modal.component';
+import { NewTripSheetComponent } from '../new-trip-sheet/new-trip-sheet.component';
+import { TabBarComponent, TabBarItem } from '../tab-bar/tab-bar.component';
+import { hidesTabBar } from './navbar.utils';
 import { NotificationListComponent } from '../notification-list/notification-list.component';
 import { NavigationEnd, Router, RouterModule } from '@angular/router';
 import { AuthService } from '../../../core/services/auth.service';
@@ -16,7 +19,7 @@ import { GroupCreateModalComponent } from '../../../features/groups/group-create
 @Component({
   selector: 'app-navbar',
   standalone: true,
-  imports: [RouterModule, GroupCreateModalComponent, UserAvatarComponent, ModalComponent, NotificationListComponent],
+  imports: [RouterModule, GroupCreateModalComponent, UserAvatarComponent, ModalComponent, NotificationListComponent, TabBarComponent, NewTripSheetComponent],
   host: { '(document:click)': 'clickOutside()' },
   templateUrl: './navbar.component.html',
   styleUrl: './navbar.component.css'
@@ -36,6 +39,43 @@ export class NavbarComponent {
     filter((e): e is NavigationEnd => e instanceof NavigationEnd),
     map(e => /^\/trips\/[^/?#]+\/live(?:[?#]|$)/.test(e.urlAfterRedirects))
   ), { initialValue: false });
+
+  /** Nei flussi di creazione la barra in basso sparisce (#193). */
+  public readonly hideTabBar = toSignal(this.router.events.pipe(
+    filter((e): e is NavigationEnd => e instanceof NavigationEnd),
+    map(e => hidesTabBar(e.urlAfterRedirects))
+  ), { initialValue: hidesTabBar(this.router.url) });
+
+  /** Foglio «Nuovo viaggio», aperto dal «+» della barra. */
+  public isNewTripSheetOpen = signal(false);
+
+  /** Il «+» c'è solo da loggati: i visitatori non creano viaggi. */
+  public readonly tabFab = computed(() => this.authService.isAuthenticated() ? { label: 'Nuovo viaggio' } : null);
+
+  /** Voci della barra mobile: Esplora · Viaggi · + · Gruppi · Profilo (con «Oggi» durante un viaggio, #104). */
+  public readonly tabItems = computed<TabBarItem[]>(() => {
+    const explore: TabBarItem = { id: 'explore', label: 'Esplora', icon: 'explore', link: '/explore' };
+    if (!this.authService.isAuthenticated()) {
+      // Visitatore: Esplora e l'accesso (che apre accesso, registrazione e lingua).
+      return [explore, {
+        id: 'account', label: 'Accedi', icon: 'account_circle', link: '/', action: true,
+        ariaLabel: 'Accedi o registrati', current: this.isAccountSheetOpen()
+      }];
+    }
+    const live = this.liveTrips.preferredTrip();
+    return [
+      explore,
+      ...(live ? [{ id: 'today', label: 'Oggi', icon: 'near_me', link: ['/trips', live.id, 'live'] } satisfies TabBarItem] : []),
+      // Sulla guida della giornata è attiva «Oggi», non «Viaggi».
+      { id: 'trips', label: 'Viaggi', icon: 'luggage', link: '/trips', current: this.isLivePage() ? false : undefined },
+      { id: 'groups', label: 'Gruppi', icon: 'group', link: '/groups' },
+      {
+        id: 'account', label: 'Profilo', icon: 'person', link: '/profile', action: true,
+        ariaLabel: 'Account e notifiche', current: this.isAccountSheetOpen(),
+        dot: this.notifService.unreadCount() > 0, dotLabel: 'Notifiche non lette'
+      },
+    ];
+  });
 
   public isGroupMenuOpen = signal(false);
   public isUserMenuOpen = signal(false);
@@ -91,6 +131,10 @@ export class NavbarComponent {
   openAccountSheet(): void {
     this.isAccountSheetOpen.set(true);
     if (this.authService.isAuthenticated()) this.notifService.markAllRead();
+  }
+
+  onTabAction(id: string): void {
+    if (id === 'account') this.openAccountSheet();
   }
 
   loginFromSheet(): void {

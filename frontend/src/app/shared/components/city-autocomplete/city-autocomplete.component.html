@@ -1,0 +1,123 @@
+@if (!mercato()) {
+  <div class="poi-field">
+    <input
+      type="text"
+      class="form-input"
+      [id]="inputId()"
+      [formControl]="control()"
+      [placeholder]="placeholder()"
+      autocomplete="off"
+      role="combobox"
+      aria-autocomplete="list"
+      [attr.aria-controls]="inputId() + '-options'"
+      [attr.aria-expanded]="open()"
+      [attr.aria-activedescendant]="open() && active() >= 0 ? optionId(active()) : null"
+      (input)="onInput($event)"
+      (keydown)="onKeydown($event)"
+      (blur)="onBlur()">
+
+    @if (open()) {
+      <!-- mousedown senza default: il campo non perde il focus, così click e tocchi funzionano. -->
+      <div class="poi-dropdown" (mousedown)="$event.preventDefault()">
+        <ul class="poi-list" role="listbox" [id]="inputId() + '-options'" [attr.aria-label]="listLabel()">
+          @for (p of results(); track $index; let i = $index) {
+            <li class="poi-option" role="option"
+              [id]="optionId(i)"
+              [class.poi-option--active]="i === active()"
+              [attr.aria-selected]="i === active()"
+              (click)="select(p)"
+              (mouseenter)="setActive(i)">
+              <span class="material-symbols-outlined" aria-hidden="true">location_city</span>
+              <span class="poi-option-text">
+                <strong>{{ p.name }}</strong>
+                <small class="poi-option-address">{{ p.region ? p.region + ', ' : '' }}{{ p.country }}</small>
+              </span>
+            </li>
+          }
+        </ul>
+        <p class="poi-attribution">
+          Città da <a [href]="geonamesLink" target="_blank" rel="noopener">GeoNames</a>
+        </p>
+      </div>
+    }
+  </div>
+} @else {
+  <div class="mca">
+    <span class="mca-field">
+      <span class="material-symbols-outlined mca-field__icon" aria-hidden="true">search</span>
+      <input
+        type="text"
+        class="mca-field__input"
+        [id]="inputId()"
+        [formControl]="control()"
+        [placeholder]="placeholder()"
+        [attr.aria-label]="ariaLabel()"
+        autocomplete="off"
+        enterkeyhint="search"
+        role="combobox"
+        aria-autocomplete="list"
+        [attr.aria-controls]="inputId() + '-options'"
+        [attr.aria-expanded]="open()"
+        [attr.aria-activedescendant]="open() && active() >= 0 ? optionId(active()) : null"
+        (input)="onInput($event)"
+        (keydown)="onKeydown($event)"
+        (focus)="onFocus()"
+        (blur)="onBlur()">
+      @if (typed()) {
+        <button type="button" class="mca-field__clear" aria-label="Cancella la ricerca" (click)="clear()">
+          <span class="material-symbols-outlined" aria-hidden="true">cancel</span>
+        </button>
+      }
+    </span>
+
+    @if (open()) {
+      <div class="mca-drop" (mousedown)="$event.preventDefault()">
+        @if (empty()) {
+          <div class="mca-empty" role="status">
+            <span class="mca-empty__title">{{ emptyText() }}</span>
+            <span class="mca-empty__hint">{{ emptyHint() }}</span>
+          </div>
+        }
+        <ul class="mca-list" role="listbox" [id]="inputId() + '-options'" [attr.aria-label]="listLabel()">
+          @if (results().length) {
+            <li class="mca-head" role="presentation">{{ listLabel() }}</li>
+          }
+          @for (item of labelled(); track item.place.id; let i = $index) {
+            <li class="mca-opt" role="option"
+              [id]="optionId(i)"
+              [attr.aria-selected]="i === active()"
+              (click)="select(item.place)"
+              (mouseenter)="setActive(i)">
+              <span class="mca-opt__ico"><span class="material-symbols-outlined" aria-hidden="true">location_on</span></span>
+              <span class="mca-opt__t">
+                <span class="mca-opt__n"><b>{{ item.match }}</b>{{ item.rest }}</span>
+                <span class="mca-opt__meta">{{ item.place.region ? item.place.region + ', ' : '' }}{{ item.place.country }}</span>
+              </span>
+            </li>
+          }
+          @if (showFreeText()) {
+            @if (results().length) {
+              <li class="mca-sep" role="presentation"></li>
+            }
+            <li class="mca-opt" role="option"
+              [id]="optionId(freeTextIndex())"
+              [attr.aria-selected]="freeTextIndex() === active()"
+              (click)="addFreeText()"
+              (mouseenter)="setActive(freeTextIndex())">
+              <span class="mca-opt__ico mca-opt__ico--dashed"><span class="material-symbols-outlined" aria-hidden="true">edit_location_alt</span></span>
+              <span class="mca-opt__t">
+                <span class="mca-opt__n">{{ freeTextText() }}</span>
+                @if (freeTextMeta()) {
+                  <span class="mca-opt__meta">{{ freeTextMeta() }}</span>
+                }
+              </span>
+            </li>
+          }
+        </ul>
+        @if (results().length) {
+          <p class="mca-attr">Città da <a [href]="geonamesLink" target="_blank" rel="noopener">GeoNames</a></p>
+        }
+      </div>
+    }
+  </div>
+}

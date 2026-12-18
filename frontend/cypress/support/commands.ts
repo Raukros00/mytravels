@@ -155,7 +155,8 @@ Cypress.Commands.add('toast', (text: string | RegExp) => {
 });
 
 Cypress.Commands.add('dialog', (title: string | RegExp) => {
-  return cy.contains('[role="dialog"] .modal-title', title).closest('[role="dialog"]');
+  // Modale classica (.modal-title) o foglio/dialogo Mercato (.mm-title).
+  return cy.contains('[role="dialog"] .modal-title, [role="dialog"] .mm-title', title).closest('[role="dialog"]');
 });
 
 export {};

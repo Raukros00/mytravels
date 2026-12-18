@@ -1,7 +1,7 @@
 <app-modal
   [isOpen]="isOpen()"
-  title="Aggiungi Attrazione / Cosa da Vedere"
-  icon="account_balance"
+  [title]="isEditing() ? 'Modifica Attrazione' : 'Aggiungi Attrazione / Cosa da Vedere'"
+  [icon]="isEditing() ? 'edit' : 'account_balance'"
   (close)="closed.emit()">
 
   <form [formGroup]="form" (ngSubmit)="save()">
@@ -99,6 +99,6 @@
 
   <div modal-footer>
     <button type="button" class="btn btn-secondary" (click)="closed.emit()">Annulla</button>
-    <button type="button" class="btn btn-primary" [disabled]="form.invalid" (click)="save()">Salva Attrazione</button>
+    <button type="button" class="btn btn-primary" [disabled]="form.invalid" (click)="save()">{{ isEditing() ? 'Salva modifiche' : 'Salva Attrazione' }}</button>
   </div>
 </app-modal>

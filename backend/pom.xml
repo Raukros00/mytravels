@@ -94,6 +94,14 @@
             <version>2.1.5</version>
         </dependency>
 
+        <!-- Claude API (#183): scelta dei luoghi da suggerire con Claude Haiku. Facoltativa: senza
+             ANTHROPIC_API_KEY i suggerimenti sono ordinati solo per importanza. -->
+        <dependency>
+            <groupId>com.anthropic</groupId>
+            <artifactId>anthropic-java</artifactId>
+            <version>3.17.0</version>
+        </dependency>
+
         <!-- Lombok -->
         <dependency>
             <groupId>org.projectlombok</groupId>

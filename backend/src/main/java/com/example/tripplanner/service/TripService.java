@@ -6,6 +6,7 @@ import com.example.tripplanner.dto.CreateTripRequest;
 import com.example.tripplanner.dto.UpdateTripRequest;
 import com.example.tripplanner.model.*;
 import com.example.tripplanner.repository.TripActivityRepository;
+import com.example.tripplanner.repository.TripDayStartRepository;
 import com.example.tripplanner.repository.TripExpenseRepository;
 import com.example.tripplanner.repository.TripPlaceToEatRepository;
 import com.example.tripplanner.repository.TripRepository;
@@ -17,6 +18,7 @@ import com.example.tripplanner.util.CountryCodes;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Locale;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
@@ -31,15 +33,18 @@ public class TripService {
     private final TripActivityRepository activityRepository;
     private final TripPlaceToEatRepository placeRepository;
     private final TripExpenseRepository expenseRepository;
+    private final TripDayStartRepository dayStartRepository;
 
     public TripService(TripRepository tripRepository,
                        TripActivityRepository activityRepository,
                        TripPlaceToEatRepository placeRepository,
-                       TripExpenseRepository expenseRepository) {
+                       TripExpenseRepository expenseRepository,
+                       TripDayStartRepository dayStartRepository) {
         this.tripRepository = tripRepository;
         this.activityRepository = activityRepository;
         this.placeRepository = placeRepository;
         this.expenseRepository = expenseRepository;
+        this.dayStartRepository = dayStartRepository;
     }
 
     /**
@@ -392,6 +397,78 @@ public class TripService {
             trip.setAccommodation(accommodation);
             return tripRepository.save(trip);
         });
+    }
+
+    // ── Punto di partenza delle giornate (#181) ───────────────────────────────
+
+    /** Oltre questo numero di giorni l'itinerario non mostra le giornate: vale anche per le date non leggibili. */
+    private static final int MAX_TRIP_DAYS = 60;
+    private static final int MAX_START_NAME = 255;
+
+    /**
+     * Imposta (o sostituisce) il punto di partenza del giorno {@code day}: aggiorna solo la riga di quel giorno,
+     * così due membri che cambiano giorni diversi non si sovrascrivono.
+     *
+     * @throws IllegalArgumentException giorno fuori dal viaggio, luogo vuoto, mezzo o coordinate non validi
+     */
+    @Transactional
+    public Optional<TripDayStart> setDayStart(String tripId, int day, TripDayStart request) {
+        return tripRepository.findById(tripId).map(trip -> {
+            if (day < 1 || day > dayCount(trip)) {
+                throw new IllegalArgumentException("day: il viaggio non ha il giorno " + day);
+            }
+            if (request == null) throw new IllegalArgumentException("Indicare il punto di partenza");
+            String name = trimmed(request.getName());
+            String address = trimmed(request.getAddress());
+            if (name == null && address == null) {
+                throw new IllegalArgumentException("name: indicare il nome o l'indirizzo del punto di partenza");
+            }
+            if (name != null && name.length() > MAX_START_NAME) {
+                throw new IllegalArgumentException("name: al massimo " + MAX_START_NAME + " caratteri");
+            }
+            String mode = request.getTravelMode() == null ? "driving" : request.getTravelMode().trim().toLowerCase(Locale.ROOT);
+            if (!TripDayStart.TRAVEL_MODES.contains(mode)) {
+                throw new IllegalArgumentException("travelMode: usare driving, transit o walking");
+            }
+            GeoPoint coordinates = validCoordinates(request.getCoordinates());
+
+            TripDayStart start = dayStartRepository.findByTripIdAndDay(tripId, day).orElseGet(() -> TripDayStart.builder()
+                    .id(newId("start")) // sempre del server
+                    .tripId(tripId)
+                    .day(day)
+                    .build());
+            start.setName(name);
+            start.setAddress(address);
+            start.setCoordinates(coordinates);
+            start.setTravelMode(mode);
+            return dayStartRepository.save(start);
+        });
+    }
+
+    /** Toglie il punto di partenza del giorno; false se il viaggio non esiste o il giorno non ne aveva. */
+    @Transactional
+    public boolean deleteDayStart(String tripId, int day) {
+        return dayStartRepository.findByTripIdAndDay(tripId, day).map(start -> {
+            dayStartRepository.delete(start);
+            return true;
+        }).orElse(false);
+    }
+
+    /** Giorni del viaggio (estremi compresi); con date mancanti o non leggibili, il massimo consentito. */
+    private static int dayCount(Trip trip) {
+        try {
+            long days = java.time.temporal.ChronoUnit.DAYS.between(
+                    java.time.LocalDate.parse(trip.getStartDate()), java.time.LocalDate.parse(trip.getEndDate())) + 1;
+            return (int) Math.max(1, Math.min(days, MAX_TRIP_DAYS));
+        } catch (RuntimeException e) {
+            return MAX_TRIP_DAYS;
+        }
+    }
+
+    private static String trimmed(String s) {
+        if (s == null) return null;
+        String t = s.trim();
+        return t.isEmpty() ? null : t;
     }
 
     // ── Expenses ──────────────────────────────────────────────────────────────
