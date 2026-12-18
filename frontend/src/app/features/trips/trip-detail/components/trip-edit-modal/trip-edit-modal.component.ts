@@ -49,7 +49,8 @@ export class TripEditModalComponent {
     const { startDate, endDate } = this.dates();
     const days = tripDayCount(startDate, endDate);
     if (!t || days === null) return [];
-    return stopsBeyondLastDay([...(t.activities ?? []), ...(t.placesToEat ?? [])], days);
+    const starts = (t.dayStarts ?? []).map(d => ({ name: `Partenza: ${d.name || d.address}`, assignedDay: d.day }));
+    return stopsBeyondLastDay([...(t.activities ?? []), ...(t.placesToEat ?? []), ...starts], days);
   });
   protected readonly lastStopDay = computed(() => Math.max(0, ...this.stopsOutside().map(s => s.assignedDay ?? 0)));
 

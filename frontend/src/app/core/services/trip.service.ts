@@ -14,6 +14,7 @@ import {
   FlightDetails, 
   Trip, 
   TripActivity, 
+  TripDayStart,
   TripExpense,
   TripPlaceToEat,
   deriveTripStatus,
@@ -506,6 +507,50 @@ export class TripService {
       success: 'Spesa rimossa.',
       action: 'rimuovere la spesa'
     });
+  }
+
+  // ── Punto di partenza delle giornate (#181) ─────────────────────────────────
+
+  /** Imposta o sostituisce il punto di partenza del giorno: subito in locale, ripristinato se il server rifiuta. */
+  public setDayStart(tripId: string, day: number, start: Omit<TripDayStart, 'id' | 'tripId' | 'day'>): void {
+    const previous = this.dayStartOf(tripId, day);
+    this.replaceDayStart(tripId, day, { ...previous, ...start, day });
+    this.apiService.put<TripDayStart>(`/api/v1/trips/${tripId}/days/${day}/start`, start).subscribe({
+      next: saved => {
+        this.replaceDayStart(tripId, day, saved);
+        this.toastService.success(`Punto di partenza del giorno ${day} salvato!`);
+      },
+      error: err => {
+        this.replaceDayStart(tripId, day, previous);
+        this.warnFailure('salvare il punto di partenza', err);
+      }
+    });
+  }
+
+  public removeDayStart(tripId: string, day: number): void {
+    const previous = this.dayStartOf(tripId, day);
+    if (!previous) return;
+    this.replaceDayStart(tripId, day, null);
+    this.apiService.delete(`/api/v1/trips/${tripId}/days/${day}/start`).subscribe({
+      next: () => this.toastService.info(`Punto di partenza del giorno ${day} rimosso.`),
+      error: err => {
+        this.replaceDayStart(tripId, day, previous);
+        this.warnFailure('rimuovere il punto di partenza', err);
+      }
+    });
+  }
+
+  private dayStartOf(tripId: string, day: number): TripDayStart | null {
+    return this.getTripById(tripId)?.dayStarts?.find(s => s.day === day) ?? null;
+  }
+
+  /** Sostituisce (o toglie, con null) solo la partenza di quel giorno: le altre non si toccano. */
+  private replaceDayStart(tripId: string, day: number, start: TripDayStart | null): void {
+    const trip = this.getTripById(tripId);
+    if (!trip) return;
+    const others = (trip.dayStarts ?? []).filter(s => s.day !== day);
+    const dayStarts = (start ? [...others, start] : others).sort((a, b) => a.day - b.day);
+    this.patchLocalTrip(tripId, { dayStarts });
   }
 
   // ── Sincronizzazione ottimistica, con ripristino in caso di errore ─────────

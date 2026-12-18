@@ -1,10 +1,11 @@
-import { ChangeDetectionStrategy, Component, input, output, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, input, output, signal } from '@angular/core';
 import { TimelineItem, formatDayDate, getNavigationUrl } from '../../trip-detail.utils';
 import { moveStop } from '../../../../../core/utils/day-schedule.utils';
 import { InteractiveMapComponent, MapStopPoint } from '../../../../../shared/components/map/interactive-map.component';
 import { EmptyStateComponent } from '../../../../../shared/components/empty-state/empty-state.component';
 import { PoiLocateComponent } from '../../../../../shared/components/poi-autocomplete/poi-locate.component';
-import { GeoPoint } from '../../../../../core/models/trip.model';
+import { GeoPoint, TripDayStart } from '../../../../../core/models/trip.model';
+import { TRAVEL_MODE_OPTIONS } from '../trip-day-start-modal/trip-day-start-modal.component';
 
 @Component({
   selector: 'app-trip-itinerary',
@@ -26,6 +27,10 @@ export class TripItineraryComponent {
   readonly startDate = input<string | undefined>();
   /** Destinazione del viaggio: "Trova sulla mappa" preferisce i luoghi vicini. */
   readonly near = input<GeoPoint | null>(null);
+  /** Punto di partenza della giornata (#181), se impostato. */
+  readonly dayStart = input<TripDayStart | null>(null);
+  /** Indicazioni dalla partenza alla prima tappa, con il mezzo scelto (null senza tappe). */
+  readonly startDirectionsUrl = input<string | null>(null);
 
   readonly daySelected = output<number>();
   readonly addStep = output<void>();
@@ -37,6 +42,9 @@ export class TripItineraryComponent {
   readonly reorder = output<TimelineItem[]>();
   /** Posizione trovata e confermata per una tappa che non l'aveva. */
   readonly locate = output<{ item: TimelineItem; coordinates: GeoPoint }>();
+  /** Aggiungi o modifica il punto di partenza della giornata (#181). */
+  readonly editStart = output<void>();
+  readonly removeStart = output<void>();
 
   /** Trascinamento solo con il mouse: sui touch (dove il trascinamento HTML non funziona) ci sono le frecce. */
   protected readonly canDrag = typeof matchMedia === 'function' && matchMedia('(hover: hover) and (pointer: fine)').matches;
@@ -46,6 +54,16 @@ export class TripItineraryComponent {
   protected readonly dropIndex = signal<number | null>(null);
   /** Annuncio per gli screen reader dopo uno spostamento. */
   protected readonly moveAnnouncement = signal('');
+
+  protected readonly startMode = computed(() => {
+    const mode = this.dayStart()?.travelMode;
+    return TRAVEL_MODE_OPTIONS.find(m => m.value === mode) ?? TRAVEL_MODE_OPTIONS[0];
+  });
+  protected readonly firstStopName = computed(() => this.timelineItems()[0]?.name ?? '');
+  protected readonly startHasLocation = computed(() => {
+    const c = this.dayStart()?.coordinates;
+    return c?.lat != null && c?.lng != null;
+  });
 
   protected dayDate(dayNum: number): string {
     return formatDayDate(this.startDate(), dayNum);

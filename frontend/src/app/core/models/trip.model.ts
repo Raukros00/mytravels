@@ -131,6 +131,21 @@ export interface TripExpense {
   notes?: string;
 }
 
+/** Mezzo per arrivare alla prima tappa della giornata (#181). */
+export type DayStartTravelMode = 'driving' | 'transit' | 'walking';
+
+/** Punto di partenza di una giornata (#181): casa, aeroporto, hotel…; condiviso dal gruppo. */
+export interface TripDayStart {
+  id?: string;
+  tripId?: string;
+  /** Giorno dell'itinerario (1 = primo giorno). */
+  day: number;
+  name: string;
+  address: string;
+  coordinates?: GeoPoint | null;
+  travelMode: DayStartTravelMode;
+}
+
 export interface Trip {
   id: string;
   groupId: string;
@@ -167,6 +182,8 @@ export interface Trip {
   transfers?: AirportTransfer;
   accommodation?: AccommodationDetails;
   expenses?: TripExpense[];
+  /** Punti di partenza delle giornate (#181), al massimo uno per giorno. */
+  dayStarts?: TripDayStart[];
 }
 
 export interface CreateTripDto {
