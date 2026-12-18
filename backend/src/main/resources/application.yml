@@ -138,6 +138,15 @@ push:
     # Solo e2e: POST /api/v1/test/live-guide/run?at=yyyy-MM-ddTHH:mm esegue il job subito. Mai true in test/produzione.
     test-endpoint: ${PUSH_LIVE_GUIDE_TEST_ENDPOINT:false}
 
+proposals:
+  # Proposte con voto per opzione (#201): alla scadenza la votazione si chiude da sola (vince la più votata,
+  # con un pareggio sceglie chi ha creato la proposta). Il job gira ogni minuto, sul fuso Europe/Rome.
+  close-enabled: ${PROPOSALS_CLOSE_ENABLED:true}
+  close-cron: ${PROPOSALS_CLOSE_CRON:0 * * * * *}
+  # Solo e2e: PUT /api/v1/test/proposals/clock sposta l'orologio delle votazioni, POST …/close-due esegue il job.
+  # Mai true in test/produzione.
+  test-endpoint: ${PROPOSALS_TEST_ENDPOINT:false}
+
 jwt:
   # Obbligatorio: almeno 32 caratteri, diverso per ogni ambiente (es. `openssl rand -hex 32`).
   secret: ${JWT_SECRET}
