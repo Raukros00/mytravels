@@ -271,7 +271,7 @@ describe('Autenticazione (modale)', () => {
 
       // Un utente nuovo non vede gruppi né viaggi di altri.
       cy.visit('/trips');
-      cy.contains('Nessun viaggio ancora').should('be.visible');
+      cy.contains('Il primo viaggio parte da qui').should('be.visible');
     });
 
     it('carica e ritaglia una foto profilo', () => {

@@ -56,6 +56,9 @@ services:
       ANTHROPIC_MODEL: ${ANTHROPIC_MODEL:-claude-haiku-5-5}
       # Meteo della giornata nella guida (Open-Meteo, senza chiave): default l'API pubblica, vuoto = niente meteo.
       OPEN_METEO_URL: ${OPEN_METEO_URL-https://api.open-meteo.com/v1/forecast}
+      # Chiusura automatica delle votazioni alla scadenza (#201): job ogni minuto (fuso Europe/Rome).
+      PROPOSALS_CLOSE_ENABLED: ${PROPOSALS_CLOSE_ENABLED:-true}
+      PROPOSALS_CLOSE_CRON: "${PROPOSALS_CLOSE_CRON:-0 * * * * *}"
       JPA_SHOW_SQL: ${JPA_SHOW_SQL:-false}
       SEED_DEMO_DATA: ${SEED_DEMO_DATA:-true}
     depends_on:

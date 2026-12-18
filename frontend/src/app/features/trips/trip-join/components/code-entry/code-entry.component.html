@@ -1,0 +1,40 @@
+<h1 class="ce-q" tabindex="-1">{{ 'join.entry_title' | translate }}</h1>
+<p class="ce-sub" id="ce-sub">{{ 'join.entry_sub' | translate }}</p>
+
+<div class="ce-code" [class.ce-code--err]="!!error()" [class.ce-code--focus]="focused()">
+  <input #field id="trip-code" class="ce-code__field" type="text" inputmode="text"
+    autocomplete="one-time-code" autocapitalize="characters" autocorrect="off" spellcheck="false" enterkeyhint="go"
+    [value]="code()" [attr.aria-label]="'join.code_label' | translate"
+    [attr.aria-invalid]="error() ? 'true' : null"
+    [attr.aria-describedby]="'ce-sub' + (error() ? ' ce-err' : '') + (describedBy() ? ' ' + describedBy() : '')"
+    (input)="onInput($event)" (focus)="focused.set(true)" (blur)="focused.set(false)"
+    (keydown.enter)="$event.preventDefault(); submitted.emit()">
+  @for (c of slots(); track $index) {
+    <span class="ce-code__box" [class.ce-code__box--on]="focused() && !error() && $index === activeSlot()" aria-hidden="true">{{ c }}</span>
+  }
+</div>
+
+@if (error(); as e) {
+  <app-banner class="ce-banner" tone="error" icon="error" id="ce-err">
+    @if (e.kind === 'locked') {
+      {{ 'join.error_locked' | translate: { minutes: errorMinutes() } }}
+    } @else {
+      {{ errorKey() | translate }}
+    }
+  </app-banner>
+  @if (showAttemptsHint()) {
+    <app-banner class="ce-banner" tone="info" icon="info">
+      @switch (attemptsLeft()) {
+        @case (null) { {{ 'join.attempts_hint' | translate }} }
+        @case (0) { {{ 'join.attempts_left_zero' | translate }} }
+        @case (1) { {{ 'join.attempts_left_one' | translate }} }
+        @default { {{ 'join.attempts_left_other' | translate: { count: attemptsLeft() } }} }
+      }
+    </app-banner>
+  }
+  <div class="ce-art" aria-hidden="true">
+    <span class="material-symbols-outlined">{{ e.kind === 'locked' ? 'lock_clock' : e.kind === 'expired' ? 'timer_off' : e.kind === 'offline' ? 'cloud_off' : 'link_off' }}</span>
+  </div>
+} @else {
+  <app-banner class="ce-banner ce-banner--hint" tone="info" icon="link">{{ 'join.entry_link_hint' | translate }}</app-banner>
+}
