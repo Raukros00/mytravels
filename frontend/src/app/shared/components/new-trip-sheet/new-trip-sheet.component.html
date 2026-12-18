@@ -6,10 +6,9 @@
         routerLink="/trips/new" (click)="close.emit()"></a>
     </li>
     <li>
-      <div app-list-row surface="soft" class="nts__off" icon="how_to_vote" iconTone="crema" aria-disabled="true"
-        title="Proponilo al gruppo" meta="Il gruppo vota meta e date">
-        <app-tag kind="neutral" rowEnd>In arrivo</app-tag>
-      </div>
+      <a app-list-row surface="soft" icon="how_to_vote" iconTone="crema" [chevron]="true"
+        title="Proponilo al gruppo" meta="Il gruppo vota meta e date"
+        routerLink="/trips/propose" (click)="close.emit()"></a>
     </li>
     <li>
       <div app-list-row surface="soft" class="nts__off" icon="pin" iconTone="crema" aria-disabled="true"

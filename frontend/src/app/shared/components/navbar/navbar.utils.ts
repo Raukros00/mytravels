@@ -5,6 +5,7 @@
 /** Percorsi dei flussi di creazione: lì la barra in basso sparisce e restano solo i comandi del flusso. */
 const FLOW_PATHS: readonly RegExp[] = [
   /^\/trips\/new(?:[/?#]|$)/,
+  /^\/trips\/propose(?:[/?#]|$)/,
 ];
 
 /** Vero se l'URL è dentro un flusso di creazione (la barra mobile non va mostrata). */

@@ -26,6 +26,8 @@ export class CreateWhenComponent {
   readonly range = input.required<RangePick>();
   /** Oggi, `yyyy-mm-dd` (dall'orologio dell'app). */
   readonly today = input.required<string>();
+  /** Dentro un foglio (es. «Aggiungi delle date» di «Proponi al gruppo», #202): senza titolo né modi di scelta. */
+  readonly embedded = input(false);
   readonly rangeChange = output<RangePick>();
 
   protected readonly weekdays = WEEKDAYS;

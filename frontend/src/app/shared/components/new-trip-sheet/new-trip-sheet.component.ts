@@ -6,8 +6,8 @@ import { TagComponent } from '../tag/tag.component';
 
 /**
  * Foglio «Nuovo viaggio» (#193), aperto dal «+» della barra: le tre strade per partire.
- * «Crea da zero» è attiva; «Proponilo al gruppo» e «Unisciti con un codice» restano spente con
- * l'etichetta «In arrivo» finché non ci sono le loro schermate (epiche #200 e #205): nessun link rotto.
+ * «Crea da zero» e «Proponilo al gruppo» (#202) sono attive; «Unisciti con un codice» resta spenta con
+ * l'etichetta «In arrivo» finché non c'è la sua schermata (epica #205): nessun link rotto.
  */
 @Component({
   selector: 'app-new-trip-sheet',
