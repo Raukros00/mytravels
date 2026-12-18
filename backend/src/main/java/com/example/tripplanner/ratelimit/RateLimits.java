@@ -27,9 +27,15 @@ public class RateLimits {
     public final AttemptLimiter registerByIp;
     /** Anteprime di codici invito per IP (contro la ricerca a tappeto dei codici). */
     public final AttemptLimiter invitePreviewByIp;
+    /** Codici di viaggio sbagliati o scaduti, per utente (id del JWT, non falsificabile con header) (#206). */
+    public final AttemptLimiter tripCodeByUser;
+    /** Codici di viaggio sbagliati o scaduti, per codice digitato (#206). */
+    public final AttemptLimiter tripCodeByCode;
+    /** Orologio dei codici di viaggio (blocchi e scadenze): quello di sistema, spostato solo dagli e2e. */
+    public final AdjustableClock tripCodeClock = new AdjustableClock();
 
-    private final int loginMax, registerMax, inviteMax;
-    private final Duration loginWindow, registerWindow, inviteWindow;
+    private final int loginMax, registerMax, inviteMax, tripCodeMax;
+    private final Duration loginWindow, registerWindow, inviteWindow, tripCodeLockout;
 
     public RateLimits(
             @Value("${app.rate-limit.login.max-attempts:5}") int loginMax,
@@ -37,21 +43,28 @@ public class RateLimits {
             @Value("${app.rate-limit.register.max-attempts:5}") int registerMax,
             @Value("${app.rate-limit.register.window:1h}") Duration registerWindow,
             @Value("${app.rate-limit.invite-preview.max-attempts:30}") int inviteMax,
-            @Value("${app.rate-limit.invite-preview.window:1m}") Duration inviteWindow) {
+            @Value("${app.rate-limit.invite-preview.window:1m}") Duration inviteWindow,
+            // Dal design (#206): 5 codici sbagliati → 10 minuti di blocco. Nessuna variabile d'ambiente nuova.
+            @Value("${app.rate-limit.trip-code.max-attempts:5}") int tripCodeMax,
+            @Value("${app.rate-limit.trip-code.lockout:10m}") Duration tripCodeLockout) {
         this.loginMax = loginMax;
         this.loginWindow = loginWindow;
         this.registerMax = registerMax;
         this.registerWindow = registerWindow;
         this.inviteMax = inviteMax;
         this.inviteWindow = inviteWindow;
+        this.tripCodeMax = tripCodeMax;
+        this.tripCodeLockout = tripCodeLockout;
         Clock clock = Clock.systemUTC();
         loginByEmail = new AttemptLimiter(loginMax, loginWindow, clock);
         loginByIp = new AttemptLimiter(loginMax, loginWindow, clock);
         registerByIp = new AttemptLimiter(registerMax, registerWindow, clock);
         invitePreviewByIp = new AttemptLimiter(inviteMax, inviteWindow, clock);
+        tripCodeByUser = new AttemptLimiter(tripCodeMax, tripCodeLockout, tripCodeClock, true);
+        tripCodeByCode = new AttemptLimiter(tripCodeMax, tripCodeLockout, tripCodeClock, true);
     }
 
-    /** Cambia i limiti di un gruppo ("login", "register", "invitePreview"): usato solo dai test e2e. */
+    /** Cambia i limiti di un gruppo ("login", "register", "invitePreview", "tripCode"): usato solo dai test e2e. */
     public void configure(String group, int max, Duration window) {
         switch (group) {
             case "login" -> {
@@ -60,6 +73,10 @@ public class RateLimits {
             }
             case "register" -> registerByIp.configure(max, window);
             case "invitePreview" -> invitePreviewByIp.configure(max, window);
+            case "tripCode" -> {
+                tripCodeByUser.configure(max, window);
+                tripCodeByCode.configure(max, window);
+            }
             default -> throw new IllegalArgumentException("Limite sconosciuto: " + group);
         }
     }
@@ -69,7 +86,10 @@ public class RateLimits {
         configure("login", loginMax, loginWindow);
         configure("register", registerMax, registerWindow);
         configure("invitePreview", inviteMax, inviteWindow);
-        List.of(loginByEmail, loginByIp, registerByIp, invitePreviewByIp).forEach(AttemptLimiter::resetAll);
+        configure("tripCode", tripCodeMax, tripCodeLockout);
+        tripCodeClock.setOffset(Duration.ZERO);
+        List.of(loginByEmail, loginByIp, registerByIp, invitePreviewByIp, tripCodeByUser, tripCodeByCode)
+                .forEach(AttemptLimiter::resetAll);
     }
 
     /**

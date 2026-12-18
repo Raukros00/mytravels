@@ -73,6 +73,13 @@ public class JoinRequestService {
         return preview;
     }
 
+    /** Stato dell'ultima richiesta di accesso dell'utente al gruppo (pending, approved, declined), se esiste. */
+    @Transactional(readOnly = true)
+    public Optional<String> lastRequestStatus(String groupId, String userId) {
+        return requestRepository.findFirstByGroupIdAndUserIdOrderByCreatedAtDesc(groupId, userId)
+                .map(GroupJoinRequest::getStatus);
+    }
+
     /** Invia (o restituisce, se già in attesa) la richiesta di accesso e avvisa gli admin. */
     @Transactional
     public GroupJoinRequest request(String inviteCode, User me) {
