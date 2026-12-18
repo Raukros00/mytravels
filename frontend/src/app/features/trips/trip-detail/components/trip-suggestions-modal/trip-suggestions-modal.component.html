@@ -1,0 +1,85 @@
+<app-modal
+  [isOpen]="isOpen()"
+  [title]="'Cosa visitare' + (destination() ? ' a ' + destination() : '')"
+  icon="auto_awesome"
+  maxWidth="640px"
+  (close)="closed.emit()">
+
+  @switch (state().kind) {
+    @case ('loading') {
+      <div class="sugg-status" role="status" aria-live="polite">
+        <span class="sugg-spinner" aria-hidden="true"></span>
+        <p>Cerco i luoghi più interessanti{{ destination() ? ' attorno a ' + destination() : '' }}…</p>
+        <small>Può richiedere qualche secondo la prima volta.</small>
+      </div>
+    }
+    @case ('error') {
+      <div class="sugg-status" role="alert">
+        <span class="material-symbols-outlined" aria-hidden="true">cloud_off</span>
+        <p>Non sono riuscito a recuperare i suggerimenti.</p>
+        <button type="button" class="btn btn-secondary btn-sm" (click)="retry.emit()">Riprova</button>
+      </div>
+    }
+    @case ('no-destination') {
+      <div class="sugg-status" role="status">
+        <span class="material-symbols-outlined" aria-hidden="true">location_city</span>
+        <p>Per i suggerimenti serve una destinazione scelta dall'elenco delle città.</p>
+        <small>Usa la matita sulla copertina del viaggio e scegli la città tra quelle proposte.</small>
+      </div>
+    }
+    @case ('ready') {
+      @if (places().length === 0) {
+        <div class="sugg-status" role="status">
+          <span class="material-symbols-outlined" aria-hidden="true">travel_explore</span>
+          <p>Nessun nuovo luogo da suggerire qui: forse sono già tutti nel viaggio.</p>
+        </div>
+      } @else {
+        <div class="sugg-toolbar">
+          <p class="sugg-ranking">
+            <span class="material-symbols-outlined" aria-hidden="true">{{ ranking() === 'ai' ? 'auto_awesome' : 'trending_up' }}</span>
+            {{ ranking() === 'ai' ? 'Scelti con l\'intelligenza artificiale tra i luoghi di Wikipedia' : 'Ordinati per importanza (Wikipedia)' }}
+          </p>
+          <button type="button" class="btn-link" (click)="toggleAll()">{{ allSelected() ? 'Deseleziona tutti' : 'Seleziona tutti' }}</button>
+        </div>
+
+        <ul class="sugg-list" aria-label="Luoghi suggeriti">
+          @for (p of places(); track p.id) {
+            <li class="sugg-item" [class.sugg-item--on]="selected().has(p.id)">
+              <label class="sugg-check">
+                <input type="checkbox" [checked]="selected().has(p.id)" (change)="toggle(p.id)">
+                <span class="sugg-body">
+                  <span class="sugg-head">
+                    <strong class="sugg-name">{{ p.name }}</strong>
+                    <span class="sugg-cat">{{ categoryLabel(p.category) }}</span>
+                  </span>
+                  @if (p.description) {
+                    <span class="sugg-desc">{{ p.description }}</span>
+                  }
+                  @if (p.address) {
+                    <span class="sugg-address">
+                      <span class="material-symbols-outlined" aria-hidden="true">location_on</span>{{ p.address }}
+                    </span>
+                  }
+                </span>
+              </label>
+              @if (p.sourceUrl) {
+                <a class="sugg-source" [href]="p.sourceUrl" target="_blank" rel="noopener"
+                  [attr.aria-label]="'Voce di Wikipedia: ' + p.name">Wikipedia</a>
+              }
+            </li>
+          }
+        </ul>
+        <p class="sugg-attribution">Descrizioni da Wikipedia, licenza CC BY-SA: la fonte resta nelle note dell'attività.</p>
+      }
+    }
+  }
+
+  <div modal-footer>
+    <button type="button" class="btn btn-secondary" (click)="closed.emit()">Annulla</button>
+    @if (state().kind === 'ready' && places().length) {
+      <button type="button" class="btn btn-primary" [disabled]="count() === 0" (click)="confirm()">
+        {{ count() === 1 ? 'Aggiungi 1 attività' : 'Aggiungi ' + count() + ' attività' }}
+      </button>
+    }
+  </div>
+</app-modal>

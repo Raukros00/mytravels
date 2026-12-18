@@ -18,6 +18,8 @@ export class TripActivitiesTabComponent {
   readonly searchQuery = model('');
 
   readonly addActivity = output<void>();
+  /** "Suggerisci cosa visitare" (#183). */
+  readonly suggest = output<void>();
   readonly assignActivity = output<TripActivity>();
   readonly editActivity = output<TripActivity>();
   readonly deleteActivity = output<string>();

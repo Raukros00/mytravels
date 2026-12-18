@@ -7,6 +7,7 @@ import { AuthService } from './auth.service';
 import { ApiService } from './api.service';
 import { USE_MOCK_DATA } from '../config/mock.config';
 import { TripTemplate } from '../models/trip-template.model';
+import { PlaceSuggestions } from '../models/suggestion.model';
 import { 
   AccommodationDetails, 
   AirportTransfer, 
@@ -408,6 +409,24 @@ export class TripService {
   }
 
   /** `success`: messaggio di conferma al posto di quello generico (es. "Fatto!" nella guida della giornata); '' = nessun messaggio. */
+  /**
+   * Più attività insieme (#183, suggerimenti): un solo toast di conferma dopo le risposte del server, con il
+   * numero di quelle salvate; quelle rifiutate tornano indietro con il loro messaggio d'errore.
+   */
+  public async addActivities(tripId: string, activities: Omit<TripActivity, 'id' | 'tripId'>[]): Promise<number> {
+    const outcomes = await Promise.all(activities.map(a => this.addChild(tripId, 'activities',
+      { ...a, id: localId('act'), tripId } as TripActivity,
+      { success: '', action: `aggiungere l'attrazione "${a.name}"` })));
+    const added = outcomes.filter(o => o !== 'failed').length;
+    if (added) this.toastService.success(added === 1 ? '1 attività aggiunta al viaggio!' : `${added} attività aggiunte al viaggio!`);
+    return added;
+  }
+
+  /** Luoghi da visitare attorno alla destinazione (#183): reali, da Wikipedia, scelti da Claude se attivo. */
+  public getSuggestions(tripId: string): Observable<PlaceSuggestions> {
+    return this.apiService.get<PlaceSuggestions>(`/api/v1/trips/${tripId}/suggestions`);
+  }
+
   public updateActivity(tripId: string, activityId: string, partial: Partial<TripActivity>, success?: string): void {
     this.updateChild(tripId, 'activities', activityId, partial, {
       success: success ?? 'Attrazione aggiornata!',
@@ -592,17 +611,23 @@ export class TripService {
     return this.savedIds.get(id) ?? id;
   }
 
-  private addChild<K extends ChildKey>(tripId: string, key: K, item: ChildOf<K>, msg: SyncMessages): void {
-    if (!this.getTripById(tripId)) return;
+  /**
+   * Aggiunge subito in locale e salva sul server. Risolve con l'esito: 'saved' (risposta del server), 'queued'
+   * (offline, inviato al ritorno della connessione) o 'failed' (annullato). `msg.success` vuoto = nessun toast.
+   */
+  private addChild<K extends ChildKey>(tripId: string, key: K, item: ChildOf<K>, msg: SyncMessages): Promise<AddOutcome> {
+    if (!this.getTripById(tripId)) return Promise.resolve('failed');
     this.patchChildren(tripId, key, items => [...items, item]);
 
     // #109: offline si salva sul dispositivo e si invia al ritorno della connessione.
     if (this.network.browserOffline) {
       this.queueOffline(tripId, key, 'create', item.id, item, msg.success);
-      return;
+      return Promise.resolve('queued');
     }
 
     let settle: (savedId: string | null) => void = () => undefined;
+    let done: (outcome: AddOutcome) => void = () => undefined;
+    const outcome = new Promise<AddOutcome>(resolve => done = resolve);
     this.pendingCreates.set(item.id, new Promise<string | null>(resolve => settle = resolve));
     // L'id locale non viene inviato: lo assegna il server.
     const { id: _localId, ...body } = item;
@@ -617,20 +642,24 @@ export class TripService {
         this.patchChildren(tripId, key, items => items
           .filter(i => i.id !== saved.id)
           .map(i => i.id === item.id ? { ...saved, ...i, id: saved.id } : i));
-        this.toastService.success(msg.success);
+        if (msg.success) this.toastService.success(msg.success);
         settle(saved.id);
+        done('saved');
       },
       error: (err) => {
         if (isNetworkError(err?.status)) {
           this.queueOffline(tripId, key, 'create', item.id, item, msg.success);
           settle(null);
+          done('queued');
           return;
         }
         this.patchChildren(tripId, key, items => items.filter(i => i.id !== item.id));
         this.warnFailure(msg.action, err);
         settle(null);
+        done('failed');
       }
     });
+    return outcome;
   }
 
   private updateChild<K extends ChildKey>(tripId: string, key: K, itemId: string, partial: Partial<ChildOf<K>>, msg: SyncMessages): void {
@@ -747,6 +776,9 @@ const LIST_KEYS: (keyof Trip)[] = ['activities', 'placesToEat', 'expenses', 'vot
 type ChildKey ='activities' | 'placesToEat' | 'expenses';
 type ChildOf<K extends ChildKey> = K extends 'activities' ? TripActivity : K extends 'placesToEat' ? TripPlaceToEat : TripExpense;
 interface SyncMessages { success: string; action: string; }
+
+/** Esito di un'aggiunta: salvata dal server, in coda offline o annullata. */
+type AddOutcome = 'saved' | 'queued' | 'failed';
 
 /** Una tappa della giornata, per salvarne l'ordine. */
 export interface DayStopRef { type: 'activity' | 'food'; id: string; }

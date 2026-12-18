@@ -21,7 +21,17 @@ GET  /open-meteo/v1/forecast?latitude=&longitude=&start_date=&end_date=&daily=..
      -> previsioni del giorno: sereno fino alle 15, pioggia dalle 16:00 (24° di massima). Con latitude >= 50
         sereno tutto il giorno (nessuna pioggia).
 
-GET  /__fail?service=wikidata|photon|open-meteo  -> mette fuori uso il servizio (503) finché non si chiama /__fail senza parametri
+Wikipedia (suggerimenti di cosa visitare, #183)
+GET  /wikipedia/w/api.php?action=query&generator=geosearch&ggscoord=lat|lng&ggsradius=... -> voci vicine (SIGHTS),
+     con descrizione breve, coordinate e id Wikidata; le più vicine prima
+GET  /wikipedia/w/api.php?action=query&prop=extracts&titles=A|B -> inizio delle voci
+GET  /wikidata/w/api.php?action=wbgetentities&props=sitelinks&ids=... -> edizioni di Wikipedia (importanza)
+
+Claude (Messages API finta, #183)
+POST /anthropic/v1/messages -> sceglie tra i candidati: cantine per prime, poi gli altri nell'ordine ricevuto; aggiunge
+     un id inventato e un doppione (il backend deve scartarli). Registra le richieste in /__state ("anthropic").
+
+GET  /__fail?service=wikidata|photon|open-meteo|wikipedia|anthropic  -> mette fuori uso il servizio (503) finché non si chiama /__fail senza parametri
 
 Unsplash
 GET  /search/photos?query=...   -> 3 foto (alt con la query), richiede "Authorization: Client-ID e2e-fake-key"
@@ -92,8 +102,28 @@ REVERSE = [
                               "street": "Piazza del Colosseo", "postcode": "00184", "city": "Roma",
                               "country": "Italia", "countrycode": "IT"}),
 ]
+# Wikipedia vicino a Marsala (37.798, 12.436): (id Wikidata, titolo, descrizione breve, lat, lng, edizioni, estratto).
+# Le voci da scartare (stazione, strada, assedio, la città stessa) hanno tante edizioni: devono sparire lo stesso.
+SIGHTS = [
+    ("Q1", "Marsala", "comune italiano", 37.79823, 12.43601, 90, "Marsala è un comune italiano."),
+    ("Q2", "Mozia", "città della Sicilia antica e sito archeologico nel comune italiano di Marsala (TP)", 37.8672, 12.4686, 35,
+     "Mozia fu un'antica città fenicia, sita sull'isola di San Pantaleo, nello Stagnone di Marsala."),
+    ("Q3", "Assedio di Lilibeo", "battaglia della prima guerra punica", 37.80, 12.43, 30, "L'assedio di Lilibeo fu..."),
+    ("Q4", "Duomo di Marsala", "chiesa nel comune italiano di Marsala", 37.7987, 12.4343, 12,
+     "La chiesa madre di Marsala è dedicata a San Tommaso di Canterbury."),
+    ("Q5", "Stazione di Marsala", "stazione ferroviaria italiana", 37.7944, 12.4417, 10, "La stazione di Marsala..."),
+    ("Q6", "Museo archeologico Baglio Anselmi", "museo italiano a Marsala", 37.8025, 12.4253, 8,
+     "Il Museo archeologico regionale Lilibeo Baglio Anselmi è un museo archeologico che si trova a Capo Boeo a Marsala."),
+    ("Q7", "Via Garibaldi (Marsala)", "strada di Marsala", 37.7985, 12.4350, 7, "Via Garibaldi è una strada..."),
+    ("Q8", "Cantine Florio", "cantina vinicola di Marsala", 37.7867, 12.4472, 6,
+     "Le Cantine Florio sono un'azienda vinicola storica di Marsala, fondata nel 1833."),
+    ("Q9", "Isole dello Stagnone", "isole della laguna di Marsala", 37.8500, 12.4700, 5,
+     "Le isole dello Stagnone si trovano nella laguna più vasta della Sicilia."),
+    ("Q10", "Porta Garibaldi (Marsala)", "", 37.7996, 12.4349, 3, "Porta Garibaldi è una delle porte della città di Marsala."),
+]
 PHOTON_LANGS = {"default", "de", "en", "fr"}
-state = {"searches": [], "downloads": [], "places": [], "poi": [], "wikidata": [], "reverse": [], "weather": []}
+state = {"searches": [], "downloads": [], "places": [], "poi": [], "wikidata": [], "reverse": [], "weather": [],
+         "wikipedia": [], "anthropic": []}
 # Messaggi ricevuti dal finto push service, per id della subscription.
 pushes = {}
 PUSH_HEADERS = ("TTL", "Urgency", "Topic", "Content-Encoding", "Content-Type", "Authorization")
@@ -104,6 +134,11 @@ failing = set()
 def in_bbox(bbox, lat, lon):
     min_lon, min_lat, max_lon, max_lat = (float(v) for v in bbox.split(","))
     return min_lon <= lon <= max_lon and min_lat <= lat <= max_lat
+
+
+def site_id(n):
+    """Edizione di Wikipedia finta con solo lettere, come quelle vere ("itwiki"): 0 -> "xawiki", 12 -> "xbcwiki"."""
+    return "x" + "".join(chr(97 + int(d)) for d in str(n)) + "wiki"
 
 
 def fold(s):
@@ -122,6 +157,29 @@ class Handler(BaseHTTPRequestHandler):
 
     def do_POST(self):
         url = urlparse(self.path)
+        if url.path == "/anthropic/v1/messages":
+            length = int(self.headers.get("Content-Length") or 0)
+            body = json.loads(self.rfile.read(length) or b"{}")
+            text = "".join(c.get("text", "") if isinstance(c, dict) else str(c)
+                           for m in body.get("messages", []) for c in (m["content"] if isinstance(m["content"], list) else [m["content"]]))
+            state["anthropic"].append({"model": body.get("model"), "apiKey": self.headers.get("x-api-key"),
+                                       "outputConfig": body.get("output_config"), "maxTokens": body.get("max_tokens"),
+                                       "candidates": [line.split(" | ")[0] for line in text.splitlines() if line.startswith("Q")]})
+            if "anthropic" in failing:
+                return self._json(529, {"type": "error", "error": {"type": "overloaded_error", "message": "Overloaded"}})
+            ids = [line.split(" | ")[0] for line in text.splitlines() if line.startswith("Q")]
+            names = {line.split(" | ")[0]: line for line in text.splitlines() if line.startswith("Q")}
+            wineries = [i for i in ids if "cantin" in names[i].lower()]
+            ordered = wineries + [i for i in ids if i not in wineries]
+            category = lambda i: "experience" if i in wineries else "museum" if "museo" in names[i].lower() else "monument"
+            places = [{"id": i, "category": category(i)} for i in ordered]
+            places += [{"id": "Q999999", "category": "monument"}, {"id": ordered[0] if ordered else "Q0", "category": "other"}]
+            return self._json(200, {
+                "id": "msg_e2e", "type": "message", "role": "assistant", "model": body.get("model"),
+                "content": [{"type": "text", "text": json.dumps({"places": places})}],
+                "stop_reason": "end_turn", "stop_sequence": None,
+                "usage": {"input_tokens": 1200, "output_tokens": 250},
+            })
         if url.path.startswith("/push/"):
             push_id = url.path[len("/push/"):]
             length = int(self.headers.get("Content-Length") or 0)
@@ -186,12 +244,41 @@ class Handler(BaseHTTPRequestHandler):
             return self._json(200, {"type": "FeatureCollection", "features": [{
                 "type": "Feature", "geometry": {"type": "Point", "coordinates": [pt[1], pt[0]]}, "properties": props,
             } for pt, props in near[:1]]})
+        if url.path == "/wikipedia/w/api.php":
+            params = {k: v[0] for k, v in parse_qs(url.query).items()}
+            state["wikipedia"].append({**params, "userAgent": self.headers.get("User-Agent")})
+            if "wikipedia" in failing:
+                return self._json(503, {"error": "Service Unavailable"})
+            if params.get("generator") == "geosearch":
+                lat, lng = (float(v) for v in params.get("ggscoord", "0|0").split("|"))
+                radius_deg = int(params.get("ggsradius", "10000")) / 111_000
+                near = sorted((p for p in SIGHTS if math.hypot(p[3] - lat, p[4] - lng) <= radius_deg),
+                              key=lambda p: math.hypot(p[3] - lat, p[4] - lng))
+                if not near:
+                    return self._json(200, {"batchcomplete": True})
+                return self._json(200, {"batchcomplete": True, "query": {"pages": [{
+                    "pageid": i + 1, "ns": 0, "title": p[1],
+                    **({"description": p[2], "descriptionsource": "central"} if p[2] else {}),
+                    "coordinates": [{"lat": p[3], "lon": p[4], "primary": True, "globe": "earth"}],
+                    "pageprops": {"wikibase_item": p[0]},
+                } for i, p in enumerate(near)]}})
+            if params.get("prop") == "extracts":
+                titles = params.get("titles", "").split("|")
+                return self._json(200, {"batchcomplete": True, "query": {"pages": [{
+                    "pageid": i + 1, "ns": 0, "title": p[1], "extract": p[6],
+                } for i, p in enumerate(SIGHTS) if p[1] in titles]}})
+            return self._json(400, {"error": {"code": "badvalue"}})
         if url.path == "/wikidata/w/api.php":
             params = {k: v[0] for k, v in parse_qs(url.query).items()}
             state["wikidata"].append({**params, "userAgent": self.headers.get("User-Agent")})
             action = params.get("action")
             if "wikidata" in failing or "offline" in params.get("search", "").lower():
                 return self._json(503, {"error": "Service Unavailable"})
+            if action == "wbgetentities" and params.get("props") == "sitelinks":
+                ids = params.get("ids", "").split("|")
+                return self._json(200, {"success": 1, "entities": {p[0]: {"type": "item", "id": p[0], "sitelinks": {
+                    site_id(n): {"site": site_id(n), "title": p[1]} for n in range(p[5])
+                } | {"commonswiki": {"site": "commonswiki", "title": p[1]}}} for p in SIGHTS if p[0] in ids}})
             if action == "wbsearchentities":
                 q = fold(params.get("search", ""))
                 hits = [e for e in WIKIDATA if any(q in fold(v) for v in list(e[1].values()) + e[2])]

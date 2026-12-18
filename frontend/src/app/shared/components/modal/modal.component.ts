@@ -1,4 +1,4 @@
-import { Component, effect, input, output } from '@angular/core';
+import { Component, DestroyRef, effect, inject, input, output } from '@angular/core';
 
 @Component({
   selector: 'app-modal',
@@ -24,6 +24,10 @@ export class ModalComponent {
 
   constructor() {
     effect(() => this.toggleBodyScroll(this.isOpen()));
+    // Rimossa dalla pagina mentre era aperta (es. dentro un @if): la pagina deve tornare a scorrere.
+    inject(DestroyRef).onDestroy(() => {
+      if (this.isOpen()) this.toggleBodyScroll(false);
+    });
   }
 
   onBackdropClick(event: MouseEvent): void {

@@ -5,6 +5,7 @@ import com.example.tripplanner.dto.UpdateTripRequest;
 import com.example.tripplanner.model.*;
 import com.example.tripplanner.security.GroupAccess;
 import com.example.tripplanner.service.GroupPushNotifier;
+import com.example.tripplanner.service.PlaceSuggestionService;
 import com.example.tripplanner.service.TripService;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
@@ -31,11 +32,14 @@ public class TripController {
     private final TripService tripService;
     private final GroupAccess groupAccess;
     private final GroupPushNotifier pushNotifier;
+    private final PlaceSuggestionService suggestions;
 
-    public TripController(TripService tripService, GroupAccess groupAccess, GroupPushNotifier pushNotifier) {
+    public TripController(TripService tripService, GroupAccess groupAccess, GroupPushNotifier pushNotifier,
+                          PlaceSuggestionService suggestions) {
         this.tripService = tripService;
         this.groupAccess = groupAccess;
         this.pushNotifier = pushNotifier;
+        this.suggestions = suggestions;
     }
 
     /** Solo nei gruppi di cui si è membri (404 altrimenti). L'autore della proposta è chi la crea. */
@@ -149,6 +153,19 @@ public class TripController {
                                            @RequestBody DayOrderRequest body,
                                            Authentication auth) {
         return ifMember(id, auth, () -> orNotFound(tripService.reorderDay(id, day, body != null ? body.items() : null)));
+    }
+
+    // Suggerimenti di cosa visitare (#183)
+
+    /**
+     * Luoghi reali da visitare attorno alla destinazione (Wikipedia/Wikidata, scelti da Claude se configurato),
+     * senza quelli già nel viaggio. Non salva nulla: l'utente sceglie quali aggiungere come attività.
+     */
+    @GetMapping("/{id}/suggestions")
+    public ResponseEntity<PlaceSuggestionService.Result> getSuggestions(@PathVariable String id, Authentication auth) {
+        return memberTrip(id, auth)
+                .map(trip -> ResponseEntity.ok(suggestions.suggest(trip)))
+                .orElseGet(TripController::notFound);
     }
 
     // Punto di partenza della giornata (#181)
