@@ -1,0 +1,29 @@
+<h1 class="cc-q" tabindex="-1">Chi viene?</h1>
+<p class="cc-sub">Chi inviti può modificare il viaggio e votare.</p>
+
+<h2 class="cc-lbl">I tuoi gruppi</h2>
+@if (rows().length) {
+  <ul class="cc-rows">
+    @for (r of rows(); track r.group.id) {
+      <li>
+        <button app-list-row type="button" class="cc-group" [class.cc-group--on]="r.selected"
+          [attr.aria-pressed]="r.selected" (click)="toggle(r.group.id)">
+          <app-avatar-group rowStart [users]="r.group.members" [size]="32" [max]="3" [label]="r.names" />
+          <span class="cc-group__t">
+            <span class="cc-group__n">{{ r.group.name }}</span>
+            <span class="cc-group__m">{{ r.names }}</span>
+          </span>
+          <span rowEnd class="cc-check" [class.cc-check--on]="r.selected" aria-hidden="true">
+            @if (r.selected) {
+              <span class="material-symbols-outlined">check</span>
+            }
+          </span>
+        </button>
+      </li>
+    }
+  </ul>
+} @else {
+  <p class="cc-empty">Non sei ancora in nessun gruppo.
+    <a app-button variant="text" size="s" routerLink="/groups">Crea un gruppo</a>
+  </p>
+}

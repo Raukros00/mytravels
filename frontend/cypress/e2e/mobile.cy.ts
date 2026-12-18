@@ -1,5 +1,6 @@
 import { uniq } from '../support/e2e';
 import { GROUPS, USERS } from '../support/users';
+import { flowAddTextMeta, flowNext, flowPickDates, flowPickGroup } from '../support/trip-flow';
 
 const bottomNav = () => cy.get('nav[aria-label="Navigazione"]');
 
@@ -104,9 +105,40 @@ describe('Mobile – header e barra in basso', () => {
   });
 
   it('i campi hanno testo di almeno 16px (niente zoom automatico di iOS al tocco)', () => {
+    const atLeast16 = ($el: JQuery<HTMLElement>) => expect(parseFloat(getComputedStyle($el[0]).fontSize)).to.be.gte(16);
+    cy.clock(new Date('2027-04-20T10:00:00'), ['Date']);
+    // Flusso «Crea da zero» (#196): la ricerca della meta e il nome del viaggio.
     cy.visit('/trips/new');
-    ['#title', '#destination', '#notes', '#groupId'].forEach(sel =>
-      cy.get(sel).should($el => expect(parseFloat(getComputedStyle($el[0]).fontSize)).to.be.gte(16)));
+    cy.get('#destination').should(atLeast16);
+    flowAddTextMeta('Bari');
+    flowNext();
+    flowPickDates('2027-04-22', '2027-04-24');
+    flowNext();
+    flowPickGroup(GROUPS.esploratori);
+    flowNext();
+    cy.get('#title').should(atLeast16);
+  });
+
+  it('nel flusso «Crea da zero» il calendario sta nello schermo e «Continua» resta sopra l\'area sicura', () => {
+    cy.clock(new Date('2027-04-20T10:00:00'), ['Date']);
+    cy.visit('/trips/new');
+    flowAddTextMeta('Bari');
+    flowNext();
+    // Sette colonne di giorni senza scorrimento orizzontale, a 375px.
+    cy.document().then(doc => expect(doc.documentElement.scrollWidth).to.be.lte(doc.documentElement.clientWidth));
+    cy.get('button[data-date]').each($b => {
+      const r = $b[0].getBoundingClientRect();
+      expect(r.right).to.be.lte(375);
+      expect(r.width).to.be.gte(40);
+    });
+    // Il piè con «Continua» è fisso in fondo allo schermo.
+    cy.window().then(win => {
+      cy.contains('button', 'Continua').should('be.visible').then($b => {
+        const r = $b[0].getBoundingClientRect();
+        expect(r.bottom).to.be.lte(win.innerHeight);
+        expect(r.height).to.be.gte(44);
+      });
+    });
   });
 
   it('l\'header sta a inizio pagina: scorrendo non segue la pagina', () => {

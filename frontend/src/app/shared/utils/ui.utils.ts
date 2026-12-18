@@ -53,3 +53,14 @@ export function clampPercent(value: number | null | undefined): number {
   if (value == null || !Number.isFinite(value)) return 0;
   return Math.min(100, Math.max(0, value));
 }
+
+/**
+ * Divide `text` nella parte che corrisponde all'inizio di `query` (da mettere in grassetto nei suggerimenti,
+ * es. «**Port**o») e nel resto. Senza corrispondenza all'inizio `match` è vuoto. Non bada a maiuscole e accenti.
+ */
+export function splitMatch(text: string, query: string): { match: string; rest: string } {
+  const fold = (s: string) => s.normalize('NFD').replace(/[̀-ͯ]/g, '').toLocaleLowerCase('it-IT');
+  const q = fold(query.trim());
+  if (!q || q.length > text.length || fold(text.slice(0, q.length)) !== q) return { match: '', rest: text };
+  return { match: text.slice(0, q.length), rest: text.slice(q.length) };
+}

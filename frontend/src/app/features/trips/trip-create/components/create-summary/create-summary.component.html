@@ -1,0 +1,12 @@
+<h1 class="cs-q" tabindex="-1"><label for="title">Come lo chiamiamo?</label></h1>
+<input id="title" class="cs-field" type="text" autocomplete="off" enterkeyhint="done"
+  [value]="title()" [attr.maxlength]="max"
+  [attr.aria-invalid]="titleError() ? 'true' : null"
+  [attr.aria-describedby]="titleError() ? 'title-count title-error' : 'title-count'"
+  (input)="onInput($event)">
+<div class="cs-count" id="title-count">{{ count() }} / {{ max }}</div>
+@if (titleError()) {
+  <p class="cs-err" id="title-error">
+    <span class="material-symbols-outlined" aria-hidden="true">error</span>{{ titleError() }}
+  </p>
+}

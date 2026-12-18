@@ -1,5 +1,6 @@
 import { uniq } from '../support/e2e';
 import { GROUPS } from '../support/users';
+import { flowAddTextMeta, flowDay, flowMeta, flowNext, flowPickDates, flowPickGroup, flowStep } from '../support/trip-flow';
 
 /**
  * Salvataggi dei viaggi quando il backend risponde con un errore (simulato con cy.intercept):
@@ -24,28 +25,43 @@ function addActivity(name: string) {
   });
 }
 
+/** Flusso «Crea da zero» fino al riepilogo, con il nome `title`. */
+function fillCreateFlow(title: string, destination: string) {
+  cy.clock(new Date('2027-04-20T10:00:00'), ['Date']);
+  cy.visit('/trips/new');
+  flowAddTextMeta(destination);
+  flowNext();
+  flowPickDates('2027-04-22', '2027-04-24');
+  flowNext();
+  flowPickGroup(GROUPS.esploratori);
+  flowNext();
+  cy.get('#title').clear().type(title);
+}
+
 describe('Viaggi – creazione con errori del server', () => {
   beforeEach(() => {
     cy.login('admin');
-    cy.visit('/trips/new');
-    cy.get('#groupId option').should('have.length.gte', 2);
-    cy.groupByName('admin', GROUPS.esploratori).then(g => cy.get('#groupId').select(g.id));
   });
 
-  it('con errore 500 mostra l\'errore, resta sul form e non lascia viaggi fantasma', () => {
+  it('con errore 500 mostra l\'errore, resta sul riepilogo con i dati e non lascia viaggi fantasma', () => {
     const title = uniq('E2E Fantasma');
     cy.intercept('POST', '/api/v1/trips', SERVER_ERROR).as('create');
-    cy.get('#title').type(title);
-    cy.get('#destination').type('Bologna');
-    cy.contains('button', 'Crea Viaggio').click();
+    fillCreateFlow(title, 'Bologna');
+    flowNext('Crea il viaggio');
 
     cy.wait('@create');
     cy.toast('Non è stato possibile creare il viaggio').should('be.visible');
     cy.contains('.toast-item', 'creato con successo').should('not.exist');
-    // Il form resta compilato e si può riprovare.
+    // Il riepilogo resta compilato e si può riprovare; tornando indietro ci sono ancora meta e date.
     cy.location('pathname').should('eq', '/trips/new');
+    flowStep(4);
     cy.get('#title').should('have.value', title);
-    cy.contains('button', 'Crea Viaggio').should('be.enabled');
+    cy.contains('button', 'Crea il viaggio').should('be.enabled');
+    cy.get('button[aria-label="Indietro"]').click();
+    cy.get('button[aria-label="Indietro"]').click();
+    flowDay('2027-04-22').should('have.attr', 'aria-pressed', 'true');
+    cy.get('button[aria-label="Indietro"]').click();
+    flowMeta('Bologna').should('be.visible');
 
     // Nessuna traccia del viaggio: né in lista, né nella cache del browser.
     cy.window().then(win => expect(win.localStorage.getItem('wb_trips') ?? '').not.to.contain(title));
@@ -59,11 +75,10 @@ describe('Viaggi – creazione con errori del server', () => {
     cy.intercept('POST', '/api/v1/trips', req => {
       req.on('response', res => { res.setDelay(1200); });
     }).as('create');
-    cy.get('#title').type(title);
-    cy.get('#destination').type('Parma');
-    cy.contains('button', 'Crea Viaggio').click();
+    fillCreateFlow(title, 'Parma');
+    flowNext('Crea il viaggio');
 
-    cy.contains('button', 'Salvataggio…').should('be.disabled');
+    cy.contains('button', 'Creazione…').should('be.disabled');
     cy.location('pathname').should('eq', '/trips/new');
     cy.wait('@create').its('response.statusCode').should('eq', 201);
     cy.toast(`Viaggio "${title}" creato con successo!`).should('be.visible');
