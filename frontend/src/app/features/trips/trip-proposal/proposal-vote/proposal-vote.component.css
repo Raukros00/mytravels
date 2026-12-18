@@ -28,7 +28,8 @@
 .pv-note { margin: 12px 0 0; font: 500 14px/1.45 var(--font-sans); color: var(--ink-muted); }
 .pv-banner { margin-top: 14px; }
 .pv-empty { display: block; margin-top: var(--space-6); }
-.pv-voters { margin-top: var(--space-3); }
+.pv-links { display: flex; flex-wrap: wrap; gap: var(--space-2); margin-top: var(--space-3); }
+.pv-dialog__t { margin: 0 0 var(--space-4); font: 500 15px/1.45 var(--font-sans); color: var(--ink-body); }
 
 .pv-sk { display: flex; flex-direction: column; gap: var(--space-3); padding-top: 18px; }
 
@@ -74,6 +75,9 @@
   flex-direction: column;
   gap: 10px;
 }
+/* Pareggio tra due opzioni: «Scegli B» e «Riapri il voto» affiancati, come nel design. */
+.pv-foot__row { display: flex; gap: var(--space-2); }
+.pv-foot__row > * { flex: 1; justify-content: center; min-width: 0; }
 .pv-foot__why { margin: 0; font: 600 13px/1.35 var(--font-sans); color: var(--ink-muted); text-align: center; }
 
 @media (min-width: 768px) {

@@ -214,3 +214,60 @@ export function canRemindNow(lastReminderAt: string | null, now: string): boolea
   if (!lastReminderAt) return true;
   return Date.parse(now) - Date.parse(lastReminderAt) >= REMINDER_INTERVAL_MS;
 }
+
+// ── Votazione chiusa: pareggio e decisione (#204) ────────────────────────────────────────────
+
+/** Le opzioni a pari merito di un tipo: i nomi e i voti (uguali per tutte). */
+export interface TieGroup {
+  labels: readonly string[];
+  votes: number;
+}
+
+const votesWord = (n: number): string => (n === 1 ? '1 voto' : `${n} voti`);
+
+/** «Lecce e Polignano hanno 2 voti», «Lecce, Bari e Ostuni non hanno voti». */
+function tiePhrase(tie: TieGroup): string {
+  // Dopo la chiusura qualcuno può aver lasciato il gruppo (i suoi voti non contano più): resta una sola in testa.
+  if (tie.labels.length === 1) return `ora è in testa ${tie.labels[0]} con ${votesWord(tie.votes)}`;
+  const names = `${tie.labels.slice(0, -1).join(', ')} e ${tie.labels[tie.labels.length - 1]}`;
+  return tie.votes > 0 ? `${names} hanno ${votesWord(tie.votes)}` : `${names} non hanno voti`;
+}
+
+/**
+ * Testo del pareggio, calcolato dai dati (#204): «Pareggio sulla meta: Lecce e Polignano hanno 2 voti.»,
+ * «Pareggio sulle date: …», con entrambi i tipi «Pareggio sulla meta (Lecce e Bari hanno 1 voto) e sulle date (…).».
+ * Stringa vuota se non c'è pareggio.
+ */
+export function tieMessage(destination: TieGroup | null, dates: TieGroup | null): string {
+  if (destination && dates) return `Pareggio sulla meta (${tiePhrase(destination)}) e sulle date (${tiePhrase(dates)}).`;
+  if (destination) return `Pareggio sulla meta: ${tiePhrase(destination)}.`;
+  if (dates) return `Pareggio sulle date: ${tiePhrase(dates)}.`;
+  return '';
+}
+
+/**
+ * Chi risolve il pareggio: l'utente stesso se può, altrimenti chi ha creato la proposta (per nome) o, se ha lasciato
+ * il gruppo, un admin.
+ */
+export function chooserText(canManage: boolean, authorName: string | null): string {
+  if (canManage) return 'Scegli tu tra le opzioni a pari merito, o riapri il voto.';
+  if (authorName) return `Sceglie ${authorName}, che ha creato la proposta, o riapre il voto.`;
+  return 'Sceglie un admin del gruppo, o riapre il voto.';
+}
+
+/** «Lecce, 24 – 26 aprile · hanno votato tutti», «… · hanno votato 3 su 4», «… · nessuno ha votato». */
+export function decidedSummary(destination: string, dates: string, voted: number, total: number): string {
+  const what = [destination, dates].filter(Boolean).join(', ');
+  let who: string;
+  if (total > 0 && voted >= total) who = total === 1 ? 'hai votato tu' : 'hanno votato tutti';
+  else if (voted <= 0) who = 'nessuno ha votato';
+  else who = `${voted === 1 ? 'ha' : 'hanno'} votato ${voted} su ${total}`;
+  return `${what} · ${who}`;
+}
+
+/** Chi crea il viaggio deciso, per chi non può farlo: «Il viaggio lo crea Sofia: vi arriva una notifica.». */
+export function creatorText(authorName: string | null): string {
+  return authorName
+    ? `Il viaggio lo crea ${authorName}, che ha proposto il voto: vi arriva una notifica.`
+    : 'Il viaggio lo crea un admin del gruppo: vi arriva una notifica.';
+}
