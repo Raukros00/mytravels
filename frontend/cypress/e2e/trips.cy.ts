@@ -8,7 +8,8 @@ describe('Viaggi – lista', () => {
   beforeEach(() => {
     cy.login('admin');
     cy.clock(TODAY, ['Date']);
-    cy.visit('/trips');
+    // L'elenco completo, con ricerca, filtri ed elimina, sta dietro «Vedi tutti» della home (#192).
+    cy.visit('/trips/all');
   });
 
   it('mostra i viaggi di tutti i gruppi dell\'utente e non quelli degli altri', () => {
@@ -101,6 +102,59 @@ describe('Viaggi – lista', () => {
     cy.contains('.trip-card', title).find('.card-menu-btn').click();
     cy.contains('.trip-card', title).contains('button', 'Elimina viaggio').click();
     cy.contains('.trip-title', title).should('be.visible');
+  });
+});
+
+describe('Viaggi – home «I tuoi viaggi»', () => {
+  beforeEach(() => {
+    cy.login('admin');
+    cy.clock(TODAY, ['Date']);
+  });
+
+  it('su mobile: il viaggio in corso, i prossimi e «Apri oggi» porta alla guida della giornata', () => {
+    cy.viewport('iphone-x');
+    cy.visit('/trips');
+    cy.contains('h1', 'I tuoi viaggi').should('be.visible');
+    cy.get('.th-hero').should('be.visible').and('contain.text', 'In viaggio · giorno');
+    cy.contains('.th-hero a', 'Apri oggi').should('have.attr', 'href').and('match', /^\/trips\/[\w-]+\/live$/);
+    // Prossimi: una riga per viaggio, col conto alla rovescia.
+    cy.contains('.th-only-mobile [app-list-row]', TRIPS.barcellona).should('be.visible').and('contain.text', 'giorni');
+    cy.contains('.th-only-mobile [app-list-row]', TRIPS.dolomiti).should('not.exist');
+  });
+
+  it('una riga dei prossimi apre il dettaglio del viaggio', () => {
+    cy.viewport('iphone-x');
+    cy.visit('/trips');
+    cy.contains('.th-only-mobile [app-list-row]', TRIPS.lisbona).click();
+    cy.location('pathname').should('match', /^\/trips\/[\w-]+$/);
+    cy.contains('h1', TRIPS.lisbona).should('be.visible');
+  });
+
+  it('la campanella apre le notifiche in un foglio', () => {
+    cy.viewport('iphone-x');
+    cy.visit('/trips');
+    cy.get('.th-bell').click();
+    cy.dialog('Notifiche').should('be.visible');
+    cy.get('[role="dialog"] button[aria-label="Chiudi"]').click();
+    cy.get('[role="dialog"]').should('not.exist');
+  });
+
+  it('«Vedi tutti» (o «Cerca tra tutti i viaggi») porta all\'elenco completo, che torna alla home', () => {
+    cy.visit('/trips');
+    cy.contains('a', /Vedi tutti|Cerca tra tutti i viaggi/).click();
+    cy.location('pathname').should('eq', '/trips/all');
+    cy.contains('h1', 'Tutti i viaggi').should('be.visible');
+    cy.contains('a', 'I tuoi viaggi').click();
+    cy.location('pathname').should('eq', '/trips');
+  });
+
+  it('su desktop: riepilogo in testata, tessere dei prossimi e pulsante «Nuovo viaggio»', () => {
+    cy.visit('/trips');
+    cy.get('.th-summary').should('be.visible').and('contain.text', 'in corso');
+    cy.get('.th-tiles.th-only-desktop .th-tile').should('have.length.greaterThan', 1);
+    cy.get('.th-bell').should('not.be.visible');
+    cy.contains('a', 'Nuovo viaggio').click();
+    cy.location('pathname').should('eq', '/trips/new');
   });
 });
 

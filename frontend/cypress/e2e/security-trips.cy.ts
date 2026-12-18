@@ -198,12 +198,12 @@ describe('Sicurezza – accesso ai viaggi', () => {
     privateTrip().then(({ trip }) => {
       // luca è membro non admin: vede il viaggio ma non il menu per eliminarlo.
       cy.login('luca');
-      cy.visit('/trips');
+      cy.visit('/trips/all');
       cy.contains('.trip-card', trip.title).should('be.visible').find('.card-menu-btn').should('not.exist');
 
       // admin vede il menu; se il server rifiuta (es. ruolo cambiato nel frattempo) il viaggio resta.
       cy.login('admin');
-      cy.visit('/trips');
+      cy.visit('/trips/all');
       cy.intercept('DELETE', `/api/v1/trips/${trip.id}`, {
         statusCode: 403,
         body: { error: 'Forbidden', message: 'Solo gli amministratori del gruppo possono eliminare il viaggio' },

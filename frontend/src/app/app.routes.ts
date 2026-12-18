@@ -61,6 +61,11 @@ export const routes: Routes = [
         loadComponent: () => import('./features/trips/trip-create/trip-create.component').then(m => m.TripCreateComponent)
       },
       {
+        // Elenco completo con ricerca, filtri ed elimina: «Vedi tutti» della home (#192).
+        path: 'all',
+        loadComponent: () => import('./features/trips/trip-all/trip-all.component').then(m => m.TripAllComponent)
+      },
+      {
         // Modalità "In viaggio": guida della giornata (#103).
         path: ':id/live',
         loadComponent: () => import('./features/trips/trip-live/trip-live.component').then(m => m.TripLiveComponent)

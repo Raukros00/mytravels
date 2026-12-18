@@ -110,7 +110,7 @@ describe('Mobile – header e barra in basso', () => {
   });
 
   it('l\'header sta a inizio pagina: scorrendo non segue la pagina', () => {
-    cy.visit('/trips');
+    cy.visit('/trips/all');
     cy.get('.trip-card').should('have.length.greaterThan', 2);
     // Lo scroll della pagina è animato (scroll-behavior: smooth): si aspetta che arrivi a destinazione.
     cy.scrollTo(0, 900);
@@ -212,7 +212,7 @@ describe('Mobile – schede del viaggio senza scorrimento orizzontale (#180)', (
 describe('Desktop – l\'header resta fisso', () => {
   it('scorrendo l\'header non sparisce e la barra in basso non c\'è', () => {
     cy.login('admin');
-    cy.visit('/trips');
+    cy.visit('/trips/all');
     cy.get('.trip-card').should('have.length.greaterThan', 2);
     cy.scrollTo(0, 900);
     cy.get('header').should('be.visible').then($h => expect($h[0].getBoundingClientRect().top).to.eq(0));
