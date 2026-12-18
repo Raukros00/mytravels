@@ -34,7 +34,21 @@ public class RateLimitTestController {
         return ResponseEntity.noContent().build();
     }
 
-    /** Ripristina i limiti configurati e azzera i conteggi. */
+    /**
+     * Sposta in avanti l'orologio dei codici di viaggio (#206), per verificare scadenze e fine dei blocchi
+     * senza aspettare. Body: {"offsetSeconds": 604800}. Il DELETE qui sotto lo riporta a zero.
+     */
+    @PutMapping("/clock")
+    public ResponseEntity<Void> moveClock(@RequestBody Map<String, Long> body,
+                                          org.springframework.security.core.Authentication auth) {
+        if (!isAdmin(auth)) return ResponseEntity.status(403).build();
+        Long seconds = body.get("offsetSeconds");
+        if (seconds == null) return ResponseEntity.badRequest().build();
+        rateLimits.tripCodeClock.setOffset(Duration.ofSeconds(seconds));
+        return ResponseEntity.noContent().build();
+    }
+
+    /** Ripristina i limiti configurati, azzera i conteggi e l'orologio dei codici di viaggio. */
     @DeleteMapping
     public ResponseEntity<Void> reset(org.springframework.security.core.Authentication auth) {
         if (!isAdmin(auth)) return ResponseEntity.status(403).build();
