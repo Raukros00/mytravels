@@ -400,8 +400,9 @@ describe('Viaggi – creazione da zero in 4 passi (#196)', () => {
         flowNext();
         cy.contains('button[aria-pressed="true"]', name).should('be.visible');
         cy.get('button[aria-pressed]').each($b => expect($b.text()).not.to.contain('data:image'));
-        // Chiudendo si torna al gruppo.
+        // Chiudendo (senza tenere la bozza, #199) si torna al gruppo.
         cy.get('button[aria-label="Chiudi"]').click();
+        cy.get('[role="alertdialog"]').contains('button', 'Elimina e chiudi').click();
         cy.location('pathname').should('eq', `/groups/${group.id}`);
       });
     });

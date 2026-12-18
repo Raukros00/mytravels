@@ -17,6 +17,7 @@ import { NotificationListComponent } from '../../../shared/components/notificati
 import { TileComponent } from '../../../shared/components/tile/tile.component';
 import { AvatarUser } from '../../../shared/components/user-avatar/user-avatar.component';
 import { TripRecapCardComponent } from './trip-recap-card/trip-recap-card.component';
+import { TripDraftsComponent } from '../trip-drafts/trip-drafts.component';
 import { TripListSkeletonComponent } from './trip-list-skeleton/trip-list-skeleton.component';
 import { TripListEmptyComponent } from './trip-list-empty/trip-list-empty.component';
 import { TripCodeSheetComponent } from './trip-code-sheet/trip-code-sheet.component';
@@ -70,9 +71,9 @@ const PAST_TILES = 4;
   changeDetection: ChangeDetectionStrategy.OnPush,
   selector: 'app-trip-list',
   imports: [
-    RouterLink, TranslatePipe, AvatarGroupComponent, BannerComponent, ButtonComponent, IconButtonComponent, ListRowComponent, ModalComponent,
-    NotificationListComponent, TileComponent, TripRecapCardComponent, TripListSkeletonComponent, TripListEmptyComponent,
-    TripCodeSheetComponent,
+    RouterLink, AvatarGroupComponent, ButtonComponent, EmptyStateComponent, IconButtonComponent, ListRowComponent, ModalComponent,
+    NotificationListComponent, TileComponent, TripDraftsComponent, TripRecapCardComponent,
+    TranslatePipe, BannerComponent, TripListSkeletonComponent, TripListEmptyComponent, TripCodeSheetComponent,
   ],
   templateUrl: './trip-list.component.html',
   styleUrl: './trip-list.component.css'

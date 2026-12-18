@@ -4,7 +4,7 @@
       [tripId]="d.tripId" [title]="d.title" [destination]="d.destination"
       [startDate]="d.startDate" [endDate]="d.endDate" [today]="today()"
       [message]="d.message" [people]="d.people" [peopleText]="d.peopleText" [canShare]="!!d.inviteCode"
-      (share)="copyGroupLink(d.inviteCode ?? undefined)" (closed)="exit()" />
+      (share)="copyGroupLink(d.inviteCode ?? undefined)" (closed)="leave()" />
   } @else {
     <header class="tc-top">
       <button app-icon-button type="button" icon="arrow_back" label="Indietro" (click)="back()"></button>
@@ -62,3 +62,16 @@
     </footer>
   }
 </div>
+
+<!-- Uscita a metà (#199): Esc o il velo equivalgono a «Continua a modificare». Scaricata alla prima apertura. -->
+@defer (when exitOpen()) {
+  <app-modal variant="dialog" role="alertdialog" title="Lasci il viaggio a metà?" closeLabel="" maxWidth="420px"
+    [isOpen]="exitOpen()" (close)="exitOpen.set(false)">
+    <p class="tc-exit">{{ exitText() }}</p>
+    <button app-button modal-footer type="button" [block]="true" (click)="saveDraft()">Salva come bozza</button>
+    <button app-button modal-footer type="button" variant="text" [danger]="true" [block]="true" (click)="discardAndLeave()">
+      <span class="material-symbols-outlined" aria-hidden="true">delete</span>Elimina e chiudi
+    </button>
+    <button app-button modal-footer type="button" variant="secondary" [block]="true" (click)="exitOpen.set(false)">Continua a modificare</button>
+  </app-modal>
+}
