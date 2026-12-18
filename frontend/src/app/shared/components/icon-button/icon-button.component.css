@@ -1,0 +1,62 @@
+:host {
+  box-sizing: border-box;
+  width: 44px;
+  height: 44px;
+  flex-shrink: 0;
+  padding: 0;
+  border: none;
+  border-radius: var(--radius-icona);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  text-decoration: none;
+  cursor: pointer;
+  touch-action: manipulation;
+  transition: background-color var(--motion-stato) var(--ease-uscita), transform 120ms var(--ease-uscita);
+}
+
+:host(:focus-visible) {
+  outline: var(--ring-focus) solid var(--focus);
+  outline-offset: 3px;
+}
+
+:host(:not(:disabled):active) { transform: scale(0.95); }
+
+.mib__icon { font-size: 22px; line-height: 1; }
+
+:host(.mib--surface) { background: var(--card); color: var(--ink); box-shadow: var(--shadow-0); }
+:host(.mib--surface.mib--flat) { background: var(--bg); box-shadow: none; }
+:host(.mib--action) { background: var(--action); color: var(--on-action); }
+:host(.mib--confirm) { background: var(--confirm); color: var(--on-confirm); }
+:host(.mib--accent) { background: var(--accent-strong); color: var(--on-action); }
+:host(.mib--danger) { background: var(--danger); color: var(--on-action); }
+
+:host(.mib--l) { width: 56px; height: 56px; }
+
+:host(.mib--fab) {
+  width: 64px;
+  height: 64px;
+  border: var(--ring-incastro) solid var(--fab-ring, var(--card));
+  background: var(--action);
+  color: var(--on-action);
+  box-shadow: var(--shadow-2);
+}
+:host(.mib--fab) .mib__icon { font-size: 28px; }
+
+@media (hover: hover) {
+  :host(.mib--surface:not(:disabled):hover) { background: var(--lino-100); }
+  :host(.mib--action:not(:disabled):hover),
+  :host(.mib--fab:not(:disabled):hover) { background: var(--paprika-600); }
+  :host(.mib--confirm:not(:disabled):hover) { background: var(--basilico-600); }
+}
+
+:host(:disabled) {
+  background: var(--lino-100);
+  color: var(--ink-muted);
+  box-shadow: none;
+  cursor: not-allowed;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :host { transition: none; }
+}

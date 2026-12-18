@@ -1,0 +1,45 @@
+<h1 class="cs-q" tabindex="-1"><label for="title">Come lo chiamiamo?</label></h1>
+<input id="title" class="cs-field" type="text" autocomplete="off" enterkeyhint="done"
+  [value]="title()" [attr.maxlength]="max"
+  [attr.aria-invalid]="titleError() ? 'true' : null"
+  [attr.aria-describedby]="titleError() ? 'title-count title-error' : 'title-count'"
+  (input)="onInput($event)" (keydown.enter)="submitted.emit()">
+<div class="cs-count" id="title-count">{{ count() }} / {{ max }}</div>
+@if (titleError()) {
+  <p class="cs-err" id="title-error">
+    <span class="material-symbols-outlined" aria-hidden="true">error</span>{{ titleError() }}
+  </p>
+}
+
+<section class="cs-card" aria-label="Riepilogo del viaggio">
+  <ul class="cs-rows">
+    @for (r of rows(); track r.step) {
+      <li>
+        <button type="button" class="cs-row" (click)="edit.emit(r.step)">
+          <span class="cs-row__disc" aria-hidden="true"><span class="material-symbols-outlined">{{ r.icon }}</span></span>
+          <span class="cs-row__t">
+            <span class="cs-row__n">{{ r.title }}</span>
+            <span class="cs-row__m">{{ r.meta }}</span>
+          </span>
+          <span class="cs-row__edit">Modifica</span>
+        </button>
+      </li>
+    }
+    <li>
+      <button type="button" class="cs-row" (click)="edit.emit(3)">
+        <app-avatar-group class="cs-row__people" [users]="people()" [size]="30" [max]="3" [label]="who()" />
+        <span class="cs-row__t">
+          <span class="cs-row__n">{{ who() }}</span>
+          <span class="cs-row__m">{{ whoMeta() }}</span>
+        </span>
+        <span class="cs-row__edit">Modifica</span>
+      </button>
+    </li>
+  </ul>
+</section>
+
+@if (note()) {
+  <p class="cs-note">
+    <span class="material-symbols-outlined" aria-hidden="true">notifications</span><span>{{ note() }}</span>
+  </p>
+}

@@ -49,6 +49,10 @@ services:
       RATE_LIMIT_TEST_ENDPOINT: "true"
       PHOTON_URL: http://api-stubs:8000/photon/api
       WIKIDATA_URL: http://api-stubs:8000/wikidata/w/api.php
+      WIKIPEDIA_URL: http://api-stubs:8000/wikipedia/w/api.php
+      # Claude finto: la chiave serve solo ad attivare la scelta, le richieste vanno allo stub.
+      ANTHROPIC_API_KEY: e2e-finta
+      ANTHROPIC_BASE_URL: http://api-stubs:8000/anthropic
       OPEN_METEO_URL: http://api-stubs:8000/open-meteo/v1/forecast
       # Notifiche push: chiavi VAPID SOLO per i test (generate apposta, non usate altrove).
       # Le subscription dei test puntano al finto push service dello stub (http://api-stubs:8000/push/...).
@@ -63,6 +67,10 @@ services:
       # Guida durante il viaggio (#110): idem, lo spec push-live-guide.cy.ts esegue il job a comando.
       PUSH_LIVE_GUIDE_ENABLED: "false"
       PUSH_LIVE_GUIDE_TEST_ENDPOINT: "true"
+      # Votazioni delle proposte (#201): niente giri automatici; gli spec spostano l'orologio delle votazioni ed
+      # eseguono il job di chiusura a comando (endpoint solo e2e).
+      PROPOSALS_CLOSE_ENABLED: "false"
+      PROPOSALS_TEST_ENDPOINT: "true"
     depends_on:
       postgres:
         condition: service_healthy

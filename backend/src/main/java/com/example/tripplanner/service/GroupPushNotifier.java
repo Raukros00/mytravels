@@ -90,6 +90,72 @@ public class GroupPushNotifier {
     }
 
     /**
+     * Votazione di una proposta chiusa (#201), alla scadenza o da chi l'ha creata: a tutti i membri.
+     * Con un vincitore "si va a Lecce, 24–26 aprile"; con un pareggio ({@code chooserName} non null) dice chi sceglie.
+     * Stesso tag della proposta: sostituisce il "vota!". Si apre il viaggio (la proposta).
+     */
+    public void proposalClosed(Group group, Trip trip, String destination, String startDate, String endDate,
+                               String chooserName) {
+        String title = trip.getTitle();
+        String url = "/trips/" + trip.getId();
+        String tag = "proposal:" + trip.getId();
+        send(group, Set.of(), memberIds(group), PushCategory.PROPOSALS, lang -> {
+            boolean en = "en".equals(lang);
+            String who = chooserName == null || chooserName.isBlank() ? (en ? "the proposer" : "chi l'ha proposta") : chooserName;
+            if (chooserName != null) {
+                return en
+                        ? new PushMessage("Voting closed", "«" + title + "»: it's a tie! " + who + " will choose.", url, tag)
+                        : new PushMessage("Votazione chiusa", "«" + title + "»: pareggio! Sceglie " + who + ".", url, tag);
+            }
+            String dates = dateRange(startDate, endDate, en);
+            String where = destination == null ? "" : destination + (dates.isEmpty() ? "" : ", " + dates);
+            return en
+                    ? new PushMessage("Voting closed", "«" + title + "»: you're going to " + where + " 🎉", url, tag)
+                    : new PushMessage("Votazione chiusa", "«" + title + "»: si va a " + where + " 🎉", url, tag);
+        });
+    }
+
+    /** Promemoria di voto (#201, "Ricordaglielo"): ai membri che non hanno ancora votato, non a chi lo chiede. */
+    public void proposalReminder(Group group, Trip trip, User actor, List<String> recipients, java.time.Instant deadline) {
+        String title = trip.getTitle();
+        String url = "/trips/" + trip.getId();
+        String tag = "proposal:" + trip.getId();
+        String name = actor.getName() == null || actor.getName().isBlank() ? "Traveler" : actor.getName();
+        send(group, actor, recipients, PushCategory.PROPOSALS, lang -> {
+            boolean en = "en".equals(lang);
+            String until = deadline == null ? "" : (en ? " by " : " entro ") + deadlineText(deadline, en);
+            return en
+                    ? new PushMessage("Your vote is missing", name + " reminds you to vote on «" + title + "»" + until, url, tag)
+                    : new PushMessage("Manca il tuo voto", name + " ti ricorda di votare «" + title + "»" + until, url, tag);
+        });
+    }
+
+    /** "24–26 aprile", "30 aprile – 2 maggio" (o "24–26 April"); vuoto se le date mancano o non si leggono. */
+    static String dateRange(String start, String end, boolean en) {
+        try {
+            java.time.LocalDate s = java.time.LocalDate.parse(start);
+            java.time.LocalDate e = java.time.LocalDate.parse(end);
+            java.util.Locale locale = en ? java.util.Locale.ENGLISH : java.util.Locale.ITALIAN;
+            java.time.format.DateTimeFormatter month = java.time.format.DateTimeFormatter.ofPattern("MMMM", locale);
+            if (s.equals(e)) return s.getDayOfMonth() + " " + month.format(s);
+            if (s.getMonth() == e.getMonth() && s.getYear() == e.getYear()) {
+                return s.getDayOfMonth() + "–" + e.getDayOfMonth() + " " + month.format(e);
+            }
+            return s.getDayOfMonth() + " " + month.format(s) + " – " + e.getDayOfMonth() + " " + month.format(e);
+        } catch (RuntimeException ex) {
+            return "";
+        }
+    }
+
+    /** "dom 20 dic, 21:00" in ora italiana (o "Sun 20 Dec, 21:00"). */
+    static String deadlineText(java.time.Instant deadline, boolean en) {
+        java.util.Locale locale = en ? java.util.Locale.ENGLISH : java.util.Locale.ITALIAN;
+        return java.time.format.DateTimeFormatter.ofPattern("EEE d MMM, HH:mm", locale)
+                .withZone(com.example.tripplanner.util.AppDates.ZONE)
+                .format(deadline);
+    }
+
+    /**
      * Nuovo membro nel gruppo: agli altri membri che hanno attivato la categoria "nuovi membri".
      * Esclusi il nuovo arrivato e chi lo ha fatto entrare (`exceptIds`, es. l'admin che ha approvato).
      */

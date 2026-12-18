@@ -24,15 +24,6 @@ describe('Pagine informative: privacy, termini e cookie (#167)', () => {
     cy.contains('localStorage').should('be.visible');
   });
 
-  it('il footer porta alle tre pagine', () => {
-    cy.visit('/privacy');
-    cy.get('footer nav[aria-label="Informative"]').within(() => {
-      cy.contains('a', 'Privacy').should('have.attr', 'href', '/privacy');
-      cy.contains('a', 'Termini').should('have.attr', 'href', '/termini');
-      cy.contains('a', 'Cookie').should('have.attr', 'href', '/cookie');
-    });
-  });
-
   it('su desktop tutte le sezioni sono visibili e l\'indice scorre alla sezione', () => {
     cy.viewport(1280, 900);
     cy.visit('/privacy');

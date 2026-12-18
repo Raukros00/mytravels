@@ -394,47 +394,8 @@
   transform: scale(0.92);
 }
 
-/* WanderBite bottom nav items */
-.wb-nav-item {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 0.2rem;
-  flex: 1;
-  height: 100%;
-  color: #59413b;
-  text-decoration: none;
-  background: transparent;
-  border: none;
-  cursor: pointer;
-  font-size: 0.7rem;
-  font-weight: 600;
-  transition: color 150ms;
-  /* Voci sempre larghe uguali: senza, finché il font delle icone non è caricato il nome
-     dell'icona ("travel_explore") allarga la voce e spinge le ultime contro il bordo. */
-  min-width: 0;
-  overflow: hidden;
-}
-
-.wb-nav-item.active-nav {
-  color: #ab2f0a;
-}
-
 .no-underline {
   text-decoration: none;
-}
-
-/* Spazio sotto le icone: almeno 0.75rem, di più sugli iPhone con la barra Home
-   (env() funziona grazie a viewport-fit=cover in index.html). */
-.pb-safe {
-  padding-bottom: max(0.75rem, env(safe-area-inset-bottom, 0px));
-}
-
-/* Le voci-pulsante (Profilo / Accedi) devono apparire identiche ai link della barra. */
-button.wb-nav-item {
-  font-family: inherit;
-  padding: 0;
 }
 
 /* Pannello account (mobile) */
@@ -508,13 +469,6 @@ button.wb-nav-item {
   margin: 0;
   color: var(--wb-text-secondary);
   line-height: 1.5;
-}
-
-/* Margini laterali (anche per le aree sicure dell'iPhone in orizzontale): le voci ai lati
-   non toccano più il bordo dello schermo. */
-.wb-nav-bar {
-  padding-left: max(0.75rem, env(safe-area-inset-left, 0px));
-  padding-right: max(0.75rem, env(safe-area-inset-right, 0px));
 }
 
 /* Con viewport-fit=cover l'header scende sotto la tacca/barra di stato quando serve. */

@@ -4,7 +4,7 @@
     type="search"
     class="us-input"
     autocomplete="off"
-    aria-label="Cerca utenti da invitare"
+    [attr.aria-label]="label()"
     [placeholder]="placeholder()"
     [value]="query()"
     (input)="query.set($any($event.target).value)">
@@ -21,10 +21,10 @@
         <ul class="us-list">
           @for (user of users(); track user.id) {
             <li class="us-row">
-              <app-user-avatar [user]="user" [size]="34" />
+              <app-user-avatar [user]="user" [size]="34" [variant]="variant()" />
               <span class="us-name">{{ user.name }}</span>
               @if (isInvited(user.id)) {
-                <span class="us-badge"><span class="material-symbols-outlined">check</span> Invitato</span>
+                <span class="us-badge"><span class="material-symbols-outlined">check</span> {{ invitedLabel() }}</span>
               } @else {
                 <button type="button" class="btn btn-outline btn-sm" (click)="pick(user)">{{ actionLabel() }}</button>
               }

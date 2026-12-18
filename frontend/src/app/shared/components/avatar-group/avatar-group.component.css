@@ -1,0 +1,45 @@
+:host { display: inline-flex; }
+
+.mag { display: flex; align-items: center; }
+
+.mag__item + .mag__item { margin-left: var(--mag-overlap, -10px); }
+
+.mag__more,
+.mag__invite {
+  box-sizing: border-box;
+  flex-shrink: 0;
+  border-radius: var(--radius-icona);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-family: var(--font-sans);
+  font-weight: 800;
+  color: var(--ink);
+}
+
+.mag__more {
+  border: 3px solid var(--avatar-ring, var(--bg));
+  background: var(--lino-100);
+}
+
+/* Posto libero: tratteggiato, «lo spazio ancora vuoto». */
+.mag__invite {
+  position: relative;
+  padding: 0;
+  border: var(--ring-tratteggio) dashed var(--dash);
+  background: var(--bg);
+  cursor: pointer;
+}
+.mag__invite::after {
+  content: "";
+  position: absolute;
+  inset: -4px;
+}
+.mag__invite .material-symbols-outlined { font-size: 20px; }
+.mag__invite:focus-visible {
+  outline: var(--ring-focus) solid var(--focus);
+  outline-offset: 2px;
+}
+@media (hover: hover) {
+  .mag__invite:hover { background: var(--lino-100); }
+}

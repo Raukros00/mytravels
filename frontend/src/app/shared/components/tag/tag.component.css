@@ -1,0 +1,49 @@
+:host {
+  box-sizing: border-box;
+  height: 30px;
+  padding: 0 12px;
+  border-radius: var(--radius-controllo);
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+  background: var(--lino-100);
+  color: var(--ink);
+  font: 700 12px/1 var(--font-sans);
+  white-space: nowrap;
+}
+
+:host(.mt--food),
+:host(.mt--activity),
+:host(.mt--transport),
+:host(.mt--stay),
+:host(.mt--expense) { padding-left: 9px; }
+
+:host(.mt--food) { background: var(--cat-food); }
+:host(.mt--activity) { background: var(--cat-attivita); }
+:host(.mt--transport) { background: var(--cat-spostamenti); }
+:host(.mt--stay) { background: var(--cat-alloggio); box-shadow: inset 0 0 0 1px var(--basilico-300); }
+:host(.mt--expense) { background: var(--cat-spese); box-shadow: inset 0 0 0 1px var(--zafferano-400); }
+:host(.mt--now) { background: var(--accent); color: var(--on-accent); }
+:host(.mt--countdown) { background: var(--action); color: var(--on-action); }
+
+:host(.mt--l) { height: 36px; padding: 0 14px; gap: 8px; font-size: 13px; }
+:host(.mt--l.mt--food), :host(.mt--l.mt--activity), :host(.mt--l.mt--transport),
+:host(.mt--l.mt--stay), :host(.mt--l.mt--expense) { padding-left: 10px; }
+
+/* Forme delle categorie: paprika per food, attività e alloggio; bruno per spostamenti e spese. */
+.mt__shape {
+  width: 11px;
+  height: 11px;
+  flex-shrink: 0;
+  background: var(--action);
+}
+.mt__shape--food { border-radius: 50%; }
+.mt__shape--activity { width: 9px; height: 9px; margin: 0 1px; transform: rotate(45deg); }
+.mt__shape--transport { background: var(--ink); clip-path: polygon(50% 0, 100% 100%, 0 100%); }
+.mt__shape--stay { border-radius: 3px; }
+.mt__shape--expense { background: var(--ink); clip-path: polygon(50% 0, 100% 25%, 100% 75%, 50% 100%, 0 75%, 0 25%); }
+
+:host(.mt--l) .mt__shape { width: 14px; height: 14px; }
+:host(.mt--l) .mt__shape--activity { width: 11px; height: 11px; }
+:host(.mt--l) .mt__shape--stay { width: 13px; height: 13px; }

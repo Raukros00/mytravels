@@ -1,7 +1,7 @@
 <app-modal
   [isOpen]="isOpen()"
-  title="Aggiungi Posto Dove Mangiare"
-  icon="restaurant"
+  [title]="isEditing() ? 'Modifica Locale' : 'Aggiungi Posto Dove Mangiare'"
+  [icon]="isEditing() ? 'edit' : 'restaurant'"
   (close)="closed.emit()">
 
   <form [formGroup]="form" (ngSubmit)="save()">
@@ -76,6 +76,6 @@
 
   <div modal-footer>
     <button type="button" class="btn btn-secondary" (click)="closed.emit()">Annulla</button>
-    <button type="button" class="btn btn-primary" [disabled]="form.invalid" (click)="save()">Salva Locale</button>
+    <button type="button" class="btn btn-primary" [disabled]="form.invalid" (click)="save()">{{ isEditing() ? 'Salva modifiche' : 'Salva Locale' }}</button>
   </div>
 </app-modal>

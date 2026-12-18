@@ -10,6 +10,12 @@
       <span class="trip-counter">{{ filteredActivities().length }}</span>
     </div>
 
+    <!-- #183 Luoghi reali da visitare attorno alla destinazione -->
+    <button type="button" class="suggest-btn" (click)="suggest.emit()">
+      <span class="material-symbols-outlined" aria-hidden="true">auto_awesome</span>
+      Suggerisci cosa visitare
+    </button>
+
     <!-- Search input -->
     <div class="search-input-wrapper">
       <span class="material-symbols-outlined search-icon">search</span>
@@ -79,6 +85,9 @@
                 <button type="button" class="btn btn-secondary btn-sm" (click)="assignActivity.emit(act)">
                   <span class="material-symbols-outlined" style="font-size:16px">calendar_add_on</span>
                   {{ act.assignedDay ? 'Giorno ' + act.assignedDay : 'Pianifica' }}
+                </button>
+                <button type="button" class="btn-edit-ghost" (click)="editActivity.emit(act)" title="Modifica attività" [attr.aria-label]="'Modifica attività: ' + act.name">
+                  <span class="material-symbols-outlined" style="font-size:18px" aria-hidden="true">edit</span>
                 </button>
                 <button type="button" class="btn-delete-ghost" (click)="deleteActivity.emit(act.id)" title="Elimina attività">
                   <span class="material-symbols-outlined" style="font-size:18px">delete</span>

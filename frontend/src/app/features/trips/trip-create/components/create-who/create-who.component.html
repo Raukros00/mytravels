@@ -1,0 +1,67 @@
+<h1 class="cc-q" tabindex="-1">Chi viene?</h1>
+<p class="cc-sub">Chi inviti può modificare il viaggio e votare.</p>
+
+@if (rows().length) {
+  <h2 class="cc-lbl">I tuoi gruppi</h2>
+  <ul class="cc-rows">
+    @for (r of rows(); track r.group.id) {
+      <li>
+        <button app-list-row type="button" class="cc-group" [class.cc-group--on]="r.selected"
+          [attr.aria-pressed]="r.selected" (click)="toggle(r.group.id)">
+          <app-avatar-group rowStart [users]="r.group.members" [size]="32" [max]="3" [label]="r.names" />
+          <span class="cc-group__t">
+            <span class="cc-group__n">{{ r.group.name }}</span>
+            <span class="cc-group__m">{{ r.names }}</span>
+          </span>
+          <span rowEnd class="cc-check" [class.cc-check--on]="r.selected" aria-hidden="true">
+            @if (r.selected) {
+              <span class="material-symbols-outlined">check</span>
+            }
+          </span>
+        </button>
+      </li>
+    }
+  </ul>
+}
+
+<h2 class="cc-lbl cc-lbl--gap" id="cc-people">Altre persone</h2>
+<app-user-search class="cc-search" variant="mercato"
+  label="Cerca persone per nome o email"
+  placeholder="Nome o email"
+  actionLabel="Aggiungi"
+  invitedLabel="Aggiunta"
+  [excludeIds]="excludeIds()"
+  [invitedIds]="peopleIds()"
+  (picked)="personAdded.emit($event)" />
+<p class="cc-hint">Solo chi è già su WanderBite: cerca il nome o l'email completa.</p>
+
+@if (people().length) {
+  <ul class="cc-chips" aria-labelledby="cc-people">
+    @for (p of people(); track p.id) {
+      <li class="cc-chip">
+        <app-user-avatar variant="mercato" tone="tint" [user]="p" [size]="28" />
+        <span class="cc-chip__n">{{ p.name }}</span>
+        <button type="button" class="cc-chip__x" [attr.aria-label]="'Togli ' + p.name" (click)="personRemoved.emit(p.id)">
+          <span class="material-symbols-outlined" aria-hidden="true">close</span>
+        </button>
+      </li>
+    }
+  </ul>
+  @if (!selectedGroup()) {
+    <p class="cc-hint">Creiamo un gruppo nuovo per questo viaggio: ricevono l'invito appena lo crei.</p>
+  } @else {
+    <p class="cc-hint">Ricevono l'invito a {{ selectedGroup()?.name }} appena crei il viaggio.</p>
+  }
+}
+
+<div class="cc-link">
+  <span class="material-symbols-outlined" aria-hidden="true">link</span>
+  @if (selectedGroup(); as g) {
+    <span class="cc-link__t">Oppure condividi il link per entrare in {{ g.name }}</span>
+    <button type="button" class="cc-link__copy" (click)="copyLink.emit()">
+      <span class="material-symbols-outlined" aria-hidden="true">content_copy</span>Copia
+    </button>
+  } @else {
+    <span class="cc-link__t">Il link per invitare altre persone lo trovi appena creato il viaggio.</span>
+  }
+</div>
