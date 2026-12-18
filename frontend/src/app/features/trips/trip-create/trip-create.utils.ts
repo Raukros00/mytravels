@@ -191,6 +191,38 @@ export function whoSummary(group: string | null, people: readonly string[]): str
   return others.length ? joinNames(['Tu', ...others]) : 'Solo tu';
 }
 
+/** Conto alla rovescia della schermata «Si parte per…»: «58 giorni alla partenza», «1 giorno…», «Oggi si parte». */
+export function departureCountdown(today: string, start: string): { value: string; label: string } {
+  const days = daysBetween(today, start);
+  if (days <= 0) return { value: 'Oggi', label: 'si parte' };
+  return { value: String(days), label: days === 1 ? 'giorno alla partenza' : 'giorni alla partenza' };
+}
+
+/** Giorno del biglietto: «sab 6» e «febbraio». */
+export function ticketDay(iso: string): { day: string; month: string } {
+  const { m, d } = parts(iso);
+  return { day: `${WEEKDAY_SHORT[weekday(iso)]} ${d}`, month: MONTH_LONG[m] };
+}
+
+/** «4 invitati · 1 in attesa», «1 invitato», «Solo tu». `others` sono tutti gli altri (membri e inviti), `pending` gli inviti. */
+export function invitedSummary(others: number, pending: number): string {
+  if (others <= 0) return 'Solo tu';
+  const base = `${others} ${others === 1 ? 'invitato' : 'invitati'}`;
+  return pending > 0 ? `${base} · ${pending} in attesa` : base;
+}
+
+/**
+ * Frase sotto «Si parte per…!»: dove lo trovano gli altri e a chi è partito l'invito.
+ * `group` è il gruppo scelto tra i propri (null se ne è stato creato uno per il viaggio).
+ */
+export function doneMessage(group: string | null, invited: readonly string[]): string {
+  const names = joinNames(invited);
+  if (group && names) return `Il viaggio è pronto: lo trovano già in ${group} e abbiamo mandato l'invito a ${names}.`;
+  if (group) return `Il viaggio è pronto: lo trovano già in ${group}.`;
+  if (names) return `Il viaggio è pronto. Abbiamo mandato l'invito a ${names}.`;
+  return 'Il viaggio è pronto. Quando vuoi, invita qualcuno con il link.';
+}
+
 /** Mette `item` in cima alle scelte recenti (senza doppioni per `id`), tenendone al massimo `max`. */
 export function pushRecent<T extends { id: string }>(list: readonly T[], item: T, max = 5): T[] {
   return [item, ...list.filter(x => x.id !== item.id)].slice(0, Math.max(max, 0));

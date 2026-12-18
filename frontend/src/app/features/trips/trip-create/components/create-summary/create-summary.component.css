@@ -27,3 +27,57 @@
 .cs-count { padding: 6px 4px 0; font: 500 12px var(--font-sans); color: var(--ink-muted); text-align: right; font-variant-numeric: tabular-nums; }
 .cs-err { display: flex; align-items: center; gap: var(--space-1); margin: 4px 0 0; font: 600 12px/1.4 var(--font-sans); color: var(--danger-ink); }
 .cs-err .material-symbols-outlined { font-size: 16px; }
+
+/* Riepilogo: righe bianche con «Modifica» che torna al passo. */
+.cs-card { margin-top: 18px; }
+.cs-rows { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: var(--space-2); }
+.cs-row {
+  --avatar-ring: var(--card);
+  box-sizing: border-box;
+  width: 100%;
+  min-height: 64px;
+  padding: 10px 14px;
+  border: none;
+  border-radius: var(--radius-contenitore);
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  background: var(--card);
+  box-shadow: var(--shadow-0);
+  color: var(--ink);
+  font-family: var(--font-sans);
+  text-align: left;
+  cursor: pointer;
+}
+.cs-row:focus-visible { outline: var(--ring-focus) solid var(--focus); outline-offset: 3px; }
+@media (hover: hover) {
+  .cs-row:hover { background: var(--lino-50); }
+}
+.cs-row__disc {
+  width: 44px;
+  height: 44px;
+  flex-shrink: 0;
+  border-radius: var(--radius-icona);
+  background: var(--crema);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.cs-row__disc .material-symbols-outlined { font-size: 20px; }
+.cs-row__people { flex-shrink: 0; }
+.cs-row__t { flex-grow: 1; min-width: 0; display: flex; flex-direction: column; gap: 3px; }
+.cs-row__n { font: 600 15px var(--font-sans); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cs-row__m { font: 500 12px var(--font-sans); color: var(--ink-muted); }
+.cs-row__edit { flex-shrink: 0; font: 700 13px var(--font-sans); }
+
+.cs-note {
+  display: flex;
+  gap: 8px;
+  align-items: flex-start;
+  margin: 14px 0 0;
+  padding: 12px 14px;
+  border-radius: var(--radius-contenitore);
+  background: var(--info-bg);
+  font: 600 13px/1.4 var(--font-sans);
+}
+.cs-note .material-symbols-outlined { font-size: 20px; }

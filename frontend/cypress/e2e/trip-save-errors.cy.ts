@@ -82,6 +82,7 @@ describe('Viaggi – creazione con errori del server', () => {
     cy.location('pathname').should('eq', '/trips/new');
     cy.wait('@create').its('response.statusCode').should('eq', 201);
     cy.toast(`Viaggio "${title}" creato con successo!`).should('be.visible');
+    cy.contains('a', 'Apri il viaggio').click();
     cy.location('pathname').should('match', /^\/trips\/[0-9a-f-]{36}$/);
     cy.contains('h1', title).should('be.visible');
 

@@ -1,0 +1,50 @@
+<section class="ok-band" aria-labelledby="ok-title">
+  <span class="ok-ring ok-ring--out" aria-hidden="true"></span>
+  <span class="ok-ring ok-ring--in" aria-hidden="true"></span>
+  <button app-icon-button type="button" class="ok-close" icon="close" label="Chiudi" [flat]="true" (click)="closed.emit()"></button>
+  <span class="ok-badge" aria-hidden="true"><span class="material-symbols-outlined">check</span></span>
+  <h1 class="ok-title" id="ok-title" tabindex="-1">Si parte per {{ destination() }}!</h1>
+  @if (message()) {
+    <p class="ok-sub">{{ message() }}</p>
+  }
+</section>
+
+<article class="tk" [attr.aria-label]="ticketLabel()">
+  <div class="tk__top">
+    <span class="tk__nome">{{ title() }}</span>
+    <div class="tk__rotta">
+      <span class="tk__data"><span>Partenza</span><b>{{ start().day }}</b><span>{{ start().month }}</span></span>
+      <span class="tk__linea" aria-hidden="true"><span class="material-symbols-outlined">flight</span></span>
+      <span class="tk__data tk__data--end"><span>Ritorno</span><b>{{ end().day }}</b><span>{{ end().month }}</span></span>
+    </div>
+  </div>
+  <div class="tk__perf" aria-hidden="true"></div>
+  <div class="tk__bot">
+    <span class="tk__count"><b>{{ countdown().value }}</b><span>{{ countdown().label }}</span></span>
+    <span class="tk__inv">
+      <app-avatar-group [users]="people()" [size]="30" [max]="5" />
+      <span class="tk__inv-t">{{ peopleText() }}</span>
+    </span>
+  </div>
+</article>
+
+<h2 class="ok-h">Per cominciare</h2>
+<ul class="ok-list">
+  @for (s of steps; track s.tab) {
+    <li>
+      <a class="ok-row" [routerLink]="['/trips', tripId()]" [queryParams]="{ tab: s.tab }">
+        <span class="ok-row__ico ok-row__ico--{{ s.tone }}" aria-hidden="true"><span class="material-symbols-outlined">{{ s.icon }}</span></span>
+        <span class="ok-row__t"><b>{{ s.title }}</b><span>{{ s.meta }}</span></span>
+        <span class="material-symbols-outlined ok-row__go" aria-hidden="true">chevron_right</span>
+      </a>
+    </li>
+  }
+</ul>
+
+<div class="ok-foot">
+  @if (canShare()) {
+    <button app-button type="button" variant="secondary" class="ok-share" aria-label="Condividi il link per entrare nel gruppo del viaggio"
+      (click)="share.emit()"><span class="material-symbols-outlined" aria-hidden="true">ios_share</span></button>
+  }
+  <a app-button class="ok-open" [routerLink]="['/trips', tripId()]">Apri il viaggio</a>
+</div>

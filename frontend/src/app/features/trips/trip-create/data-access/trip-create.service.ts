@@ -22,6 +22,10 @@ export interface TripCreateResult {
   trip: Trip;
   /** Gruppo del viaggio (quello scelto o quello appena creato). */
   groupId: string;
+  /** Codice del link per entrare nel gruppo (`/join/<codice>`), se noto. */
+  inviteCode: string | null;
+  /** Vero se il gruppo è stato creato apposta per il viaggio. */
+  newGroup: boolean;
   /** Inviti partiti davvero (quelli rifiutati dal server sono già stati segnalati). */
   invited: PublicUser[];
 }
@@ -44,16 +48,17 @@ export class TripCreateService {
 
   create(request: TripCreateRequest): Observable<TripCreateResult> {
     const existing = request.groupId ? this.groups.getGroupById(request.groupId) ?? null : null;
-    const group$: Observable<{ id: string; currency?: string; isNew: boolean }> = request.groupId
-      ? of({ id: request.groupId, currency: existing?.currency, isNew: false })
-      : this.createGroup(request.trip.title).pipe(map(g => ({ id: g.id, currency: g.currency, isNew: true })));
+    const group$: Observable<{ id: string; currency?: string; inviteCode: string | null; isNew: boolean }> = request.groupId
+      ? of({ id: request.groupId, currency: existing?.currency, inviteCode: existing?.inviteCode ?? null, isNew: false })
+      : this.createGroup(request.trip.title).pipe(
+          map(g => ({ id: g.id, currency: g.currency, inviteCode: g.inviteCode ?? null, isNew: true })));
 
     return group$.pipe(
       switchMap(group => this.trips.createTrip({ ...request.trip, groupId: group.id, currency: group.currency || 'EUR' }).pipe(
         // Viaggio non salvato: il gruppo creato apposta non deve restare vuoto.
         catchError(err => group.isNew ? this.dropGroup(group.id).pipe(switchMap(() => throwError(() => err))) : throwError(() => err)),
         switchMap(trip => this.invite(group.id, request.people).pipe(
-          map(invited => ({ trip, groupId: group.id, invited })))),
+          map(invited => ({ trip, groupId: group.id, inviteCode: group.inviteCode, newGroup: group.isNew, invited })))),
         map(result => {
           if (group.isNew) this.groups.loadGroups(); // il gruppo nuovo entra nell'elenco dei propri gruppi
           return result;

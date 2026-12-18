@@ -60,7 +60,8 @@ describe('Crea viaggio – chi viene (#197)', () => {
         expect(notifs.some(n => n.type === 'group_invite' && n.groupId === g.id), 'invito a Luca').to.be.true;
       });
     });
-    cy.contains('h1', title).should('be.visible');
+    cy.contains('h1', 'Si parte per Matera!').should('be.visible');
+    cy.contains('abbiamo mandato l\'invito a Luca').should('be.visible');
   });
 
   it('da soli: si crea un gruppo con il nome del viaggio, solo con me', () => {
@@ -84,7 +85,9 @@ describe('Crea viaggio – chi viene (#197)', () => {
         expect(g.members[0].role).to.eq('admin');
       });
     });
-    cy.contains('h1', title).should('be.visible');
+    cy.contains('h1', 'Si parte per Matera!').should('be.visible');
+    cy.contains('Quando vuoi, invita qualcuno con il link.').should('be.visible');
+    cy.contains('Solo tu').should('be.visible');
   });
 
   it('solo persone singole: gruppo nuovo e inviti in attesa, senza promesse di inviti via email', () => {

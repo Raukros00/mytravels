@@ -1,55 +1,64 @@
 <div class="tc">
-  <header class="tc-top">
-    <button app-icon-button type="button" icon="arrow_back" label="Indietro" (click)="back()"></button>
-    <span class="tc-top__t">
-      <span class="tc-top__step">Passo {{ step() }} di {{ totalSteps }}</span>
-      <span class="tc-top__title">{{ headerTitle() }}</span>
-    </span>
-    <button app-icon-button type="button" icon="close" label="Chiudi" (click)="exit()"></button>
-  </header>
-  <app-step-progress class="tc-prog" [current]="step()" [total]="totalSteps"
-    label="Nuovo viaggio" [valueText]="'Passo ' + step() + ' di ' + totalSteps" />
+  @if (done(); as d) {
+    <app-create-done
+      [tripId]="d.tripId" [title]="d.title" [destination]="d.destination"
+      [startDate]="d.startDate" [endDate]="d.endDate" [today]="today()"
+      [message]="d.message" [people]="d.people" [peopleText]="d.peopleText" [canShare]="!!d.inviteCode"
+      (share)="copyGroupLink(d.inviteCode ?? undefined)" (closed)="exit()" />
+  } @else {
+    <header class="tc-top">
+      <button app-icon-button type="button" icon="arrow_back" label="Indietro" (click)="back()"></button>
+      <span class="tc-top__t">
+        <span class="tc-top__step">Passo {{ step() }} di {{ totalSteps }}</span>
+        <span class="tc-top__title">{{ headerTitle() }}</span>
+      </span>
+      <button app-icon-button type="button" icon="close" label="Chiudi" (click)="exit()"></button>
+    </header>
+    <app-step-progress class="tc-prog" [current]="step()" [total]="totalSteps"
+      label="Nuovo viaggio" [valueText]="'Passo ' + step() + ' di ' + totalSteps" />
 
-  <div class="tc-body">
-    @switch (step()) {
-      @case (1) {
-        <app-create-where [mete]="mete()" [recent]="recent()" (added)="addMeta($event)" (removed)="removeMeta($event)" />
-      }
-      @case (2) {
-        <app-create-when [range]="range()" [today]="today()" (rangeChange)="range.set($event)" />
-      }
-      @case (3) {
-        <app-create-who [groups]="groups()" [groupId]="groupId()" [people]="people()" [meId]="meId()"
-          (groupChange)="groupId.set($event)" (personAdded)="addPerson($event)" (personRemoved)="removePerson($event)"
-          (copyLink)="copyGroupLink()" />
-      }
-      @case (4) {
-        <app-create-summary [title]="title()" [titleError]="titleError()" (titleChange)="setTitle($event)"
-          (keydown.enter)="next()" />
-      }
-    }
-  </div>
-
-  <footer class="tc-foot">
-    <div class="tc-foot__in">
-      @if (blockedReason(); as reason) {
-        <p class="tc-foot__why" id="tc-why">{{ reason }}</p>
-      }
-      <button app-button type="button" [block]="true" [disabled]="saving()"
-        [attr.aria-disabled]="blockedReason() ? 'true' : null"
-        [attr.aria-describedby]="blockedReason() ? 'tc-why' : null"
-        (click)="next()">
-        @if (step() < totalSteps) {
-          Continua
-        } @else if (saving()) {
-          Creazione…
-        } @else {
-          Crea il viaggio
+    <div class="tc-body">
+      @switch (step()) {
+        @case (1) {
+          <app-create-where [mete]="mete()" [recent]="recent()" (added)="addMeta($event)" (removed)="removeMeta($event)" />
         }
-      </button>
-      @if (step() === 3) {
-        <button app-button type="button" variant="text" size="s" [block]="true" (click)="goSolo()">Per ora vado da solo</button>
+        @case (2) {
+          <app-create-when [range]="range()" [today]="today()" (rangeChange)="range.set($event)" />
+        }
+        @case (3) {
+          <app-create-who [groups]="groups()" [groupId]="groupId()" [people]="people()" [meId]="meId()"
+            (groupChange)="groupId.set($event)" (personAdded)="addPerson($event)" (personRemoved)="removePerson($event)"
+            (copyLink)="copyGroupLink()" />
+        }
+        @case (4) {
+          <app-create-summary [title]="title()" [titleError]="titleError()" [rows]="summaryRows()"
+            [who]="who()" [whoMeta]="whoMeta()" [people]="whoAvatars()" [note]="summaryNote()"
+            (titleChange)="setTitle($event)" (submitted)="next()" (edit)="goTo($event)" />
+        }
       }
     </div>
-  </footer>
+
+    <footer class="tc-foot">
+      <div class="tc-foot__in">
+        @if (blockedReason(); as reason) {
+          <p class="tc-foot__why" id="tc-why">{{ reason }}</p>
+        }
+        <button app-button type="button" [block]="true" [disabled]="saving()"
+          [attr.aria-disabled]="blockedReason() ? 'true' : null"
+          [attr.aria-describedby]="blockedReason() ? 'tc-why' : null"
+          (click)="next()">
+          @if (step() < totalSteps) {
+            Continua
+          } @else if (saving()) {
+            Creazione…
+          } @else {
+            Crea il viaggio
+          }
+        </button>
+        @if (step() === 3) {
+          <button app-button type="button" variant="text" size="s" [block]="true" (click)="goSolo()">Per ora vado da solo</button>
+        }
+      </div>
+    </footer>
+  }
 </div>

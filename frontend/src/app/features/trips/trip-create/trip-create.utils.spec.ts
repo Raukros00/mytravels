@@ -1,5 +1,5 @@
 import {
-  EMPTY_RANGE, addUniqueName, dateRangeError, dayLabel, dayMonth, dayNumber, dayRole, formatLongRange, formatShortRange,
+  EMPTY_RANGE, addUniqueName, dateRangeError, departureCountdown, doneMessage, invitedSummary, ticketDay, dayLabel, dayMonth, dayNumber, dayRole, formatLongRange, formatShortRange,
   isMonthBefore, isRangeComplete, joinNames, monthGrid, monthOf, monthTitle, pickDay, pushRecent, shiftMonth, stayLength, whoSummary,
 } from './trip-create.utils';
 
@@ -128,6 +128,31 @@ describe('trip-create.utils', () => {
       expect(joinNames(['Porto'])).toBe('Porto');
       expect(joinNames(['Porto', 'Lisbona'])).toBe('Porto e Lisbona');
       expect(joinNames(['Porto', ' Lisbona ', 'Faro'])).toBe('Porto, Lisbona e Faro');
+    });
+
+    it('conto alla rovescia calcolato da oggi', () => {
+      expect(departureCountdown('2026-12-10', '2027-02-06')).toEqual({ value: '58', label: 'giorni alla partenza' });
+      expect(departureCountdown('2026-12-10', '2026-12-11')).toEqual({ value: '1', label: 'giorno alla partenza' });
+      expect(departureCountdown('2026-12-10', '2026-12-10')).toEqual({ value: 'Oggi', label: 'si parte' });
+    });
+
+    it('giorni del biglietto', () => {
+      expect(ticketDay('2027-02-06')).toEqual({ day: 'sab 6', month: 'febbraio' });
+      expect(ticketDay('2027-02-09')).toEqual({ day: 'mar 9', month: 'febbraio' });
+    });
+
+    it('invitati e inviti in attesa', () => {
+      expect(invitedSummary(0, 0)).toBe('Solo tu');
+      expect(invitedSummary(1, 0)).toBe('1 invitato');
+      expect(invitedSummary(4, 1)).toBe('4 invitati · 1 in attesa');
+      expect(invitedSummary(2, 2)).toBe('2 invitati · 2 in attesa');
+    });
+
+    it('frase della schermata finale', () => {
+      expect(doneMessage('Le Sardine', [])).toBe('Il viaggio è pronto: lo trovano già in Le Sardine.');
+      expect(doneMessage('Le Sardine', ['Sara'])).toBe('Il viaggio è pronto: lo trovano già in Le Sardine e abbiamo mandato l\'invito a Sara.');
+      expect(doneMessage(null, ['Sara', 'Luca'])).toBe('Il viaggio è pronto. Abbiamo mandato l\'invito a Sara e Luca.');
+      expect(doneMessage(null, [])).toBe('Il viaggio è pronto. Quando vuoi, invita qualcuno con il link.');
     });
 
     it('chi viene, in una frase', () => {
