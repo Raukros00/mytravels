@@ -3,6 +3,10 @@ import { NgTemplateOutlet } from '@angular/common';
 import { RouterLink, RouterLinkActive } from '@angular/router';
 
 export interface TabBarItem {
+  /** Voce-pulsante: non naviga, emette `itemClick` con il suo `id` (es. Profilo che apre un pannello). */
+  action?: boolean;
+  /** Nome accessibile, se diverso dall'etichetta visibile. */
+  ariaLabel?: string;
   /** Identificativo stabile (per il `track`). */
   id: string;
   /** Etichetta visibile, già tradotta. */
@@ -50,6 +54,8 @@ export class TabBarComponent {
   /** Fissata in basso con le aree sicure (default) o nel flusso della pagina. */
   readonly fixed = input(true);
   readonly fabClick = output<void>();
+  /** Tocco su una voce con `action`: l'`id` della voce. */
+  readonly itemClick = output<string>();
 
   /** Il «+» sta al centro: metà delle voci prima, metà dopo. */
   protected readonly before = computed(() => this.items().slice(0, Math.ceil(this.items().length / 2)));

@@ -1,0 +1,21 @@
+<app-modal variant="sheet" title="Nuovo viaggio" [isOpen]="isOpen()" [hasFooter]="false" (close)="close.emit()">
+  <ul class="nts">
+    <li>
+      <a app-list-row surface="soft" icon="add_location_alt" iconTone="action" [chevron]="true"
+        title="Crea da zero" meta="Scegli meta, date e chi viene"
+        routerLink="/trips/new" (click)="close.emit()"></a>
+    </li>
+    <li>
+      <div app-list-row surface="soft" class="nts__off" icon="how_to_vote" iconTone="crema" aria-disabled="true"
+        title="Proponilo al gruppo" meta="Il gruppo vota meta e date">
+        <app-tag kind="neutral" rowEnd>In arrivo</app-tag>
+      </div>
+    </li>
+    <li>
+      <div app-list-row surface="soft" class="nts__off" icon="pin" iconTone="crema" aria-disabled="true"
+        title="Unisciti con un codice" meta="Entra in un viaggio già creato">
+        <app-tag kind="neutral" rowEnd>In arrivo</app-tag>
+      </div>
+    </li>
+  </ul>
+</app-modal>
