@@ -1,7 +1,7 @@
 import { ChangeDetectionStrategy, Component, computed, effect, inject, signal } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
-import { map } from 'rxjs';
+import { Subscription, map } from 'rxjs';
 import { TripService } from '../../../core/services/trip.service';
 import { ToastService } from '../../../core/services/toast.service';
 import { GroupService } from '../../../core/services/group.service';
@@ -38,6 +38,9 @@ import { LogisticsSubTab, TripLogisticsTabComponent } from './components/trip-lo
 import { NewActivityValue, TripActivityModalComponent } from './components/trip-activity-modal/trip-activity-modal.component';
 import { NewPlaceValue, TripPlaceModalComponent } from './components/trip-place-modal/trip-place-modal.component';
 import { TripEditModalComponent, TripEditValue } from './components/trip-edit-modal/trip-edit-modal.component';
+import { SuggestionsState, TripSuggestionsModalComponent } from './components/trip-suggestions-modal/trip-suggestions-modal.component';
+import { PlaceSuggestion } from '../../../core/models/suggestion.model';
+import { suggestionToActivity } from '../../../core/utils/place-suggestions.utils';
 import { DayStartPreset, DayStartValue, TripDayStartModalComponent } from './components/trip-day-start-modal/trip-day-start-modal.component';
 import { MapsPreferenceService } from '../../../core/services/maps-preference.service';
 import { haversineMeters } from '../../../core/utils/geo.utils';
@@ -71,6 +74,7 @@ import { OfflineBannerComponent } from '../../../shared/components/offline-banne
     TripPlaceModalComponent,
     TripEditModalComponent,
     TripDayStartModalComponent,
+    TripSuggestionsModalComponent,
     TripAssignModalComponent,
     TripFlightsModalComponent,
     TripTransfersModalComponent,
@@ -129,6 +133,10 @@ export class TripDetailComponent {
   protected readonly isPlaceModalOpen = signal(false);
   protected readonly isEditTripModalOpen = signal(false);
   protected readonly isDayStartModalOpen = signal(false);
+  /** "Suggerisci cosa visitare" (#183). */
+  protected readonly suggestionsOpen = signal(false);
+  protected readonly suggestionsState = signal<SuggestionsState>({ kind: 'loading' });
+  private suggestionsRequest?: Subscription;
   /** Attività / locale in modifica (#179); null = nuovo. */
   protected readonly editingActivity = signal<TripActivity | null>(null);
   protected readonly editingPlace = signal<TripPlaceToEat | null>(null);
@@ -349,6 +357,37 @@ export class TripDetailComponent {
     if (!t) return;
     this.tripService.updateTrip(t.id, val, 'Viaggio aggiornato!');
     this.isEditTripModalOpen.set(false);
+  }
+
+  // Suggerimenti di cosa visitare (#183)
+  protected openSuggestions(): void {
+    this.suggestionsOpen.set(true);
+    this.loadSuggestions();
+  }
+
+  protected loadSuggestions(): void {
+    const t = this.trip();
+    if (!t) return;
+    this.suggestionsRequest?.unsubscribe();
+    if (t.destinationLat == null || t.destinationLng == null) {
+      this.suggestionsState.set({ kind: 'no-destination' });
+      return;
+    }
+    this.suggestionsState.set({ kind: 'loading' });
+    this.suggestionsRequest = this.tripService.getSuggestions(t.id).subscribe({
+      next: result => this.suggestionsState.set({ kind: 'ready', result }),
+      error: err => {
+        console.warn('Suggerimenti non disponibili:', err?.status);
+        this.suggestionsState.set({ kind: 'error' });
+      }
+    });
+  }
+
+  protected async addSuggested(places: PlaceSuggestion[]): Promise<void> {
+    const t = this.trip();
+    if (!t) return;
+    this.suggestionsOpen.set(false);
+    await this.tripService.addActivities(t.id, places.map(suggestionToActivity));
   }
 
   // Punto di partenza della giornata (#181)

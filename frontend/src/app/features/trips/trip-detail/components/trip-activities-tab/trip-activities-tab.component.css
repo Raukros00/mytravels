@@ -1,1 +1,27 @@
 :host{display:block}
+
+.suggest-btn {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.4rem;
+  margin: 0 0 0.85rem;
+  padding: 0.7rem;
+  border: 1.5px solid var(--wb-primary-border);
+  border-radius: var(--wb-radius-md);
+  background: var(--wb-primary-surface);
+  color: var(--wb-primary);
+  font-family: var(--wb-font-body);
+  font-size: 0.9rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.suggest-btn:hover {
+  border-color: var(--wb-primary);
+}
+
+.suggest-btn .material-symbols-outlined {
+  font-size: 18px;
+}

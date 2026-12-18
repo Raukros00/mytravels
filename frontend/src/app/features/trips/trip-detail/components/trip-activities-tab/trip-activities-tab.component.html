@@ -10,6 +10,12 @@
       <span class="trip-counter">{{ filteredActivities().length }}</span>
     </div>
 
+    <!-- #183 Luoghi reali da visitare attorno alla destinazione -->
+    <button type="button" class="suggest-btn" (click)="suggest.emit()">
+      <span class="material-symbols-outlined" aria-hidden="true">auto_awesome</span>
+      Suggerisci cosa visitare
+    </button>
+
     <!-- Search input -->
     <div class="search-input-wrapper">
       <span class="material-symbols-outlined search-icon">search</span>

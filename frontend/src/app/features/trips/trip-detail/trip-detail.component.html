@@ -164,6 +164,7 @@
             [activities]="t.activities"
             [(searchQuery)]="activitySearchQuery"
             (addActivity)="openActivityModal()"
+            (suggest)="openSuggestions()"
             (editActivity)="openActivityModal($event)"
             (assignActivity)="openAssignDayModal($event, 'activity')"
             (deleteActivity)="deleteActivity($event)" />
@@ -199,6 +200,17 @@
   [near]="destinationPoint()"
   (closed)="isPlaceModalOpen.set(false)"
   (saved)="savePlaceToEat($event)" />
+
+<!-- #183 Caricata alla prima apertura, poi resta (si chiude con isOpen, così la pagina torna a scorrere) -->
+@defer (when suggestionsOpen()) {
+  <app-trip-suggestions-modal
+    [isOpen]="suggestionsOpen()"
+    [destination]="trip()?.destination ?? ''"
+    [state]="suggestionsState()"
+    (closed)="suggestionsOpen.set(false)"
+    (retry)="loadSuggestions()"
+    (confirmed)="addSuggested($event)" />
+}
 
 <app-trip-day-start-modal
   [isOpen]="isDayStartModalOpen()"
