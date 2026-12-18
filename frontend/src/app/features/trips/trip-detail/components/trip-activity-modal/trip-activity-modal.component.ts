@@ -51,8 +51,8 @@ export class TripActivityModalComponent {
   }
 
   /** "Trova sulla mappa": l'indirizzo scritto resta, si aggiungono le coordinate confermate. */
-  protected located(poi: Poi): void {
-    this.place.set(this.form.controls.address.value, { lat: poi.lat, lng: poi.lng });
+  protected located(point: GeoPoint): void {
+    this.place.set(this.form.controls.address.value, point);
   }
 
   /**

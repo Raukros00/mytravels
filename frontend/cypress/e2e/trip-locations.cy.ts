@@ -120,12 +120,83 @@ describe('Posizioni – ristoranti', () => {
         cy.get('#food_address').type('Via Inesistente 1').blur();
         cy.contains('button', 'Trova sulla mappa').click();
         cy.wait('@poi');
-        cy.contains('[role="status"]', 'Nessun luogo trovato per questo indirizzo.').should('be.visible');
+        cy.contains('[role="status"]', 'Nessun luogo trovato per questo indirizzo: puoi sceglierlo sulla mappa.').should('be.visible');
 
         stubPoi([HOTEL]);
         cy.contains('button', 'Trova sulla mappa').click();
         cy.contains('[role="status"]', 'Trovato:').should('contain', HOTEL.name);
         cy.contains('button', 'Annulla').click();
+        cy.contains('Posizione mancante').should('be.visible');
+        cy.contains('button', 'Salva Locale').click();
+      });
+      cy.apiUntil('admin', `/api/v1/trips/${tripId}`, t => {
+        expect(t.placesToEat).to.have.length(1);
+        expect(t.placesToEat[0].coordinates ?? null).to.eq(null);
+      });
+    });
+  });
+});
+
+describe('Posizioni – scelta sulla mappa (#178)', () => {
+  beforeEach(() => cy.login('admin'));
+
+  const GOOGLE_LINK = 'https://www.google.com/maps/place/Cantine+Fina/@37.80,12.43,15z/data=!3m1!4b1!8m2!3d37.7987!4d12.4342';
+
+  it('luogo non trovato: si incolla un link di Google Maps e si salva con quelle coordinate', () => {
+    openTrip().then(tripId => {
+      stubPoi([]);
+      openTab('Food & Drink');
+      cy.get('.new-trip-btn').click();
+      cy.dialog('Aggiungi Posto Dove Mangiare').within(() => {
+        cy.get('#food_name').type('Cantine Fina').blur();
+        cy.get('#food_address').type('Contrada Bausa, Marsala').blur();
+        cy.contains('button', 'Trova sulla mappa').click();
+        cy.wait('@poi');
+        cy.contains('[role="status"]', 'Nessun luogo trovato').should('be.visible');
+
+        cy.contains('button', 'Scegli sulla mappa').click();
+        cy.get('[data-testid="poi-map-picker"]').should('be.visible');
+
+        // Testo non riconosciuto: errore chiaro, nessun punto.
+        cy.get('input[id$="-coords"]').type('Contrada Bausa{enter}');
+        cy.contains('[role="alert"]', 'Non riconosco queste coordinate').should('be.visible');
+        cy.contains('button', 'Usa questo punto').should('be.disabled');
+
+        // Link breve: spiega come copiare le coordinate.
+        cy.get('input[id$="-coords"]').clear().type('https://maps.app.goo.gl/AbCd123{enter}');
+        cy.contains('[role="alert"]', 'I link brevi di Google Maps non contengono le coordinate').should('be.visible');
+
+        cy.get('input[id$="-coords"]').clear().type(`${GOOGLE_LINK}{enter}`);
+        cy.get('[role="alert"]').should('not.exist');
+        cy.contains('[role="status"]', 'Punto scelto:').should('contain', '37.798700, 12.434200');
+        cy.contains('button', 'Usa questo punto').click();
+
+        cy.contains('Posizione sulla mappa').should('be.visible');
+        // Il nome e l'indirizzo scritti restano.
+        cy.get('#food_address').should('have.value', 'Contrada Bausa, Marsala');
+        cy.get('#food_name').should('have.value', 'Cantine Fina');
+        cy.contains('button', 'Salva Locale').click();
+      });
+      cy.apiUntil('admin', `/api/v1/trips/${tripId}`, t => {
+        expect(t.placesToEat[0]).to.include({ name: 'Cantine Fina', address: 'Contrada Bausa, Marsala' });
+        expect(t.placesToEat[0].coordinates).to.deep.equal({ lat: 37.7987, lng: 12.4342 });
+      });
+    });
+  });
+
+  it('"Annulla" chiude la mappa senza cambiare nulla', () => {
+    openTrip().then(tripId => {
+      stubPoi([]);
+      openTab('Food & Drink');
+      cy.get('.new-trip-btn').click();
+      cy.dialog('Aggiungi Posto Dove Mangiare').within(() => {
+        cy.get('#food_name').type('Bar del Porto').blur();
+        cy.get('#food_address').type('Molo nord').blur();
+        cy.contains('button', 'Scegli sulla mappa').click();
+        cy.get('input[id$="-coords"]').type('37°47\'55.3"N 12°26\'03.1"E{enter}');
+        cy.contains('[role="status"]', 'Punto scelto:').should('be.visible');
+        cy.contains('button', 'Annulla').click();
+        cy.get('[data-testid="poi-map-picker"]').should('not.exist');
         cy.contains('Posizione mancante').should('be.visible');
         cy.contains('button', 'Salva Locale').click();
       });
@@ -248,12 +319,39 @@ describe('Posizioni – itinerario', () => {
     });
   });
 
+  it('#178 "Scegli sulla mappa": toccando la mappa la tappa prende il punto scelto', () => {
+    tripWithStops().then(tripId => {
+      cy.contains('.timeline-entry', 'Museu Picasso').within(() => {
+        cy.get('button[aria-label="Scegli sulla mappa: Museu Picasso"]').click();
+        cy.contains('[role="status"]', 'Nessun punto scelto.').should('be.visible');
+        cy.contains('button', 'Usa questo punto').should('be.disabled');
+        // La mappa parte dalla destinazione: un tocco al centro sceglie un punto di Barcellona.
+        cy.get('[data-testid="poi-map-picker"]').should('be.visible').click('center');
+        cy.contains('[role="status"]', 'Punto scelto:').should('be.visible');
+        cy.contains('button', 'Usa questo punto').click();
+      });
+      cy.toast('Attrazione aggiornata!').should('be.visible');
+      cy.contains('.timeline-entry', 'Museu Picasso').find('.timeline-no-location').should('not.exist');
+      cy.contains('.stops-count', '2 tappe sulla mappa');
+      cy.apiUntil('admin', `/api/v1/trips/${tripId}`, t => {
+        const museo = t.activities[0];
+        expect(museo.coordinates.lat).to.be.closeTo(BARCELLONA.lat, 0.05);
+        expect(museo.coordinates.lng).to.be.closeTo(BARCELLONA.lng, 0.05);
+        expect(museo).to.include({ address: 'Carrer de Montcada 15', startTime: '10:00', assignedDay: 1 });
+      });
+    });
+  });
+
   it('su mobile l\'indicatore e il pulsante sono leggibili', () => {
     cy.viewport('iphone-x');
     tripWithStops().then(() => {
       cy.contains('.timeline-entry', 'Museu Picasso').within(() => {
         cy.contains('Posizione mancante').should('be.visible');
         cy.contains('button', 'Trova sulla mappa').should('be.visible');
+        cy.contains('button', 'Scegli sulla mappa').should('be.visible').click();
+        cy.get('[data-testid="poi-map-picker"]').should('be.visible');
+        cy.get('input[id$="-coords"]').should('be.visible').and('have.css', 'font-size', '16px');
+        cy.contains('button', 'Usa questo punto').should('be.visible');
       });
       cy.document().then(doc => {
         expect(doc.documentElement.scrollWidth, 'nessuno scorrimento orizzontale').to.be.at.most(doc.documentElement.clientWidth);
