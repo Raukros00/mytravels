@@ -11,10 +11,9 @@
         routerLink="/trips/propose" (click)="close.emit()"></a>
     </li>
     <li>
-      <div app-list-row surface="soft" class="nts__off" icon="pin" iconTone="crema" aria-disabled="true"
-        title="Unisciti con un codice" meta="Entra in un viaggio già creato">
-        <app-tag kind="neutral" rowEnd>In arrivo</app-tag>
-      </div>
+      <a app-list-row surface="soft" icon="pin" iconTone="crema" [chevron]="true"
+        title="Unisciti con un codice" meta="Entra in un viaggio già creato"
+        routerLink="/join" (click)="close.emit()"></a>
     </li>
   </ul>
 </app-modal>

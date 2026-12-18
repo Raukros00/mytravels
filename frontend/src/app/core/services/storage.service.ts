@@ -15,7 +15,9 @@ const STORAGE_KEYS = {
   /** Ora dei dati salvati per l'uso offline (#109). */
   OFFLINE_SAVED_AT: 'wb_offline_saved_at',
   /** Città scelte di recente nel flusso «Crea da zero» (#196). */
-  RECENT_PLACES: 'wb_recent_places'
+  RECENT_PLACES: 'wb_recent_places',
+  /** Bozze dei viaggi lasciati a metà (#199), per utente: si svuotano al logout. */
+  TRIP_DRAFTS: 'wb_trip_drafts'
 };
 
 const SEED_VERSION_KEY = 'wb_seed_version';
@@ -147,6 +149,27 @@ export class StorageService {
 
   public setRecentPlaces(places: Place[]): void {
     this.setItem(STORAGE_KEYS.RECENT_PLACES, places);
+  }
+
+  /** Bozze dei viaggi dell'utente `userId` così come salvate (la forma la controlla chi le usa). */
+  public getTripDrafts(userId: string): unknown {
+    const all = this.getItem<Record<string, unknown>>(STORAGE_KEYS.TRIP_DRAFTS);
+    return all && typeof all === 'object' ? all[userId] ?? [] : [];
+  }
+
+  /** Salva le bozze di `userId` senza toccare quelle degli altri. Falso se il browser non salva (spazio, privacy). */
+  public setTripDrafts(userId: string, drafts: unknown[]): boolean {
+    try {
+      const raw = localStorage.getItem(STORAGE_KEYS.TRIP_DRAFTS);
+      const all: Record<string, unknown> = raw ? JSON.parse(raw) : {};
+      if (drafts.length) all[userId] = drafts;
+      else delete all[userId];
+      localStorage.setItem(STORAGE_KEYS.TRIP_DRAFTS, JSON.stringify(all));
+      return true;
+    } catch (e) {
+      console.warn('Could not save the trip drafts:', e);
+      return false;
+    }
   }
 
   private initializeSeedData(): void {

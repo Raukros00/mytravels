@@ -1,9 +1,10 @@
 import { inject } from '@angular/core';
-import { Routes } from '@angular/router';
+import { Route, Routes, UrlSegment } from '@angular/router';
 import { authGuard } from './core/guards/auth.guard';
 import { authEntryGuard } from './core/guards/auth-entry.guard';
 import { homeGuard } from './core/guards/home.guard';
 import { AuthService } from './core/services/auth.service';
+import { isTripCode } from './core/utils/trip-code.utils';
 
 /** Rotte sconosciute: i viaggi per chi è loggato, Esplora (l'unica sezione pubblica) per i visitatori. */
 const homeRedirect = () => (inject(AuthService).isAuthenticated() ? '/trips' : '/explore');
@@ -23,6 +24,20 @@ export const routes: Routes = [
     path: 'dashboard',
     canActivate: [authGuard],
     loadComponent: () => import('./features/dashboard/dashboard.component').then(m => m.DashboardComponent)
+  },
+  {
+    // «Unisciti con un codice» (#207): le 6 caselle per il codice di un viaggio.
+    path: 'join',
+    pathMatch: 'full',
+    canActivate: [authGuard],
+    loadComponent: () => import('./features/trips/trip-join/trip-join.component').then(m => m.TripJoinComponent)
+  },
+  {
+    // Link a un viaggio (/join/<6 caratteri>): anteprima senza digitare il codice. I codici dei gruppi (GRP-…) vanno sotto.
+    path: 'join/:code',
+    canMatch: [(_: Route, segments: UrlSegment[]) => isTripCode(segments[1]?.path)],
+    canActivate: [authGuard],
+    loadComponent: () => import('./features/trips/trip-join/trip-join.component').then(m => m.TripJoinComponent)
   },
   {
     // Link invito a un gruppo: chi non è loggato accede dalla modale e poi torna qui.

@@ -15,6 +15,7 @@ import { ToastService } from '../../../core/services/toast.service';
 import { todayIso } from '../../../core/utils/date.utils';
 import { ButtonComponent } from '../../../shared/components/button/button.component';
 import { IconButtonComponent } from '../../../shared/components/icon-button/icon-button.component';
+import { ModalComponent } from '../../../shared/components/modal/modal.component';
 import { StepProgressComponent } from '../../../shared/components/step-progress/step-progress.component';
 import { AvatarUser } from '../../../shared/components/user-avatar/user-avatar.component';
 import { CreateDoneComponent } from './components/create-done/create-done.component';
@@ -23,11 +24,12 @@ import { CreateWhenComponent } from './components/create-when/create-when.compon
 import { CreateWhereComponent } from './components/create-where/create-where.component';
 import { CreateWhoComponent } from './components/create-who/create-who.component';
 import { TripCreateService } from './data-access/trip-create.service';
+import { TripDraftsStore } from './data-access/trip-drafts.store';
 import {
   EMPTY_RANGE, RangePick, addUniqueName, dateRangeError, doneMessage, formatLongRange, formatShortRange, invitedSummary,
-  isRangeComplete, joinNames, pushRecent, stayLength, whoSummary,
+  hasDraftContent, isRangeComplete, joinNames, pushRecent, stayLength, whoSummary,
 } from './trip-create.utils';
-import { TITLE_MAX, WIZARD_STEPS, WizardMeta, WizardStep } from './trip-wizard.model';
+import { TITLE_MAX, TripDraft, WIZARD_STEPS, WizardMeta, WizardStep } from './trip-wizard.model';
 
 /** Dati della schermata «Si parte per…!». */
 interface DoneVm {
@@ -50,7 +52,7 @@ interface DoneVm {
 @Component({
   selector: 'app-trip-create',
   imports: [
-    ButtonComponent, IconButtonComponent, StepProgressComponent,
+    ButtonComponent, IconButtonComponent, ModalComponent, StepProgressComponent,
     CreateWhereComponent, CreateWhenComponent, CreateWhoComponent, CreateSummaryComponent, CreateDoneComponent,
   ],
   templateUrl: './trip-create.component.html',
@@ -89,7 +91,8 @@ export class TripCreateComponent {
   // ── Passo 3: chi viene ──
   protected readonly groups = this.groupService.userGroups;
   /** Gruppo da cui si arriva («Nuovo viaggio» dal dettaglio gruppo: /trips/new?groupId=…), se è tra i propri. */
-  private readonly requestedGroupId = inject(ActivatedRoute).snapshot.queryParamMap.get('groupId');
+  private readonly query = inject(ActivatedRoute).snapshot.queryParamMap;
+  private readonly requestedGroupId = this.query.get('groupId');
   private readonly requestedGroup = computed(() => {
     const id = this.requestedGroupId;
     return id && this.groups().some(g => g.id === id) ? id : null;
@@ -152,6 +155,18 @@ export class TripCreateComponent {
   /** Viaggio creato: schermata «Si parte per…!». */
   protected readonly done = signal<DoneVm | null>(null);
 
+  // ── Uscita e bozze (#199) ──
+  private readonly drafts = inject(TripDraftsStore);
+  /** Bozza ripresa (`/trips/new?draft=…`) o già salvata in questa sessione del flusso. */
+  private readonly draftId = signal<string | null>(null);
+  protected readonly exitOpen = signal(false);
+  /** «Salviamo Porto, 6 – 9 feb come bozza…». */
+  protected readonly exitText = computed(() => {
+    const { start, end } = this.range();
+    const what = [this.meteNames() || 'il viaggio', start ? formatShortRange(start, end) : ''].filter(Boolean).join(', ');
+    return `Salviamo ${what} come bozza: la ritrovi in cima a I tuoi viaggi.`;
+  });
+
   /** Copertina proposta per la prima meta (Unsplash, tramite il backend), con il credito del fotografo. */
   private readonly cover = signal<CoverSuggestion | null>(null);
 
@@ -179,13 +194,15 @@ export class TripCreateComponent {
         return '';
       }
       case 3:
-        return this.groupId() || this.people().length ? '' : 'Scegli un gruppo o delle persone, oppure vai da solo';
+        return this.selectedGroup() || this.people().length ? '' : 'Scegli un gruppo o delle persone, oppure vai da solo';
       default:
         return this.title().trim() ? '' : 'Dai un nome al viaggio per crearlo';
     }
   });
 
   constructor() {
+    this.resumeDraft(this.query.get('draft'));
+
     // Copertina: si cerca quando cambia la prima meta (con il nome internazionale, se scelta dall'elenco).
     toObservable(computed(() => {
       const first = this.mete()[0];
@@ -261,9 +278,61 @@ export class TripCreateComponent {
     else this.create();
   }
 
+  /** «Chiudi» (o «Indietro» dal primo passo): se c'è qualcosa da perdere si chiede cosa farne. */
   protected exit(): void {
+    if (hasDraftContent(this.draftState())) this.exitOpen.set(true);
+    else this.leave();
+  }
+
+  protected leave(): void {
+    this.exitOpen.set(false);
     const groupId = this.requestedGroup();
     this.router.navigate(groupId ? ['/groups', groupId] : ['/trips']);
+  }
+
+  /** «Salva come bozza»: resta su questo dispositivo e si ritrova in cima a «I tuoi viaggi». */
+  protected saveDraft(): void {
+    const id = this.draftId() ?? `draft_${Date.now().toString(36)}`;
+    const saved = this.drafts.save({ id, savedAt: this.clock.now().toISOString(), step: this.step(), ...this.draftState() });
+    if (!saved) {
+      this.toast.error('Non è stato possibile salvare la bozza su questo dispositivo.');
+      return;
+    }
+    this.draftId.set(id);
+    this.toast.success('Bozza salvata: la ritrovi in «I tuoi viaggi».');
+    this.leave();
+  }
+
+  /** «Elimina e chiudi»: niente bozza (e quella ripresa viene tolta). */
+  protected discardAndLeave(): void {
+    const id = this.draftId();
+    if (id) this.drafts.remove(id);
+    this.leave();
+  }
+
+  private draftState(): Omit<TripDraft, 'id' | 'savedAt' | 'step'> {
+    const { start, end } = this.range();
+    return {
+      mete: this.mete(),
+      start,
+      end,
+      groupId: this.groupId(),
+      people: this.people().map(({ id, name, avatar, color, profileImage }) => ({ id, name, avatar, color, profileImage })),
+      title: this.titleDraft(),
+    };
+  }
+
+  /** Riprende una bozza dal passo in cui ci si era fermati. */
+  private resumeDraft(id: string | null): void {
+    const draft = id ? this.drafts.get(id) : null;
+    if (!draft) return;
+    this.draftId.set(draft.id);
+    this.mete.set(draft.mete);
+    this.range.set({ start: draft.start, end: draft.end, invalidEnd: null });
+    this.groupId.set(draft.groupId);
+    this.people.set(draft.people);
+    this.titleDraft.set(draft.title);
+    this.step.set(draft.step);
   }
 
   protected goTo(step: WizardStep): void {
@@ -289,7 +358,8 @@ export class TripCreateComponent {
     this.saving.set(true);
     this.creator.create({
       // Nessun gruppo scelto (da soli o solo persone singole): se ne crea uno per il viaggio.
-      groupId: this.groupId(),
+      // Solo un gruppo di cui si è ancora membri (una bozza può ricordarne uno lasciato nel frattempo).
+      groupId: this.selectedGroup()?.id ?? null,
       people: this.people(),
       trip: {
         title: this.title().trim(),
@@ -316,6 +386,9 @@ export class TripCreateComponent {
         const me = this.auth.currentUser();
         const members = (group?.members ?? []).filter(m => m.id !== me?.id);
         this.saving.set(false);
+        // Il viaggio c'è: la bozza da cui veniva non serve più.
+        const draftId = this.draftId();
+        if (draftId) this.drafts.remove(draftId);
         this.done.set({
           tripId: trip.id,
           title: trip.title,

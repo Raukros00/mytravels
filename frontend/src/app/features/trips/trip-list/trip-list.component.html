@@ -1,4 +1,17 @@
 <div class="th">
+  <!-- Offline (#109, #194): i viaggi salvati restano visibili; «Riprova» ricarica quando torna la rete. -->
+  @if (offline() && (view() === 'content' || view() === 'empty')) {
+    <app-banner class="th-banner" tone="info" icon="cloud_off" data-cy="trips-offline"
+      [actionLabel]="'trips.home.retry' | translate" (action)="retry()">
+      {{ savedAt() ? ('trips.home.offline_saved' | translate: { time: savedAt() }) : ('trips.home.offline_device' | translate) }}
+    </app-banner>
+  } @else if (refreshFailed()) {
+    <app-banner class="th-banner" tone="error" data-cy="trips-refresh-error"
+      [actionLabel]="'trips.home.retry' | translate" (action)="retry()">
+      {{ 'trips.home.refresh_error' | translate }}
+    </app-banner>
+  }
+
   <header class="th-head">
     <h1 class="th-title">I tuoi viaggi</h1>
     @if (summary()) {
@@ -18,10 +31,14 @@
     </button>
   </header>
 
+  <!-- Viaggi lasciati a metà nel flusso «Crea da zero» (#199) -->
+  <app-trip-drafts />
+
   <!-- Dopo la fine di un viaggio: riepilogo (#104) -->
   <app-trip-recap-card />
 
-  @if (hasTrips()) {
+  @switch (view()) {
+  @case ('content') {
     <div class="th-grid" [class.th-grid--no-hero]="!hero()">
       @if (hero(); as h) {
         <section class="th-hero" [attr.aria-label]="h.trip.destination">
@@ -53,10 +70,16 @@
             <ul class="th-rows">
               @for (p of proposals(); track p.trip.id) {
                 <li>
-                  <a app-list-row surface="dashed" icon="thumb_up" iconTone="dashed" [title]="p.trip.title" [meta]="p.meta"
-                    [routerLink]="['/groups', p.trip.groupId]">
-                    <span rowEnd class="th-vote" [class.th-vote--done]="p.voted">{{ p.voted ? 'Votato' : 'Vota' }}</span>
-                  </a>
+                  @if (offline()) {
+                    <!-- Il voto passa dal server: offline la proposta si vede ma non si apre. -->
+                    <div app-list-row surface="dashed" icon="cloud_off" iconTone="neutral" data-cy="proposal-offline"
+                      [title]="p.trip.title" [meta]="'trips.home.vote_offline' | translate"></div>
+                  } @else {
+                    <a app-list-row surface="dashed" icon="thumb_up" iconTone="dashed" [title]="p.trip.title" [meta]="p.meta"
+                      [routerLink]="['/groups', p.trip.groupId]">
+                      <span rowEnd class="th-vote" [class.th-vote--done]="p.voted">{{ p.voted ? 'Votato' : 'Vota' }}</span>
+                    </a>
+                  }
                 </li>
               }
             </ul>
@@ -114,17 +137,34 @@
     @if (pastAll().length === 0) {
       <p class="th-all"><a class="th-link" routerLink="/trips/all">Cerca tra tutti i viaggi</a></p>
     }
-  } @else {
-    <app-empty-state
-      materialIcon="luggage"
-      title="Nessun viaggio ancora"
-      description="Crea il primo viaggio con il tuo gruppo!"
-      actionLabel="Pianifica un Viaggio"
-      actionMaterialIcon="add"
-      (action)="goToNewTrip()">
-    </app-empty-state>
+  }
+  @case ('loading') {
+    <app-trip-list-skeleton [label]="'trips.home.loading_label' | translate" />
+  }
+  @case ('error') {
+    <section class="th-error" data-cy="trips-error" aria-labelledby="th-error-title">
+      <span class="th-error__tag">
+        <span class="material-symbols-outlined" aria-hidden="true">{{ offline() ? 'cloud_off' : 'error' }}</span>
+        {{ (offline() ? 'trips.home.offline_tag' : 'trips.home.error_tag') | translate }}
+      </span>
+      <h2 id="th-error-title" class="th-error__title">
+        {{ (offline() ? 'trips.home.offline_title' : 'trips.home.error_title') | translate }}
+      </h2>
+      <p class="th-error__text">{{ (offline() ? 'trips.home.offline_text' : 'trips.home.error_text') | translate }}</p>
+      <button app-button type="button" class="th-error__retry" (click)="retry()">
+        <span class="material-symbols-outlined" aria-hidden="true">refresh</span>{{ 'trips.home.retry' | translate }}
+      </button>
+    </section>
+  }
+  @case ('empty') {
+    <app-trip-list-empty [hasGroups]="hasGroups()" (code)="isCodeOpen.set(true)" />
+  }
   }
 </div>
+
+@defer (when isCodeOpen()) {
+  <app-trip-code-sheet [isOpen]="isCodeOpen()" (close)="isCodeOpen.set(false)" (submitted)="joinWithCode($event)" />
+}
 
 <app-modal variant="sheet" title="Notifiche" [isOpen]="isNotifOpen()" [hasFooter]="false" (close)="isNotifOpen.set(false)">
   <app-notification-list [scroll]="false" (navigated)="isNotifOpen.set(false)" />

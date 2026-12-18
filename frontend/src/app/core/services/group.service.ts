@@ -5,6 +5,7 @@ import { ToastService } from './toast.service';
 import { AuthService } from './auth.service';
 import { ApiService } from './api.service';
 import { CreateGroupDto, Group } from '../models/group.model';
+import { LoadStatus } from '../models/load-status.model';
 import { USE_MOCK_DATA } from '../config/mock.config';
 import { todayIso } from '../utils/date.utils';
 
@@ -24,6 +25,9 @@ export class GroupService {
   private activeGroupIdSignal = signal<string | null>(this.storageService.getActiveGroupId());
 
   public readonly groups = this.groupsSignal.asReadonly();
+  /** Esito dell'ultimo caricamento dei gruppi dal server (#194: stati della home). */
+  private loadStatusSignal = signal<LoadStatus>(USE_MOCK_DATA ? 'loaded' : 'idle');
+  public readonly loadStatus = this.loadStatusSignal.asReadonly();
   public readonly activeGroupId = this.activeGroupIdSignal.asReadonly();
 
   // Active group computed
@@ -56,6 +60,7 @@ export class GroupService {
         // Logout: niente gruppi dell'utente precedente in memoria.
         this.groupsSignal.set([]);
         this.activeGroupIdSignal.set(null);
+        if (!USE_MOCK_DATA) this.loadStatusSignal.set('idle');
       }
     });
   }
@@ -63,10 +68,12 @@ export class GroupService {
   /** Loads the user's groups from the backend; `onLoaded` runs with the fresh list. */
   public loadGroups(onLoaded?: (groups: Group[]) => void): void {
     if (USE_MOCK_DATA) return;
+    this.loadStatusSignal.set('loading');
     this.apiService.get<Group[]>('/api/v1/groups').subscribe({
       next: (groups) => {
         // Risposta arrivata dopo il logout: non va rimessa in cache.
         if (!this.authService.currentUser()) return;
+        this.loadStatusSignal.set('loaded');
         // Il server è la fonte di verità: anche una lista vuota sostituisce la cache.
         const list = groups ?? [];
         this.groupsSignal.set(list);
@@ -80,6 +87,7 @@ export class GroupService {
         onLoaded?.(list);
       },
       error: (err) => {
+        if (this.authService.currentUser()) this.loadStatusSignal.set('error');
         console.warn('Backend unavailable, using cached groups:', err.status, err.error?.message || err.message);
       }
     });

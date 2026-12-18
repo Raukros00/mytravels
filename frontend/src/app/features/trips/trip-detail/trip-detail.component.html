@@ -25,6 +25,13 @@
       <!-- #109: offline e spese in attesa di sincronizzazione -->
       <app-offline-banner [tripId]="t.id" />
 
+      <!-- #207: codice per far entrare altre persone (gli admin lo generano, i membri lo condividono) -->
+      @defer (on idle) {
+        <app-trip-join-code [tripId]="t.id" [isAdmin]="isGroupAdmin()" />
+      } @placeholder {
+        <div aria-hidden="true"></div>
+      }
+
       <!-- Navigation Tabs Bar -->
       <nav class="trip-tabs-nav" aria-label="Sezioni viaggio">
         <button

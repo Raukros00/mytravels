@@ -160,13 +160,13 @@ describe('Viaggi – home «I tuoi viaggi»', () => {
 });
 
 describe('Viaggi – utente senza gruppi', () => {
-  it('vede lo stato vuoto con l\'invito a pianificare', () => {
+  it('vede il primo accesso con l\'invito a creare un viaggio (#194)', () => {
     const email = `e2e.vuoto.${Date.now()}@example.com`;
     cy.request('POST', '/auth/register', { firstName: 'Senza', lastName: 'Gruppi', birthDate: '1990-01-01', email, password: 'Segreta123!', avatar: '🎒', color: '#10b981' });
     cy.login({ email, password: 'Segreta123!' });
     cy.visit('/trips');
-    cy.contains('Nessun viaggio ancora').should('be.visible');
-    cy.contains('button', 'Pianifica un Viaggio').click();
+    cy.contains('Il primo viaggio parte da qui').should('be.visible');
+    cy.contains('[data-cy="trips-empty"] a', 'Crea un viaggio').click();
     cy.location('pathname').should('eq', '/trips/new');
   });
 });
@@ -400,8 +400,9 @@ describe('Viaggi – creazione da zero in 4 passi (#196)', () => {
         flowNext();
         cy.contains('button[aria-pressed="true"]', name).should('be.visible');
         cy.get('button[aria-pressed]').each($b => expect($b.text()).not.to.contain('data:image'));
-        // Chiudendo si torna al gruppo.
+        // Chiudendo (senza tenere la bozza, #199) si torna al gruppo.
         cy.get('button[aria-label="Chiudi"]').click();
+        cy.get('[role="alertdialog"]').contains('button', 'Elimina e chiudi').click();
         cy.location('pathname').should('eq', `/groups/${group.id}`);
       });
     });
