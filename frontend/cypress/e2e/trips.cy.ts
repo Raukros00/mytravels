@@ -160,13 +160,13 @@ describe('Viaggi – home «I tuoi viaggi»', () => {
 });
 
 describe('Viaggi – utente senza gruppi', () => {
-  it('vede lo stato vuoto con l\'invito a pianificare', () => {
+  it('vede il primo accesso con l\'invito a creare un viaggio (#194)', () => {
     const email = `e2e.vuoto.${Date.now()}@example.com`;
     cy.request('POST', '/auth/register', { firstName: 'Senza', lastName: 'Gruppi', birthDate: '1990-01-01', email, password: 'Segreta123!', avatar: '🎒', color: '#10b981' });
     cy.login({ email, password: 'Segreta123!' });
     cy.visit('/trips');
-    cy.contains('Nessun viaggio ancora').should('be.visible');
-    cy.contains('button', 'Pianifica un Viaggio').click();
+    cy.contains('Il primo viaggio parte da qui').should('be.visible');
+    cy.contains('[data-cy="trips-empty"] a', 'Crea un viaggio').click();
     cy.location('pathname').should('eq', '/trips/new');
   });
 });

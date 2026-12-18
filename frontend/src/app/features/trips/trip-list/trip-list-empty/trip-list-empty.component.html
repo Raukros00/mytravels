@@ -1,0 +1,28 @@
+<div class="tle" data-cy="trips-empty">
+  <app-empty-state variant="mercato"
+    [title]="'trips.home.empty_title' | translate"
+    [description]="'trips.home.empty_text' | translate">
+    <a app-button class="tle__create" routerLink="/trips/new">
+      <span class="material-symbols-outlined" aria-hidden="true">add</span>{{ 'trips.home.empty_create' | translate }}
+    </a>
+    <button app-button variant="outline" size="s" type="button" (click)="code.emit()">
+      <span class="material-symbols-outlined" aria-hidden="true">key</span>{{ 'trips.home.empty_code' | translate }}
+    </button>
+  </app-empty-state>
+
+  <section class="tle__start" aria-labelledby="tle-start">
+    <h2 id="tle-start" class="tle__title">{{ 'trips.home.start_title' | translate }}</h2>
+    <ul class="tle__rows">
+      @if (!hasGroups()) {
+        <li>
+          <a app-list-row icon="group" iconTone="tint" [chevron]="true" routerLink="/groups"
+            [title]="'trips.home.start_group_title' | translate" [meta]="'trips.home.start_group_meta' | translate"></a>
+        </li>
+      }
+      <li>
+        <a app-list-row icon="explore" iconTone="food" [chevron]="true" routerLink="/explore"
+          [title]="'trips.home.start_explore_title' | translate" [meta]="'trips.home.start_explore_meta' | translate"></a>
+      </li>
+    </ul>
+  </section>
+</div>

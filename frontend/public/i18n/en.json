@@ -349,5 +349,35 @@
       "not_yet": "No",
       "my_position": "My location"
     }
+  },
+  "trips": {
+    "home": {
+      "loading_label": "Loading your trips",
+      "empty_title": "Your first trip starts here",
+      "empty_text": "Create a trip and invite your group, or join one that's been shared with you.",
+      "empty_create": "Create a trip",
+      "empty_code": "I have a code",
+      "start_title": "Getting started",
+      "start_group_title": "Create your group",
+      "start_group_meta": "Invite everyone with one tap",
+      "start_explore_title": "Find inspiration in Explore",
+      "start_explore_meta": "Destinations and places other groups love",
+      "offline_saved": "You're offline. Showing data saved at {{time}}.",
+      "offline_device": "You're offline. Showing data saved on this phone.",
+      "refresh_error": "We can't refresh your trips: showing the saved ones.",
+      "retry": "Try again",
+      "vote_offline": "You need a connection to vote",
+      "error_tag": "Loading error",
+      "error_title": "We can't load your trips",
+      "error_text": "It's on us, not you. Your data is safe.",
+      "offline_tag": "You're offline",
+      "offline_title": "We can't see your trips without a connection",
+      "offline_text": "There are no trips saved on this phone: reconnect and try again.",
+      "code_title": "Got a code?",
+      "code_info": "Enter the group's invite code: you'll see the group and can ask to join.",
+      "code_label": "Invite code",
+      "code_placeholder": "E.g. AB12CD34",
+      "code_submit": "Continue"
+    }
   }
 }

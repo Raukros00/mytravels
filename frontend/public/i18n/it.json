@@ -349,5 +349,35 @@
       "not_yet": "No",
       "my_position": "La mia posizione"
     }
+  },
+  "trips": {
+    "home": {
+      "loading_label": "Caricamento dei viaggi",
+      "empty_title": "Il primo viaggio parte da qui",
+      "empty_text": "Crea un viaggio e invita il gruppo, oppure entra in uno che ti hanno condiviso.",
+      "empty_create": "Crea un viaggio",
+      "empty_code": "Ho un codice",
+      "start_title": "Per cominciare",
+      "start_group_title": "Crea il tuo gruppo",
+      "start_group_meta": "Così inviti tutti con un tocco",
+      "start_explore_title": "Cerca ispirazione in Esplora",
+      "start_explore_meta": "Mete e posti amati da altri gruppi",
+      "offline_saved": "Sei offline. Vedi i dati salvati alle {{time}}.",
+      "offline_device": "Sei offline. Vedi i dati salvati sul telefono.",
+      "refresh_error": "Non riusciamo ad aggiornare i viaggi: vedi quelli salvati.",
+      "retry": "Riprova",
+      "vote_offline": "Per votare serve la connessione",
+      "error_tag": "Errore di caricamento",
+      "error_title": "Non riusciamo a caricare i viaggi",
+      "error_text": "È un problema nostro, non tuo. I tuoi dati sono al sicuro.",
+      "offline_tag": "Sei offline",
+      "offline_title": "Senza connessione non vediamo i viaggi",
+      "offline_text": "Non ci sono viaggi salvati sul telefono: riconnettiti e riprova.",
+      "code_title": "Hai un codice?",
+      "code_info": "Inserisci il codice d'invito del gruppo: vedrai il gruppo e potrai chiedere di entrare.",
+      "code_label": "Codice d'invito",
+      "code_placeholder": "Es. AB12CD34",
+      "code_submit": "Continua"
+    }
   }
 }
