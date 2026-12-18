@@ -1,5 +1,6 @@
 import { uniq } from '../support/e2e';
 import { GROUPS } from '../support/users';
+import { flowAddTextMeta, flowDay, flowNext, flowPickDates, flowPickGroup, flowStep } from '../support/trip-flow';
 
 const END_BEFORE_START = 'La data di fine non può precedere la data di inizio.';
 
@@ -23,43 +24,68 @@ function newTripBody(groupId: string, overrides: Record<string, unknown> = {}) {
   };
 }
 
-describe('Date del viaggio – form di creazione', () => {
+describe('Date del viaggio – passo «Quando» della creazione (#196)', () => {
   beforeEach(() => {
     cy.login('admin');
+    // Oggi è il 10 dicembre 2026: il calendario si apre su dicembre e i giorni dall'1 al 9 sono passati.
+    cy.clock(new Date('2026-12-10T10:00:00'), ['Date']);
     cy.visit('/trips/new');
-    cy.get('#groupId option').should('have.length.gte', 2);
-    cy.get('#title').type(uniq('E2E Date invertite'));
-    cy.get('#destination').type('Bari');
+    flowAddTextMeta('Bari');
+    flowNext();
+    flowStep(2);
   });
 
-  it('non permette di salvare una fine precedente all\'inizio e spiega il motivo', () => {
+  it('un ritorno prima della partenza è un errore spiegato; correggendolo si può andare avanti', () => {
     cy.intercept('POST', '/api/v1/trips', cy.spy().as('create'));
-    cy.get('#startDate').clear().type('2027-05-10');
-    // Il campo fine non propone giorni prima dell'inizio.
-    cy.get('#endDate').should('have.attr', 'min', '2027-05-10');
-    cy.get('#endDate').clear().type('2027-05-08');
+    flowDay('2026-12-14').click();
+    flowDay('2026-12-11').click();
 
-    cy.contains('.form-error', END_BEFORE_START).should('be.visible');
-    cy.get('#endDate').should('have.attr', 'aria-invalid', 'true');
-    cy.contains('button', 'Crea Viaggio').should('be.disabled');
-    // Con il pulsante disabilitato neanche Invio invia il form.
-    cy.get('#title').type('{enter}');
-    cy.location('pathname').should('eq', '/trips/new');
+    cy.contains('[role="alert"]', 'Hai scelto il ritorno prima della partenza (14 dicembre). Tocca la data di ritorno, dopo il 14.')
+      .should('be.visible');
+    flowDay('2026-12-11').should('have.attr', 'aria-label').and('contain', 'data non valida');
+    cy.contains('Correggi la data di ritorno per continuare').should('be.visible');
+    cy.contains('button', 'Continua').should('have.attr', 'aria-disabled', 'true').click();
+    flowStep(2);
+
+    // Correggendo il ritorno l'errore sparisce e si va avanti.
+    flowDay('2026-12-16').click();
+    cy.get('[role="alert"]').should('not.exist');
+    cy.contains('[role="status"]', 'Lun 14 – mer 16 dicembre · 3 giorni, 2 notti').should('be.visible');
+    flowNext();
+    flowStep(3);
     cy.get('@create').should('not.have.been.called');
+  });
 
-    // Correggendo la data l'errore sparisce e si può salvare.
-    cy.get('#endDate').clear().type('2027-05-12');
-    cy.contains('.form-error', END_BEFORE_START).should('not.exist');
-    cy.contains('button', 'Crea Viaggio').should('be.enabled');
+  it('i giorni passati non si possono scegliere e il mese prima di quello corrente non si apre', () => {
+    flowDay('2026-12-09').should('be.disabled');
+    flowDay('2026-12-01').should('be.disabled');
+    flowDay('2026-12-10').should('be.enabled').and('have.attr', 'aria-current', 'date');
+    cy.get('button[aria-label="Mese precedente"]').should('be.disabled');
+    cy.get('button[aria-label="Mese successivo"]').click();
+    cy.contains('h2', 'Gennaio 2027').should('be.visible');
+    flowDay('2027-01-01').should('be.enabled');
+  });
+
+  it('«Più o meno» e «Non so ancora» restano spenti finché l\'app non gestisce i viaggi senza date', () => {
+    cy.contains('button', 'Date precise').should('have.attr', 'aria-pressed', 'true');
+    cy.contains('button', 'Più o meno').should('be.disabled');
+    cy.contains('button', 'Non so ancora').should('be.disabled');
+    cy.contains('In arrivo').should('be.visible');
   });
 
   it('inizio e fine nello stesso giorno sono validi', () => {
     cy.intercept('POST', '/api/v1/trips').as('create');
-    cy.get('#startDate').clear().type('2027-05-10');
-    cy.get('#endDate').clear().type('2027-05-10');
-    cy.contains('.form-error', END_BEFORE_START).should('not.exist');
-    cy.contains('button', 'Crea Viaggio').click();
-    cy.wait('@create').its('response.statusCode').should('eq', 201);
+    flowPickDates('2026-12-12', '2026-12-12');
+    cy.contains('[role="status"]', 'Sab 12 dicembre · 1 giorno').should('be.visible');
+    flowNext();
+    flowPickGroup(GROUPS.esploratori);
+    flowNext();
+    cy.get('#title').clear().type(uniq('E2E Date stesso giorno'));
+    flowNext('Crea il viaggio');
+    cy.wait('@create').then(({ request, response }) => {
+      expect(response?.statusCode).to.eq(201);
+      expect(request.body).to.include({ startDate: '2026-12-12', endDate: '2026-12-12' });
+    });
     cy.location('pathname').should('match', /^\/trips\/[\w-]+$/);
   });
 });

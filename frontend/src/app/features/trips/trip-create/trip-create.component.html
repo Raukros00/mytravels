@@ -1,270 +1,50 @@
-<div class="page-wrapper">
-  <div class="app-container max-w-form">
-    <!-- Header -->
-    <div class="form-header animate-fade-in">
-      <a routerLink="/trips" class="btn btn-ghost back-link">
-        <span>←</span> Torna ai Viaggi
-      </a>
-      <h1 class="page-title">Pianifica un Nuovo Viaggio</h1>
-      <p class="page-desc">Imposta le date, la destinazione e crea l'itinerario con le soste per colazioni, pranzi e cene.</p>
-    </div>
+<div class="tc">
+  <header class="tc-top">
+    <button app-icon-button type="button" icon="arrow_back" label="Indietro" (click)="back()"></button>
+    <span class="tc-top__t">
+      <span class="tc-top__step">Passo {{ step() }} di {{ totalSteps }}</span>
+      <span class="tc-top__title">{{ headerTitle() }}</span>
+    </span>
+    <button app-icon-button type="button" icon="close" label="Chiudi" (click)="exit()"></button>
+  </header>
+  <app-step-progress class="tc-prog" [current]="step()" [total]="totalSteps"
+    label="Nuovo viaggio" [valueText]="'Passo ' + step() + ' di ' + totalSteps" />
 
-    <!-- Form Card -->
-    <div class="card card-glass form-card animate-slide-up">
-      <form [formGroup]="tripForm" (ngSubmit)="onSubmit()">
-        
-        <!-- Group Selector -->
-        <div class="form-group">
-          <label class="form-label" for="groupId">Gruppo di Viaggio *</label>
-          <select id="groupId" formControlName="groupId" class="form-select">
-            @for (group of groupService.userGroups(); track group.id) {
-              <option [value]="group.id">{{ groupOptionLabel(group) }}</option>
-            }
-          </select>
-        </div>
-
-        <!-- Proposal toggle -->
-        <div class="form-group">
-          <label class="proposal-check">
-            <input type="checkbox" formControlName="asProposal">
-            <span>
-              <strong>Crea come proposta</strong><br>
-              <small>Il gruppo potrà votarla: sarà confermata quando la maggioranza dei membri è d'accordo.</small>
-            </span>
-          </label>
-        </div>
-
-        <!-- Title -->
-        <div class="form-group">
-          <label class="form-label" for="title">Titolo del Viaggio *</label>
-          <input 
-            type="text" 
-            id="title" 
-            formControlName="title" 
-            class="form-input" 
-            placeholder="Es. Tour a Napoli: Pizza, Musei & Sfogliatella">
-          @if (tripForm.get('title')?.touched && tripForm.get('title')?.invalid) {
-            <span class="form-error">Il titolo del viaggio è obbligatorio.</span>
-          }
-        </div>
-
-        <!-- Destination & Country -->
-        <div class="form-grid-2">
-          <div class="form-group">
-            <label class="form-label" for="destination">Città / Destinazione *</label>
-            <div class="place-field">
-              <input
-                type="text"
-                id="destination"
-                formControlName="destination"
-                class="form-input"
-                autocomplete="off"
-                role="combobox"
-                aria-autocomplete="list"
-                aria-controls="destination-options"
-                [attr.aria-expanded]="placeListOpen()"
-                [attr.aria-activedescendant]="placeListOpen() && placeActive() >= 0 ? 'destination-option-' + placeActive() : null"
-                placeholder="Es. Napoli, Barcellona, Zurigo..."
-                (keydown)="onDestinationKeydown($event)"
-                (focus)="onDestinationFocus()"
-                (blur)="onDestinationBlur()">
-              @if (placeListOpen()) {
-                <ul class="place-list" id="destination-options" role="listbox" aria-label="Città suggerite">
-                  @for (p of placeResults(); track p.id; let i = $index) {
-                    <li class="place-option" role="option"
-                      [id]="'destination-option-' + i"
-                      [class.place-option--active]="i === placeActive()"
-                      [attr.aria-selected]="i === placeActive()"
-                      (mousedown)="$event.preventDefault(); selectPlace(p)"
-                      (mouseenter)="placeActive.set(i)">
-                      <span class="material-symbols-outlined" aria-hidden="true">location_on</span>
-                      <span class="place-option-text">
-                        <strong>{{ p.name }}</strong>
-                        <small>{{ p.region && p.region !== p.name ? p.region + ' · ' : '' }}{{ p.country }}</small>
-                      </span>
-                    </li>
-                  }
-                  <li class="place-attribution" aria-hidden="true">Città da <a [href]="geonamesLink" target="_blank" rel="noopener" tabindex="-1">GeoNames</a></li>
-                </ul>
-              }
-            </div>
-            @if (selectedPlace(); as p) {
-              <span class="place-picked"><span class="material-symbols-outlined" aria-hidden="true">check_circle</span>{{ p.name }} · {{ p.country }}</span>
-            }
-            @if (tripForm.get('destination')?.touched && tripForm.get('destination')?.invalid) {
-              <span class="form-error">La destinazione è obbligatoria.</span>
-            }
-          </div>
-
-          <div class="form-group">
-            <label class="form-label" for="country">Nazione *</label>
-            <input 
-              type="text" 
-              id="country" 
-              formControlName="country" 
-              class="form-input" 
-              placeholder="Es. Italia, Spagna, Giappone...">
-          </div>
-        </div>
-
-        <!-- Date Range -->
-        <div class="form-grid-2">
-          <div class="form-group">
-            <label class="form-label" for="startDate">Data di Inizio *</label>
-            <input 
-              type="date" 
-              id="startDate" 
-              formControlName="startDate" 
-              class="form-input">
-          </div>
-
-          <div class="form-group">
-            <label class="form-label" for="endDate">Data di Fine *</label>
-            <input 
-              type="date" 
-              id="endDate" 
-              formControlName="endDate" 
-              [attr.min]="tripForm.controls.startDate.value || null"
-              [attr.aria-invalid]="tripForm.hasError('dateRange')"
-              [attr.aria-describedby]="tripForm.hasError('dateRange') ? 'date-range-error' : null"
-              class="form-input">
-            @if (tripForm.hasError('dateRange')) {
-              <span id="date-range-error" class="form-error" role="alert">La data di fine non può precedere la data di inizio.</span>
-            }
-          </div>
-        </div>
-
-        <!-- Budget & Tags -->
-        <div class="form-grid-2">
-          <div class="form-group">
-            <label class="form-label" for="budgetEstimate">Budget Stimato a Persona (€)</label>
-            <input 
-              type="number" 
-              id="budgetEstimate" 
-              formControlName="budgetEstimate" 
-              class="form-input" 
-              placeholder="Es. 450">
-          </div>
-
-          <div class="form-group">
-            <label class="form-label" for="tagInput">Tag / Esperienze (premi Invio per aggiungere)</label>
-            <div class="tag-input-container">
-              <input 
-                type="text" 
-                id="tagInput"
-                [(ngModel)]="currentTag" 
-                [ngModelOptions]="{standalone: true}"
-                (keydown.enter)="addTag($event)"
-                class="form-input" 
-                placeholder="Es. Street food, Musei, Relax...">
-              <button type="button" class="btn btn-secondary" (click)="addTag()">Aggiungi</button>
-            </div>
-          </div>
-        </div>
-
-        <!-- Active Tags List -->
-        @if (tagsList().length > 0) {
-          <div class="tags-badge-list">
-            @for (tag of tagsList(); track tag) {
-              <span class="tag-badge">
-                #{{ tag }}
-                <button type="button" class="tag-remove" (click)="removeTag(tag)"><span class="material-symbols-outlined" style="font-size:14px">close</span></button>
-              </span>
-            }
-          </div>
-        }
-
-        <!-- Copertine suggerite per la destinazione (Unsplash) -->
-        @if (coverQuery() && (coversLoading() || coverSuggestions().length > 0)) {
-          <div class="form-group mt-3 cover-suggestions">
-            <label class="form-label">Copertine per {{ coverQuery() }}</label>
-            @if (coversLoading()) {
-              <p class="cover-hint" role="status">Cerco foto di {{ coverQuery() }}…</p>
-            } @else {
-              <div class="presets-grid">
-                @for (cover of coverSuggestions(); track cover.id) {
-                  <button type="button"
-                    class="preset-item cover-suggestion"
-                    [class.selected]="selectedSuggestion()?.id === cover.id"
-                    [attr.aria-pressed]="selectedSuggestion()?.id === cover.id"
-                    [attr.aria-label]="'Copertina: ' + cover.alt + ', foto di ' + cover.authorName"
-                    (click)="selectSuggestion(cover)">
-                    <img [src]="cover.thumbUrl" [alt]="cover.alt" class="preset-img" loading="lazy">
-                    <span class="preset-title">{{ cover.authorName }}</span>
-                    @if (selectedSuggestion()?.id === cover.id) {
-                      <div class="preset-check">✓</div>
-                    }
-                  </button>
-                }
-              </div>
-              <p class="cover-credit">
-                @if (selectedSuggestion(); as s) {
-                  Foto di <a [href]="s.authorUrl" target="_blank" rel="noopener">{{ s.authorName }}</a> su
-                } @else {
-                  Foto da
-                }
-                <a [href]="unsplashLink" target="_blank" rel="noopener">Unsplash</a>
-              </p>
-            }
-          </div>
-        }
-
-        <!-- Cover Presets Selection -->
-        <div class="form-group mt-3">
-          <label class="form-label">{{ coverSuggestions().length > 0 ? 'Oppure scegli una copertina iconica' : 'Scegli una Copertina Iconica' }}</label>
-          <div class="presets-grid">
-            @for (preset of coverPresets; track preset.url) {
-              <div 
-                class="preset-item" 
-                [class.selected]="tripForm.get('coverUrl')?.value === preset.url"
-                (click)="tripForm.patchValue({ coverUrl: preset.url })">
-                <img [src]="preset.url" [alt]="preset.title" class="preset-img">
-                <span class="preset-title">{{ preset.title }}</span>
-                @if (tripForm.get('coverUrl')?.value === preset.url) {
-                  <div class="preset-check">✓</div>
-                }
-              </div>
-            }
-          </div>
-        </div>
-
-        <!-- Custom URL Input as fallback -->
-        <div class="form-group">
-          <label class="form-label" for="coverUrl">O inserisci URL immagine personalizzata</label>
-          <input 
-            type="url" 
-            id="coverUrl" 
-            formControlName="coverUrl" 
-            class="form-input" 
-            placeholder="https://images.unsplash.com/...">
-        </div>
-
-        <!-- Notes -->
-        <div class="form-group">
-          <label class="form-label" for="notes">Note & Idee Culinarie di Viaggio</label>
-          <textarea 
-            id="notes" 
-            formControlName="notes" 
-            class="form-textarea" 
-            rows="3" 
-            placeholder="Es. Trattorie tipiche consigliate, orari di apertura dei musei, posti imperdibili per il tramonto..."></textarea>
-        </div>
-
-        <!-- Submit buttons -->
-        <div class="form-actions">
-          <a routerLink="/trips" class="btn btn-secondary flex-1">Annulla</a>
-          <button 
-            type="submit" 
-            class="btn btn-primary flex-1" 
-            [disabled]="tripForm.invalid || saving()">
-            @if (saving()) {
-              <span class="material-symbols-outlined">hourglass_top</span> Salvataggio…
-            } @else {
-              <span class="material-symbols-outlined">rocket_launch</span> Crea Viaggio
-            }
-          </button>
-        </div>
-      </form>
-    </div>
+  <div class="tc-body">
+    @switch (step()) {
+      @case (1) {
+        <app-create-where [mete]="mete()" [recent]="recent()" (added)="addMeta($event)" (removed)="removeMeta($event)" />
+      }
+      @case (2) {
+        <app-create-when [range]="range()" [today]="today()" (rangeChange)="range.set($event)" />
+      }
+      @case (3) {
+        <app-create-who [groups]="groups()" [groupId]="groupId()" (groupChange)="groupId.set($event)" />
+      }
+      @case (4) {
+        <app-create-summary [title]="title()" [titleError]="titleError()" (titleChange)="setTitle($event)"
+          (keydown.enter)="next()" />
+      }
+    }
   </div>
+
+  <footer class="tc-foot">
+    <div class="tc-foot__in">
+      @if (blockedReason(); as reason) {
+        <p class="tc-foot__why" id="tc-why">{{ reason }}</p>
+      }
+      <button app-button type="button" [block]="true" [disabled]="saving()"
+        [attr.aria-disabled]="blockedReason() ? 'true' : null"
+        [attr.aria-describedby]="blockedReason() ? 'tc-why' : null"
+        (click)="next()">
+        @if (step() < totalSteps) {
+          Continua
+        } @else if (saving()) {
+          Creazione…
+        } @else {
+          Crea il viaggio
+        }
+      </button>
+    </div>
+  </footer>
 </div>

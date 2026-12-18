@@ -1,0 +1,29 @@
+:host { display: block; }
+
+/* Riceve il focus a ogni cambio di passo (lettori di schermo): niente anello. */
+.cs-q:focus { outline: none; }
+.cs-q { margin: 0; padding: 22px 0 14px; font: 800 28px/1.1 var(--font-display); letter-spacing: -0.03em; }
+.cs-q label { cursor: text; }
+
+.cs-field {
+  box-sizing: border-box;
+  width: 100%;
+  height: 52px;
+  padding: 0 18px;
+  border: none;
+  border-radius: var(--radius-controllo);
+  background: var(--card);
+  color: var(--ink);
+  box-shadow: inset 0 0 0 1.5px var(--lino-500);
+  /* ≥16px: iOS non ingrandisce la pagina al tocco. */
+  font: 700 16px var(--font-sans);
+  outline: none;
+  appearance: none;
+  -webkit-appearance: none;
+}
+.cs-field:focus { box-shadow: inset 0 0 0 2px var(--ink), 0 0 0 4px var(--paprika-100); }
+.cs-field[aria-invalid="true"] { box-shadow: inset 0 0 0 2px var(--danger); }
+
+.cs-count { padding: 6px 4px 0; font: 500 12px var(--font-sans); color: var(--ink-muted); text-align: right; font-variant-numeric: tabular-nums; }
+.cs-err { display: flex; align-items: center; gap: var(--space-1); margin: 4px 0 0; font: 600 12px/1.4 var(--font-sans); color: var(--danger-ink); }
+.cs-err .material-symbols-outlined { font-size: 16px; }

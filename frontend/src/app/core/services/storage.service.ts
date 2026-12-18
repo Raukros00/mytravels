@@ -2,6 +2,7 @@ import { Injectable } from '@angular/core';
 import { User } from '../models/user.model';
 import { Group } from '../models/group.model';
 import { Trip } from '../models/trip.model';
+import type { Place } from './place.service';
 import { USE_MOCK_DATA } from '../config/mock.config';
 
 const STORAGE_KEYS = {
@@ -12,7 +13,9 @@ const STORAGE_KEYS = {
   TRIPS: 'wb_trips',
   JWT: 'wb_jwt',
   /** Ora dei dati salvati per l'uso offline (#109). */
-  OFFLINE_SAVED_AT: 'wb_offline_saved_at'
+  OFFLINE_SAVED_AT: 'wb_offline_saved_at',
+  /** Città scelte di recente nel flusso «Crea da zero» (#196). */
+  RECENT_PLACES: 'wb_recent_places'
 };
 
 const SEED_VERSION_KEY = 'wb_seed_version';
@@ -134,6 +137,16 @@ export class StorageService {
 
   public setTrips(trips: Trip[]): void {
     this.setItem(STORAGE_KEYS.TRIPS, trips);
+  }
+
+  /** Città scelte di recente come meta (#196), dalla più recente. Si svuotano al logout. */
+  public getRecentPlaces(): Place[] {
+    const list = this.getItem<Place[]>(STORAGE_KEYS.RECENT_PLACES);
+    return Array.isArray(list) ? list : [];
+  }
+
+  public setRecentPlaces(places: Place[]): void {
+    this.setItem(STORAGE_KEYS.RECENT_PLACES, places);
   }
 
   private initializeSeedData(): void {

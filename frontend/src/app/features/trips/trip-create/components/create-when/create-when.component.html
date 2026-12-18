@@ -1,0 +1,50 @@
+<h1 class="cq-q" tabindex="-1">Quando?</h1>
+
+<div class="cq-modes" role="group" aria-label="Come scegliere le date">
+  <button app-chip size="s" [selected]="true">Date precise</button>
+  <!-- Servono i viaggi senza date, che l'app non gestisce ancora: spenti, senza promesse. -->
+  <button app-chip size="s" disabled aria-describedby="cq-soon">Più o meno</button>
+  <button app-chip size="s" disabled aria-describedby="cq-soon">Non so ancora</button>
+  <app-tag kind="neutral" id="cq-soon">In arrivo</app-tag>
+</div>
+
+<div class="cq-month">
+  <h2 class="cq-month__t" aria-live="polite">{{ title() }}</h2>
+  <span class="cq-month__nav">
+    <button app-icon-button type="button" icon="chevron_left" label="Mese precedente"
+      [disabled]="!canGoBack()" (click)="prevMonth()"></button>
+    <button app-icon-button type="button" icon="chevron_right" label="Mese successivo" (click)="nextMonth()"></button>
+  </span>
+</div>
+
+<div class="cq-cal" role="group" [attr.aria-label]="title()">
+  @for (w of weekdays; track $index) {
+    <span class="cq-cal__wd" aria-hidden="true">{{ w }}</span>
+  }
+  @for (c of cells(); track $index) {
+    @if (c) {
+      <span class="cq-cal__cell" [attr.data-role]="c.role">
+        <button type="button" class="cq-day" [attr.data-date]="c.iso"
+          [attr.aria-label]="c.label + (c.role === 'invalid' ? ', data non valida' : '')"
+          [attr.aria-pressed]="c.role === 'start' || c.role === 'end' || c.role === 'single'"
+          [attr.aria-current]="c.iso === today() ? 'date' : null"
+          [disabled]="c.past"
+          (click)="pick(c.iso, c.past)">{{ c.day }}</button>
+      </span>
+    } @else {
+      <span aria-hidden="true"></span>
+    }
+  }
+</div>
+
+@if (error(); as e) {
+  <p class="cq-box cq-box--err" role="alert">
+    <span class="material-symbols-outlined" aria-hidden="true">error</span><span>{{ e }}</span>
+  </p>
+} @else if (summary(); as s) {
+  <p class="cq-box" role="status">
+    <span class="material-symbols-outlined" aria-hidden="true">event_available</span><span>{{ s }}</span>
+  </p>
+} @else if (hint(); as h) {
+  <p class="cq-hint" role="status">{{ h }}</p>
+}

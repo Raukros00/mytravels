@@ -1,4 +1,4 @@
-import { avatarTone, clampPercent, initials, splitAvatars, stepSegments } from './ui.utils';
+import { avatarTone, clampPercent, initials, splitAvatars, splitMatch, stepSegments } from './ui.utils';
 
 describe('ui.utils', () => {
   describe('initials', () => {
@@ -95,6 +95,23 @@ describe('ui.utils', () => {
       expect(clampPercent(null)).toBe(0);
       expect(clampPercent(undefined)).toBe(0);
       expect(clampPercent(Number.NaN)).toBe(0);
+    });
+  });
+
+  describe('splitMatch', () => {
+    it('separa l\'inizio che corrisponde alla ricerca', () => {
+      expect(splitMatch('Porto', 'Port')).toEqual({ match: 'Port', rest: 'o' });
+      expect(splitMatch('Porto Cesareo', ' port ')).toEqual({ match: 'Port', rest: 'o Cesareo' });
+    });
+
+    it('non bada ad accenti e maiuscole', () => {
+      expect(splitMatch('Zürich', 'zur')).toEqual({ match: 'Zür', rest: 'ich' });
+    });
+
+    it('senza corrispondenza all\'inizio niente grassetto', () => {
+      expect(splitMatch('Oporto', 'port')).toEqual({ match: '', rest: 'Oporto' });
+      expect(splitMatch('Porto', '')).toEqual({ match: '', rest: 'Porto' });
+      expect(splitMatch('Bra', 'Brasile')).toEqual({ match: '', rest: 'Bra' });
     });
   });
 });
