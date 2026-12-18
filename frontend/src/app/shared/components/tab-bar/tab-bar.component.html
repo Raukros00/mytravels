@@ -1,0 +1,33 @@
+<nav class="mtb" [attr.aria-label]="label()">
+  @for (item of before(); track item.id) {
+    <ng-container [ngTemplateOutlet]="voce" [ngTemplateOutletContext]="{ $implicit: item }" />
+  }
+  @if (fab(); as f) {
+    @if (f.link) {
+      <a class="mtb__fab" [routerLink]="f.link" [attr.aria-label]="f.label">
+        <span class="material-symbols-outlined" aria-hidden="true">{{ f.icon || 'add' }}</span>
+      </a>
+    } @else {
+      <button type="button" class="mtb__fab" [attr.aria-label]="f.label" (click)="fabClick.emit()">
+        <span class="material-symbols-outlined" aria-hidden="true">{{ f.icon || 'add' }}</span>
+      </button>
+    }
+  }
+  @for (item of after(); track item.id) {
+    <ng-container [ngTemplateOutlet]="voce" [ngTemplateOutletContext]="{ $implicit: item }" />
+  }
+</nav>
+
+<ng-template #voce let-item>
+  <a class="mtb__item" [routerLink]="item.link" routerLinkActive #rla="routerLinkActive"
+    [routerLinkActiveOptions]="{ exact: !!item.exact }"
+    [attr.aria-current]="(item.current ?? rla.isActive) ? 'page' : null">
+    <span class="mtb__icon">
+      <span class="material-symbols-outlined" aria-hidden="true">{{ item.icon }}</span>
+      @if (item.dot) {
+        <span class="mtb__dot" [attr.aria-label]="item.dotLabel || null" [attr.role]="item.dotLabel ? 'img' : null"></span>
+      }
+    </span>
+    <span class="mtb__label">{{ item.label }}</span>
+  </a>
+</ng-template>

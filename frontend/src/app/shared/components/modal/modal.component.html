@@ -1,27 +1,65 @@
 @if (isOpen()) {
-  <div class="modal-overlay animate-fade-in" (click)="onBackdropClick($event)">
-    <div class="modal-container animate-sheet-up" [style.max-width]="maxWidth()" role="dialog" aria-modal="true">
-      <div class="modal-header">
-        <div class="modal-title-wrap">
-          @if (icon()) {
-            <span class="modal-icon material-symbols-outlined">{{ icon() }}</span>
-          }
-          <h3 class="modal-title">{{ title() }}</h3>
+  @if (mercato()) {
+    <div class="modal-overlay mm-overlay animate-fade-in" [class.mm-overlay--dialog]="variant() === 'dialog'" (click)="onBackdropClick($event)">
+      <section #panel class="mm-panel" tabindex="-1"
+        [class.mm-panel--sheet]="variant() === 'sheet'" [class.mm-panel--dialog]="variant() === 'dialog'"
+        [style.max-width]="maxWidth()" [attr.role]="role()" aria-modal="true"
+        [attr.aria-labelledby]="title() ? titleId : null" (keydown)="onPanelKeydown($event)">
+        @if (variant() === 'sheet') {
+          <span class="mm-grip" aria-hidden="true"></span>
+        }
+        @if (title() || closeLabel()) {
+          <div class="mm-head">
+            @if (title()) {
+              <h2 class="mm-title" [id]="titleId">{{ title() }}</h2>
+            }
+            @if (closeLabel() && dismissible()) {
+              <button type="button" class="mm-close" [attr.aria-label]="closeLabel()" (click)="onClose()">
+                <span class="material-symbols-outlined" aria-hidden="true">close</span>
+              </button>
+            }
+          </div>
+        }
+        <div class="mm-body" [class.mm-body--overflow]="allowOverflow()">
+          <ng-container [ngTemplateOutlet]="bodyTpl" />
         </div>
-        <button type="button" class="btn-close" (click)="onClose()" aria-label="Chiudi modale">
-          <span class="material-symbols-outlined" style="font-size:18px">close</span>
-        </button>
-      </div>
-
-      <div class="modal-body" [class.modal-body--overflow]="allowOverflow()">
-        <ng-content></ng-content>
-      </div>
-
-      @if (hasFooter()) {
-        <div class="modal-footer">
-          <ng-content select="[modal-footer]"></ng-content>
-        </div>
-      }
+        @if (hasFooter()) {
+          <div class="mm-foot">
+            <ng-container [ngTemplateOutlet]="footTpl" />
+          </div>
+        }
+      </section>
     </div>
-  </div>
+  } @else {
+    <div class="modal-overlay animate-fade-in" (click)="onBackdropClick($event)">
+      <div class="modal-container animate-sheet-up" [style.max-width]="maxWidth()" [attr.role]="role()" aria-modal="true"
+        [attr.aria-labelledby]="title() ? titleId : null">
+        <div class="modal-header">
+          <div class="modal-title-wrap">
+            @if (icon()) {
+              <span class="modal-icon material-symbols-outlined">{{ icon() }}</span>
+            }
+            <h3 class="modal-title" [id]="titleId">{{ title() }}</h3>
+          </div>
+          <button type="button" class="btn-close" (click)="onClose()" aria-label="Chiudi modale">
+            <span class="material-symbols-outlined" style="font-size:18px">close</span>
+          </button>
+        </div>
+
+        <div class="modal-body" [class.modal-body--overflow]="allowOverflow()">
+          <ng-container [ngTemplateOutlet]="bodyTpl" />
+        </div>
+
+        @if (hasFooter()) {
+          <div class="modal-footer">
+            <ng-container [ngTemplateOutlet]="footTpl" />
+          </div>
+        }
+      </div>
+    </div>
+  }
 }
+
+<!-- Un solo punto di proiezione per slot, mostrato dal ramo attivo. -->
+<ng-template #bodyTpl><ng-content></ng-content></ng-template>
+<ng-template #footTpl><ng-content select="[modal-footer]"></ng-content></ng-template>
