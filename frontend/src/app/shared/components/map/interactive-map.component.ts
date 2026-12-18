@@ -10,6 +10,7 @@ import {
   viewChild 
 } from '@angular/core';
 import * as L from 'leaflet';
+import { escapeHtml } from '../../../core/utils/html.utils';
 
 export interface MapStopPoint {
   id: string;
@@ -131,13 +132,14 @@ export class InteractiveMapComponent {
       const navQuery = encodeURIComponent(`${stop.name} ${stop.address || ''}`);
       const googleMapsUrl = `https://www.google.com/maps/search/?api=1&query=${navQuery}`;
 
+      // Testi dell'utente: sempre con l'escape, il popup di Leaflet usa innerHTML (#187).
       const popupContent = `
         <div class="map-popup-card">
-          <h4 class="popup-title">${index + 1}. ${stop.name}</h4>
-          ${stop.timeSlot ? `<p style="color:#f97316;font-size:0.75rem;font-weight:700;margin:0 0 4px 0;">🕒 ${stop.timeSlot}</p>` : ''}
-          ${stop.address ? `<p class="popup-address">📍 ${stop.address}</p>` : ''}
-          ${stop.details ? `<p style="font-size:0.75rem;color:#475569;margin:0 0 6px 0;">💡 ${stop.details}</p>` : ''}
-          <a href="${googleMapsUrl}" target="_blank" rel="noopener" class="popup-btn-nav">
+          <h4 class="popup-title">${index + 1}. ${escapeHtml(stop.name)}</h4>
+          ${stop.timeSlot ? `<p style="color:#f97316;font-size:0.75rem;font-weight:700;margin:0 0 4px 0;">🕒 ${escapeHtml(stop.timeSlot)}</p>` : ''}
+          ${stop.address ? `<p class="popup-address">📍 ${escapeHtml(stop.address)}</p>` : ''}
+          ${stop.details ? `<p style="font-size:0.75rem;color:#475569;margin:0 0 6px 0;">💡 ${escapeHtml(stop.details)}</p>` : ''}
+          <a href="${escapeHtml(googleMapsUrl)}" target="_blank" rel="noopener" class="popup-btn-nav">
             🚗 Apri Navigatore ➔
           </a>
         </div>
