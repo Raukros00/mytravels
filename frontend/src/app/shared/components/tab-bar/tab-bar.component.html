@@ -19,15 +19,26 @@
 </nav>
 
 <ng-template #voce let-item>
-  <a class="mtb__item" [routerLink]="item.link" routerLinkActive #rla="routerLinkActive"
-    [routerLinkActiveOptions]="{ exact: !!item.exact }"
-    [attr.aria-current]="(item.current ?? rla.isActive) ? 'page' : null">
-    <span class="mtb__icon">
-      <span class="material-symbols-outlined" aria-hidden="true">{{ item.icon }}</span>
-      @if (item.dot) {
-        <span class="mtb__dot" [attr.aria-label]="item.dotLabel || null" [attr.role]="item.dotLabel ? 'img' : null"></span>
-      }
-    </span>
-    <span class="mtb__label">{{ item.label }}</span>
-  </a>
+  @if (item.action) {
+    <button type="button" class="mtb__item" [attr.aria-label]="item.ariaLabel || null"
+      [attr.aria-current]="item.current ? 'page' : null" (click)="itemClick.emit(item.id)">
+      <ng-container [ngTemplateOutlet]="contenuto" [ngTemplateOutletContext]="{ $implicit: item }" />
+    </button>
+  } @else {
+    <a class="mtb__item" [routerLink]="item.link" routerLinkActive #rla="routerLinkActive"
+      [routerLinkActiveOptions]="{ exact: !!item.exact }" [attr.aria-label]="item.ariaLabel || null"
+      [attr.aria-current]="(item.current ?? rla.isActive) ? 'page' : null">
+      <ng-container [ngTemplateOutlet]="contenuto" [ngTemplateOutletContext]="{ $implicit: item }" />
+    </a>
+  }
+</ng-template>
+
+<ng-template #contenuto let-item>
+  <span class="mtb__icon">
+    <span class="material-symbols-outlined" aria-hidden="true">{{ item.icon }}</span>
+    @if (item.dot) {
+      <span class="mtb__dot" [attr.aria-label]="item.dotLabel || null" [attr.role]="item.dotLabel ? 'img' : null"></span>
+    }
+  </span>
+  <span class="mtb__label">{{ item.label }}</span>
 </ng-template>

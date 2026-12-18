@@ -32,26 +32,75 @@ describe('Mobile – header e barra in basso', () => {
     });
   });
 
-  it('le voci ai lati della barra in basso non toccano il bordo dello schermo', () => {
+  it('la barra in basso è una pillola flottante: non tocca i bordi dello schermo e le voci stanno dentro', () => {
     cy.visit('/trips');
-    // La barra occupa tutta la larghezza dello schermo: si misura la distanza delle voci dai suoi bordi
-    // (con la viewport del browser di test conterebbe anche la barra di scorrimento, che sui telefoni non c'è).
+    // La viewport del browser di test conta anche la barra di scorrimento, che sui telefoni non c'è:
+    // si misura rispetto alla larghezza del documento.
     cy.get('nav[aria-label="Navigazione"]').then($nav => {
       const nav = $nav[0].getBoundingClientRect();
-      const items = $nav[0].querySelectorAll('.wb-nav-item');
-      expect(items[0].getBoundingClientRect().left - nav.left).to.be.gte(10);
-      expect(nav.right - items[items.length - 1].getBoundingClientRect().right).to.be.gte(10);
+      const width = $nav[0].ownerDocument.documentElement.clientWidth;
+      expect(nav.left, 'margine a sinistra').to.be.gte(12);
+      expect(width - nav.right, 'margine a destra').to.be.gte(12);
+      $nav[0].querySelectorAll('.mtb__item').forEach(item => {
+        const r = item.getBoundingClientRect();
+        expect(r.left, 'voce dentro la barra (sinistra)').to.be.gte(nav.left);
+        expect(r.right, 'voce dentro la barra (destra)').to.be.lte(nav.right);
+      });
     });
   });
 
-  it('la barra in basso lascia spazio sotto le icone (barra Home dell\'iPhone)', () => {
+  it('la barra in basso lascia spazio sotto di sé (barra Home dell\'iPhone)', () => {
     cy.visit('/trips');
     bottomNav().should($nav => {
-      expect(parseFloat(getComputedStyle($nav[0]).paddingBottom)).to.be.gte(12);
-      const item = $nav[0].querySelector('.wb-nav-item')!.getBoundingClientRect();
-      expect($nav[0].getBoundingClientRect().bottom - item.bottom).to.be.gte(12);
+      const win = $nav[0].ownerDocument.defaultView!;
+      expect(win.innerHeight - $nav[0].getBoundingClientRect().bottom).to.be.gte(12);
     });
     cy.get('meta[name="viewport"]').should('have.attr', 'content').and('contain', 'viewport-fit=cover');
+  });
+
+  it('la barra ha Esplora, Viaggi, il + al centro, Gruppi e Profilo, con Viaggi attiva', () => {
+    cy.visit('/trips');
+    bottomNav().within(() => {
+      cy.get('.mtb__item').then($items => {
+        expect([...$items].map(i => i.textContent!.replace(/\s+/g, ' ').trim().replace(/^[a-z_]+/, '')))
+          .to.deep.eq(['Esplora', 'Viaggi', 'Gruppi', 'Profilo']);
+      });
+      cy.contains('a.mtb__item', 'Viaggi').should('have.attr', 'aria-current', 'page');
+      cy.contains('a.mtb__item', 'Esplora').should('not.have.attr', 'aria-current');
+      // Il + sta tra le prime due voci e le ultime due.
+      cy.get('.mtb__fab').then($fab => {
+        const fab = $fab[0].getBoundingClientRect();
+        const viaggi = Cypress.$('.mtb__item:contains("Viaggi")')[0].getBoundingClientRect();
+        const gruppi = Cypress.$('.mtb__item:contains("Gruppi")')[0].getBoundingClientRect();
+        expect(fab.left).to.be.gte(viaggi.right);
+        expect(fab.right).to.be.lte(gruppi.left);
+      });
+    });
+  });
+
+  it('il + apre il foglio «Nuovo viaggio»: Crea da zero porta alla creazione, nel flusso la barra sparisce', () => {
+    cy.visit('/trips');
+    bottomNav().find('button[aria-label="Nuovo viaggio"]').click();
+    cy.dialog('Nuovo viaggio').within(() => {
+      cy.contains('a', 'Crea da zero').should('be.visible');
+      // Le altre due strade non hanno ancora le loro schermate: spente, senza link.
+      cy.contains('[aria-disabled="true"]', 'Proponilo al gruppo').should('contain.text', 'In arrivo');
+      cy.contains('[aria-disabled="true"]', 'Unisciti con un codice').should('contain.text', 'In arrivo');
+      cy.get('a[href]').should('have.length', 1);
+      cy.contains('a', 'Crea da zero').click();
+    });
+    cy.location('pathname').should('eq', '/trips/new');
+    cy.get('[role="dialog"]').should('not.exist');
+    cy.get('nav[aria-label="Navigazione"]').should('not.exist');
+  });
+
+  it('il foglio «Nuovo viaggio» si chiude senza cambiare pagina', () => {
+    cy.visit('/trips');
+    bottomNav().find('button[aria-label="Nuovo viaggio"]').click();
+    cy.dialog('Nuovo viaggio').find('button[aria-label="Chiudi"]').click();
+    cy.get('[role="dialog"]').should('not.exist');
+    cy.location('pathname').should('eq', '/trips');
+    bottomNav().should('be.visible');
   });
 
   it('i campi hanno testo di almeno 16px (niente zoom automatico di iOS al tocco)', () => {
@@ -72,7 +121,7 @@ describe('Mobile – header e barra in basso', () => {
     cy.get('header').then($h => expect($h[0].getBoundingClientRect().top).to.eq(0));
   });
 
-  it('la barra in basso ha il profilo con l\'avatar e il pallino delle notifiche non lette', () => {
+  it('la barra in basso ha il profilo e il pallino delle notifiche non lette', () => {
     const name = uniq('E2E Invito mobile');
     cy.createGroup('marco', name).then(group => {
       cy.me('admin').then(admin =>
@@ -81,7 +130,6 @@ describe('Mobile – header e barra in basso', () => {
     cy.visit('/trips');
     bottomNav().within(() => {
       cy.get('button[aria-label="Account e notifiche"]').as('profile').should('contain.text', 'Profilo');
-      cy.get('@profile').find('app-user-avatar').should('contain.text', '👑');
       cy.get('@profile').find('[aria-label="Notifiche non lette"]').should('exist');
       cy.get('@profile').click();
     });
