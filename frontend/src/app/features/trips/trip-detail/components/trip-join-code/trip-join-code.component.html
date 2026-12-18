@@ -1,0 +1,52 @@
+@if (visible()) {
+  <section class="jc" aria-labelledby="jc-title">
+    <div class="jc-head">
+      <span class="jc-disc" aria-hidden="true"><span class="material-symbols-outlined">pin</span></span>
+      <span class="jc-head__t">
+        <h2 class="jc-title" id="jc-title">{{ 'join.manage.title' | translate }}</h2>
+        <span class="jc-meta">{{ 'join.manage.intro' | translate }}</span>
+      </span>
+    </div>
+
+    @if (active()) {
+      <p class="jc-code">
+        <span class="jc-code__value" [attr.aria-label]="active()">{{ spaced() }}</span>
+        <span class="jc-meta">{{ 'join.manage.expires' | translate: { date: expiresOn() } }}</span>
+      </p>
+      <div class="jc-actions">
+        <button app-button type="button" size="s" (click)="copy('link')">
+          <span class="material-symbols-outlined" aria-hidden="true">link</span>{{ 'join.manage.copy_link' | translate }}
+        </button>
+        <button app-button type="button" size="s" variant="secondary" (click)="copy('code')">{{ 'join.manage.copy_code' | translate }}</button>
+      </div>
+    } @else if (current()?.expired) {
+      <p class="jc-meta jc-state">{{ 'join.manage.expired' | translate }}</p>
+    } @else {
+      <p class="jc-meta jc-state">{{ 'join.manage.none' | translate }}</p>
+    }
+
+    @if (isAdmin()) {
+      @if (confirm(); as c) {
+        <div class="jc-confirm" role="group" [attr.aria-label]="(c === 'revoke' ? 'join.manage.revoke' : 'join.manage.regenerate') | translate">
+          <p class="jc-confirm__t">{{ (c === 'revoke' ? 'join.manage.confirm_revoke' : 'join.manage.confirm_regenerate') | translate }}</p>
+          <div class="jc-actions">
+            <button app-button type="button" size="s" variant="outline" (click)="confirm.set(null)">{{ 'join.manage.cancel' | translate }}</button>
+            <button app-button type="button" size="s" [danger]="c === 'revoke'" [variant]="c === 'revoke' ? 'outline' : 'primary'" [disabled]="busy()"
+              (click)="c === 'revoke' ? revoke() : generate()">
+              {{ (c === 'revoke' ? 'join.manage.revoke' : 'join.manage.regenerate') | translate }}
+            </button>
+          </div>
+        </div>
+      } @else if (active()) {
+        <div class="jc-actions jc-actions--admin">
+          <button app-button type="button" size="s" variant="text" (click)="confirm.set('regenerate')">{{ 'join.manage.regenerate' | translate }}</button>
+          <button app-button type="button" size="s" variant="text" [danger]="true" (click)="confirm.set('revoke')">{{ 'join.manage.revoke' | translate }}</button>
+        </div>
+      } @else {
+        <div class="jc-actions">
+          <button app-button type="button" size="s" [disabled]="busy()" (click)="generate()">{{ 'join.manage.generate' | translate }}</button>
+        </div>
+      }
+    }
+  </section>
+}

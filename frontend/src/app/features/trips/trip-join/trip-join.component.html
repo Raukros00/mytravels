@@ -1,0 +1,63 @@
+<div class="tj">
+  <header class="tj-top">
+    <button app-icon-button type="button" icon="arrow_back" [label]="'join.back' | translate" (click)="back()"></button>
+  </header>
+
+  @switch (mode()) {
+    @case ('loading') {
+      <div class="tj-loading" role="status" [attr.aria-label]="'join.preview_loading' | translate">
+        <app-skeleton shape="line" [width]="220" [height]="30" />
+        <app-skeleton shape="surface" [height]="180" />
+        <app-skeleton [height]="64" />
+      </div>
+    }
+    @case ('preview') {
+      @if (preview(); as p) {
+        <app-code-preview [preview]="p" [status]="status()" [overlap]="overlap()" [lang]="lang()" [joinError]="joinError()" />
+      }
+    }
+    @default {
+      <app-code-entry [code]="code()" [error]="error()" [describedBy]="mode() === 'entry' && blockedReason() ? 'tj-why' : null"
+        (codeChange)="setCode($event)" (submitted)="mode() === 'error' ? retry() : check()" />
+    }
+  }
+
+  @if (mode() !== 'loading') {
+    <footer class="tj-foot">
+      <div class="tj-foot__in">
+        @switch (mode()) {
+          @case ('entry') {
+            @if (blockedReason(); as reason) {
+              <p class="tj-foot__why" id="tj-why">{{ reason | translate }}</p>
+            }
+            <button app-button type="button" [block]="true" [disabled]="checking()"
+              [attr.aria-disabled]="blockedReason() ? 'true' : null"
+              [attr.aria-describedby]="blockedReason() ? 'tj-why' : null"
+              (click)="check()">
+              {{ (checking() ? 'join.checking' : 'join.continue') | translate }}
+            </button>
+          }
+          @case ('error') {
+            <button app-button type="button" [block]="true" (click)="retry()">{{ 'join.retry' | translate }}</button>
+          }
+          @case ('preview') {
+            @switch (status()) {
+              @case ('sent') {
+                <button app-button type="button" [block]="true" (click)="notNow()">{{ 'join.back_to_trips' | translate }}</button>
+              }
+              @case ('member') {
+                <button app-button type="button" [block]="true" (click)="openTrip()">{{ 'join.open_trip' | translate }}</button>
+              }
+              @default {
+                <button app-button type="button" [block]="true" [disabled]="joining()" (click)="join()">
+                  {{ (joining() ? 'join.joining' : 'join.join') | translate }}
+                </button>
+                <button app-button type="button" variant="text" size="s" [block]="true" (click)="notNow()">{{ 'join.not_now' | translate }}</button>
+              }
+            }
+          }
+        }
+      </div>
+    </footer>
+  }
+</div>
