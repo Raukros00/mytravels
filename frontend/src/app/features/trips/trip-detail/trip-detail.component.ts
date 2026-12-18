@@ -23,6 +23,7 @@ import { MapStopPoint } from '../../../shared/components/map/interactive-map.com
 import {
   AssignDayResult,
   DetailTab,
+  parseDetailTab,
   TimelineItem,
   buildDayTimeline,
   mealOf
@@ -121,7 +122,7 @@ export class TripDetailComponent {
     if (id) this.tripService.ensureTripLoaded(id);
   });
 
-  protected readonly activeTab = signal<DetailTab>('itinerary');
+  protected readonly activeTab = signal<DetailTab>(parseDetailTab(this.route.snapshot.queryParamMap.get('tab')) ?? 'itinerary');
   protected readonly activeLogisticsTab = signal<LogisticsSubTab>('flights');
   protected readonly selectedDay = signal(1);
   protected readonly selectedFoodFilter = signal<FoodCategory | 'all'>('all');

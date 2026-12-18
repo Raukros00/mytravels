@@ -244,6 +244,9 @@ describe('Viaggi – creazione da zero in 4 passi (#196)', () => {
     cy.groupByName('admin', GROUPS.esploratori).then(g =>
       cy.get('@create').its('request.body.groupId').should('eq', g.id));
     cy.toast(`Viaggio "${title}" creato con successo!`).should('be.visible');
+    // Schermata finale (#198), poi il viaggio.
+    cy.contains('h1', 'Si parte per Zurigo!').should('be.visible');
+    cy.contains('a', 'Apri il viaggio').click();
     cy.location('pathname').should('match', /^\/trips\/[0-9a-f-]{36}$/);
     cy.contains('h1', title).should('be.visible');
     cy.contains('.hero-cover-credit', 'Foto di Fotografo 1 su Unsplash').should('be.visible');
@@ -294,7 +297,7 @@ describe('Viaggi – creazione da zero in 4 passi (#196)', () => {
       expect(body).to.include({ destination: 'Ginevra e Borgo Sconosciuto', country: 'Svizzera', destinationPlaceId: '2660646' });
       expect(body).to.include({ startDate: '2027-04-24', endDate: '2027-04-26' });
     });
-    cy.contains('h1', 'Ginevra e Borgo Sconosciuto').should('be.visible');
+    cy.contains('h1', 'Si parte per Ginevra e Borgo Sconosciuto!').should('be.visible');
   });
 
   it('una meta solo scritta a mano si salva senza coordinate', () => {

@@ -16,15 +16,31 @@ import { todayIso } from '../../../core/utils/date.utils';
 import { ButtonComponent } from '../../../shared/components/button/button.component';
 import { IconButtonComponent } from '../../../shared/components/icon-button/icon-button.component';
 import { StepProgressComponent } from '../../../shared/components/step-progress/step-progress.component';
-import { CreateSummaryComponent } from './components/create-summary/create-summary.component';
+import { AvatarUser } from '../../../shared/components/user-avatar/user-avatar.component';
+import { CreateDoneComponent } from './components/create-done/create-done.component';
+import { CreateSummaryComponent, SummaryRow } from './components/create-summary/create-summary.component';
 import { CreateWhenComponent } from './components/create-when/create-when.component';
 import { CreateWhereComponent } from './components/create-where/create-where.component';
 import { CreateWhoComponent } from './components/create-who/create-who.component';
 import { TripCreateService } from './data-access/trip-create.service';
 import {
-  EMPTY_RANGE, RangePick, addUniqueName, dateRangeError, formatShortRange, isRangeComplete, joinNames, pushRecent,
+  EMPTY_RANGE, RangePick, addUniqueName, dateRangeError, doneMessage, formatLongRange, formatShortRange, invitedSummary,
+  isRangeComplete, joinNames, pushRecent, stayLength, whoSummary,
 } from './trip-create.utils';
 import { TITLE_MAX, WIZARD_STEPS, WizardMeta, WizardStep } from './trip-wizard.model';
+
+/** Dati della schermata «Si parte per…!». */
+interface DoneVm {
+  tripId: string;
+  title: string;
+  destination: string;
+  startDate: string;
+  endDate: string;
+  message: string;
+  people: AvatarUser[];
+  peopleText: string;
+  inviteCode: string | null;
+}
 
 /**
  * Crea un viaggio da zero in 4 passi (#195): dove, quando, chi viene, riepilogo.
@@ -35,7 +51,7 @@ import { TITLE_MAX, WIZARD_STEPS, WizardMeta, WizardStep } from './trip-wizard.m
   selector: 'app-trip-create',
   imports: [
     ButtonComponent, IconButtonComponent, StepProgressComponent,
-    CreateWhereComponent, CreateWhenComponent, CreateWhoComponent, CreateSummaryComponent,
+    CreateWhereComponent, CreateWhenComponent, CreateWhoComponent, CreateSummaryComponent, CreateDoneComponent,
   ],
   templateUrl: './trip-create.component.html',
   styleUrl: './trip-create.component.css',
@@ -91,6 +107,50 @@ export class TripCreateComponent {
   protected readonly title = computed(() => this.titleDraft() ?? this.meteNames().slice(0, TITLE_MAX));
   protected readonly titleError = signal('');
   protected readonly saving = signal(false);
+
+  // ── Riepilogo (#198) ──
+  /** Righe di meta e date, con «Modifica» che torna al passo. */
+  protected readonly summaryRows = computed<SummaryRow[]>(() => {
+    const mete = this.mete();
+    const first = mete[0];
+    const { start, end } = this.range();
+    const rows: SummaryRow[] = [];
+    if (first) {
+      rows.push({
+        step: 1, icon: 'location_on',
+        title: mete.length === 1 && first.place ? `${first.name}, ${first.place.country}` : this.meteNames(),
+        meta: mete.length === 1 ? '1 meta' : `${mete.length} mete`,
+      });
+    }
+    if (start && end) rows.push({ step: 2, icon: 'event', title: formatLongRange(start, end), meta: stayLength(start, end) });
+    return rows;
+  });
+  /** «Tu, Le Sardine e Sara». */
+  protected readonly who = computed(() => whoSummary(this.selectedGroup()?.name ?? null, this.people().map(p => p.name)));
+  protected readonly whoMeta = computed(() => {
+    const invites = this.people().length;
+    if (invites) return `${invites} ${invites === 1 ? 'invito' : 'inviti'} alla creazione`;
+    const others = (this.selectedGroup()?.members.length ?? 1) - 1;
+    if (others > 0) return `${others} ${others === 1 ? 'persona' : 'persone'} nel gruppo`;
+    return 'Nessun invito per ora';
+  });
+  /** Avatar: io, gli altri membri del gruppo scelto e le persone invitate. */
+  protected readonly whoAvatars = computed(() => {
+    const me = this.auth.currentUser();
+    const members = (this.selectedGroup()?.members ?? []).filter(m => m.id !== me?.id);
+    return [...(me ? [me] : []), ...members, ...this.people()];
+  });
+  protected readonly summaryNote = computed(() => {
+    const invites = this.people().length > 0;
+    if (!this.selectedGroup()) {
+      const group = `Creiamo il gruppo «${this.title().trim() || 'del viaggio'}» per questo viaggio.`;
+      return invites ? `${group} Chi inviti riceve una notifica appena lo crei.` : group;
+    }
+    return invites ? 'Chi inviti riceve una notifica appena crei il viaggio.' : '';
+  });
+
+  /** Viaggio creato: schermata «Si parte per…!». */
+  protected readonly done = signal<DoneVm | null>(null);
 
   /** Copertina proposta per la prima meta (Unsplash, tramite il backend), con il credito del fotografo. */
   private readonly cover = signal<CoverSuggestion | null>(null);
@@ -171,8 +231,7 @@ export class TripCreateComponent {
   }
 
   /** Copia il link per entrare nel gruppo scelto (`/join/<codice>`). */
-  protected copyGroupLink(): void {
-    const code = this.selectedGroup()?.inviteCode;
+  protected copyGroupLink(code = this.selectedGroup()?.inviteCode): void {
     if (!code) return;
     const link = this.invites.inviteLink(code);
     const fail = () => this.toast.error('Non è stato possibile copiare il link: riprova.');
@@ -207,12 +266,16 @@ export class TripCreateComponent {
     this.router.navigate(groupId ? ['/groups', groupId] : ['/trips']);
   }
 
-  private goTo(step: WizardStep): void {
+  protected goTo(step: WizardStep): void {
     this.step.set(step);
-    // Nuovo passo: si riparte dall'alto e il lettore di schermo legge la domanda del passo.
+    this.focusTop('.tc-body h1');
+  }
+
+  /** Dopo un cambio di schermata si riparte dall'alto e il lettore di schermo legge il titolo. */
+  private focusTop(selector: string): void {
     afterNextRender(() => {
       window.scrollTo({ top: 0 });
-      this.host.nativeElement.querySelector<HTMLElement>('.tc-body h1')?.focus({ preventScroll: true });
+      this.host.nativeElement.querySelector<HTMLElement>(selector)?.focus({ preventScroll: true });
     }, { injector: this.injector });
   }
 
@@ -246,10 +309,25 @@ export class TripCreateComponent {
         tags: [],
       },
     }).subscribe({
-      next: ({ trip }) => {
+      next: ({ trip, inviteCode, newGroup, invited }) => {
         // Linee guida Unsplash: la foto usata davvero va segnalata come «download».
         if (cover) this.covers.trackDownload(cover.downloadLocation);
-        this.router.navigate(['/trips', trip.id]);
+        const group = newGroup ? null : this.selectedGroup();
+        const me = this.auth.currentUser();
+        const members = (group?.members ?? []).filter(m => m.id !== me?.id);
+        this.saving.set(false);
+        this.done.set({
+          tripId: trip.id,
+          title: trip.title,
+          destination: trip.destination,
+          startDate: trip.startDate,
+          endDate: trip.endDate,
+          message: doneMessage(group?.name ?? null, invited.map(p => p.name)),
+          people: [...(me ? [me] : []), ...members, ...invited],
+          peopleText: invitedSummary(members.length + invited.length, invited.length),
+          inviteCode,
+        });
+        this.focusTop('.ok-title');
       },
       // L'errore l'ha già mostrato il servizio: i dati restano per riprovare.
       error: () => this.saving.set(false),

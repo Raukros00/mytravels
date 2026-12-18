@@ -86,7 +86,9 @@ describe('Date del viaggio – passo «Quando» della creazione (#196)', () => {
       expect(response?.statusCode).to.eq(201);
       expect(request.body).to.include({ startDate: '2026-12-12', endDate: '2026-12-12' });
     });
-    cy.location('pathname').should('match', /^\/trips\/[\w-]+$/);
+    cy.contains('h1', 'Si parte per Bari!').should('be.visible');
+    // Il conto alla rovescia è calcolato da oggi (10 dicembre).
+    cy.contains('article', /2\s*giorni alla partenza/).should('be.visible');
   });
 });
 
