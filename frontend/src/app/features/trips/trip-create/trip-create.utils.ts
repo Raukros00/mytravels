@@ -1,3 +1,4 @@
+import { TripDraft } from './trip-wizard.model';
 import { daysBetween } from '../trip-list/trip-home.utils';
 
 /**
@@ -221,6 +222,45 @@ export function doneMessage(group: string | null, invited: readonly string[]): s
   if (group) return `Il viaggio è pronto: lo trovano già in ${group}.`;
   if (names) return `Il viaggio è pronto. Abbiamo mandato l'invito a ${names}.`;
   return 'Il viaggio è pronto. Quando vuoi, invita qualcuno con il link.';
+}
+
+/** Il flusso contiene qualcosa che varrebbe la pena salvare come bozza. */
+export function hasDraftContent(d: Pick<TripDraft, 'mete' | 'start' | 'groupId' | 'people' | 'title'>): boolean {
+  return d.mete.length > 0 || !!d.start || !!d.groupId || d.people.length > 0 || !!d.title?.trim();
+}
+
+/** Aggiorna la bozza con lo stesso id o la aggiunge; la più recente in cima. */
+export function upsertDraft(list: readonly TripDraft[], draft: TripDraft): TripDraft[] {
+  return [draft, ...list.filter(d => d.id !== draft.id)];
+}
+
+const isObj = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null;
+const isStrOrNull = (v: unknown): v is string | null => v === null || typeof v === 'string';
+const ISO_DAY = /^\d{4}-\d{2}-\d{2}$/;
+
+/**
+ * Bozze lette dal dispositivo: tiene solo quelle con la forma giusta (dati vecchi o rovinati non rompono la pagina).
+ */
+export function parseDrafts(raw: unknown): TripDraft[] {
+  if (!Array.isArray(raw)) return [];
+  return raw.filter((d): d is TripDraft =>
+    isObj(d)
+    && typeof d['id'] === 'string' && typeof d['savedAt'] === 'string'
+    && [1, 2, 3, 4].includes(d['step'] as number)
+    && Array.isArray(d['mete']) && (d['mete'] as unknown[]).every(m => isObj(m) && typeof m['name'] === 'string')
+    && (d['start'] === null || (typeof d['start'] === 'string' && ISO_DAY.test(d['start'])))
+    && (d['end'] === null || (typeof d['end'] === 'string' && ISO_DAY.test(d['end'])))
+    && isStrOrNull(d['groupId']) && isStrOrNull(d['title'])
+    && Array.isArray(d['people']) && (d['people'] as unknown[]).every(p => isObj(p) && typeof p['id'] === 'string' && typeof p['name'] === 'string'));
+}
+
+/** Riga della bozza in «I tuoi viaggi»: «Porto e Lisbona» e «Bozza · passo 2 di 4 · 6 – 9 feb». */
+export function draftSummary(d: TripDraft): { title: string; meta: string } {
+  const names = joinNames(d.mete.map(m => m.name));
+  const title = d.title?.trim() || names || 'Viaggio senza meta';
+  const parts = [`Bozza · passo ${d.step} di 4`];
+  if (d.start) parts.push(formatShortRange(d.start, d.end));
+  return { title, meta: parts.join(' · ') };
 }
 
 /** Mette `item` in cima alle scelte recenti (senza doppioni per `id`), tenendone al massimo `max`. */

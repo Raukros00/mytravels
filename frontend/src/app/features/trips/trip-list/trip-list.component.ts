@@ -15,6 +15,7 @@ import { NotificationListComponent } from '../../../shared/components/notificati
 import { TileComponent } from '../../../shared/components/tile/tile.component';
 import { AvatarUser } from '../../../shared/components/user-avatar/user-avatar.component';
 import { TripRecapCardComponent } from './trip-recap-card/trip-recap-card.component';
+import { TripDraftsComponent } from '../trip-drafts/trip-drafts.component';
 import { Trip } from '../../../core/models/trip.model';
 import { todayIso } from '../../../core/utils/date.utils';
 import {
@@ -65,7 +66,7 @@ const PAST_TILES = 4;
   selector: 'app-trip-list',
   imports: [
     RouterLink, AvatarGroupComponent, ButtonComponent, EmptyStateComponent, IconButtonComponent, ListRowComponent, ModalComponent,
-    NotificationListComponent, TileComponent, TripRecapCardComponent,
+    NotificationListComponent, TileComponent, TripDraftsComponent, TripRecapCardComponent,
   ],
   templateUrl: './trip-list.component.html',
   styleUrl: './trip-list.component.css'
