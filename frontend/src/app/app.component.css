@@ -33,14 +33,6 @@
   margin-top: 0.25rem;
 }
 
-.footer-links {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.5rem 1.25rem;
-  font-size: 0.85rem;
-  font-weight: 600;
-}
-
 .footer-copyright {
   font-size: 0.8rem;
   color: var(--slate-400);
@@ -53,10 +45,10 @@
   }
 }
 
-/* Su mobile la barra di navigazione in basso (64px + spazio inferiore) copre il fondo pagina:
-   spazio per non nascondere il footer. */
+/* Su mobile la barra Mercato in basso (pillola da 70px, a 18px dal fondo, col «+» che sporge) copre il fondo
+   pagina: spazio per non nascondere il footer. */
 @media (max-width: 767px) {
   .app-footer {
-    padding-bottom: calc(2.5rem + 64px + max(0.75rem, env(safe-area-inset-bottom, 0px)));
+    padding-bottom: calc(2.5rem + 118px + env(safe-area-inset-bottom, 0px));
   }
 }

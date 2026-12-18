@@ -88,3 +88,47 @@
 .us-badge .material-symbols-outlined {
   font-size: 16px;
 }
+
+/* ── Variante Mercato (#197) ── */
+:host(.us--mercato) { font-family: var(--font-sans); color: var(--ink); }
+:host(.us--mercato) .us-icon { left: 18px; color: var(--ink); }
+:host(.us--mercato) .us-input {
+  height: 52px;
+  padding: 0 18px 0 48px;
+  border: none;
+  border-radius: var(--radius-controllo);
+  background: var(--card);
+  color: var(--ink);
+  box-shadow: inset 0 0 0 1.5px var(--lino-500);
+  /* ≥16px: iOS non ingrandisce la pagina al tocco. */
+  font: 500 16px var(--font-sans);
+  -webkit-appearance: none;
+  appearance: none;
+}
+:host(.us--mercato) .us-input::-webkit-search-cancel-button { -webkit-appearance: none; appearance: none; }
+:host(.us--mercato) .us-input::placeholder { color: var(--ink-muted); opacity: 1; }
+:host(.us--mercato) .us-input:focus { box-shadow: inset 0 0 0 2px var(--ink), 0 0 0 4px var(--paprika-100); }
+:host(.us--mercato) .us-dropdown {
+  top: calc(100% + 8px);
+  padding: 8px;
+  border: none;
+  border-radius: var(--radius-contenitore);
+  background: var(--card);
+  box-shadow: var(--shadow-3);
+}
+:host(.us--mercato) .us-list { padding: 0; }
+:host(.us--mercato) .us-row { min-height: 56px; padding: 6px 8px; border-radius: var(--radius-controllo); }
+:host(.us--mercato) .us-row:hover { background: var(--lino-100); }
+:host(.us--mercato) .us-name { font: 600 15px var(--font-sans); }
+:host(.us--mercato) .us-empty { font: 500 13px/1.4 var(--font-sans); color: var(--ink-muted); }
+:host(.us--mercato) .us-badge { color: var(--confirm); }
+:host(.us--mercato) .btn {
+  min-height: var(--touch-min);
+  padding: 0 16px;
+  border: none;
+  border-radius: var(--radius-controllo);
+  background: var(--crema);
+  color: var(--ink);
+  font: 700 14px var(--font-sans);
+  cursor: pointer;
+}

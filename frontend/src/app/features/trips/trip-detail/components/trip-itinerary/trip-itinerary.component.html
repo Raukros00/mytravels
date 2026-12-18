@@ -77,6 +77,54 @@
         </button>
       </div>
 
+      <!-- Punto di partenza della giornata (#181) -->
+      @if (dayStart(); as start) {
+        <section class="day-start" aria-label="Punto di partenza">
+          <div class="day-start-node" aria-hidden="true">
+            <span class="material-symbols-outlined">flag</span>
+          </div>
+          <div class="day-start-card">
+            <p class="day-start-kicker">Partenza</p>
+            <h4 class="day-start-name">{{ start.name || start.address }}</h4>
+            @if (start.name && start.address) {
+              <p class="day-start-address">{{ start.address }}</p>
+            }
+            <p class="day-start-mode">
+              <span class="material-symbols-outlined" aria-hidden="true">{{ startMode().icon }}</span>
+              {{ startMode().label }}{{ firstStopName() ? ' fino a ' + firstStopName() : '' }}
+            </p>
+            @if (!startHasLocation()) {
+              <p class="day-start-warning">
+                <span class="material-symbols-outlined" aria-hidden="true">location_off</span>
+                Senza posizione: non compare sulla mappa.
+              </p>
+            }
+            <div class="day-start-actions">
+              @if (startDirectionsUrl(); as url) {
+                <a class="btn btn-primary btn-sm" [href]="url" target="_blank" rel="noopener"
+                  [attr.aria-label]="'Indicazioni ' + startMode().label.toLowerCase() + ' verso ' + firstStopName()">
+                  <span class="material-symbols-outlined" aria-hidden="true">directions</span>
+                  Indicazioni
+                </a>
+              }
+              <button type="button" class="btn btn-secondary btn-sm" (click)="editStart.emit()">
+                <span class="material-symbols-outlined" aria-hidden="true">edit</span>
+                Modifica
+              </button>
+              <button type="button" class="btn-delete-ghost" (click)="removeStart.emit()" title="Rimuovi partenza" aria-label="Rimuovi il punto di partenza">
+                <span class="material-symbols-outlined" aria-hidden="true">delete</span>
+              </button>
+            </div>
+          </div>
+        </section>
+      } @else {
+        <button type="button" class="day-start-add" (click)="editStart.emit()">
+          <span class="material-symbols-outlined" aria-hidden="true">add_location_alt</span>
+          Aggiungi punto di partenza
+          <small>casa, aeroporto, hotel…</small>
+        </button>
+      }
+
       <!-- Timeline Stream -->
       @if (timelineItems().length > 0) {
         <p class="sr-only" aria-live="polite">{{ moveAnnouncement() }}</p>

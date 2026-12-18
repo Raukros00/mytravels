@@ -81,6 +81,21 @@ wikidata:
   # in parallelo a Photon (dati CC0, nessuna chiave). Vuota = solo Photon.
   url: ${WIKIDATA_URL:https://www.wikidata.org/w/api.php}
 
+wikipedia:
+  # Suggerimenti di cosa visitare (#183): voci di Wikipedia vicine alla destinazione (testo CC BY-SA,
+  # con il link alla voce). Vuota = suggerimenti disattivati.
+  url: ${WIKIPEDIA_URL:https://it.wikipedia.org/w/api.php}
+
+anthropic:
+  # Facoltativa (#183): con la chiave Claude sceglie e ordina i luoghi da suggerire tra quelli reali di
+  # Wikipedia; senza, i suggerimenti sono ordinati per importanza. Mai nel repository: solo nel .env.
+  api-key: ${ANTHROPIC_API_KEY:}
+  # Il modello più economico basta per scegliere tra pochi candidati (~0,001 $ a città, in cache 24 ore).
+  model: ${ANTHROPIC_MODEL:claude-haiku-5-5}
+  # Vuota = API ufficiale; negli e2e punta allo stub.
+  base-url: ${ANTHROPIC_BASE_URL:}
+  timeout-seconds: ${ANTHROPIC_TIMEOUT_SECONDS:20}
+
 open-meteo:
   # Meteo della giornata nella guida "In viaggio" (Open-Meteo: gratuito, senza chiave, dati CC BY 4.0).
   # Vuoto = guida senza meteo. Può puntare anche a un'istanza propria di Open-Meteo.
@@ -122,6 +137,15 @@ push:
     grace-minutes: ${PUSH_LIVE_GUIDE_GRACE_MINUTES:60}
     # Solo e2e: POST /api/v1/test/live-guide/run?at=yyyy-MM-ddTHH:mm esegue il job subito. Mai true in test/produzione.
     test-endpoint: ${PUSH_LIVE_GUIDE_TEST_ENDPOINT:false}
+
+proposals:
+  # Proposte con voto per opzione (#201): alla scadenza la votazione si chiude da sola (vince la più votata,
+  # con un pareggio sceglie chi ha creato la proposta). Il job gira ogni minuto, sul fuso Europe/Rome.
+  close-enabled: ${PROPOSALS_CLOSE_ENABLED:true}
+  close-cron: ${PROPOSALS_CLOSE_CRON:0 * * * * *}
+  # Solo e2e: PUT /api/v1/test/proposals/clock sposta l'orologio delle votazioni, POST …/close-due esegue il job.
+  # Mai true in test/produzione.
+  test-endpoint: ${PROPOSALS_TEST_ENDPOINT:false}
 
 jwt:
   # Obbligatorio: almeno 32 caratteri, diverso per ogni ambiente (es. `openssl rand -hex 32`).

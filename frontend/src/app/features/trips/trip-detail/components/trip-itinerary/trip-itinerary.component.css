@@ -602,3 +602,127 @@ ol.timeline-stream {
 .timeline-no-location-text .material-symbols-outlined {
   font-size: 16px;
 }
+
+/* ── Punto di partenza della giornata (#181) ───────────────────────────── */
+.day-start {
+  display: flex;
+  gap: 0.65rem;
+  margin: 0 0 1rem;
+}
+
+.day-start-node {
+  flex-shrink: 0;
+  width: 34px;
+  height: 34px;
+  border-radius: var(--wb-radius-full);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--wb-primary-surface);
+  border: 1.5px solid var(--wb-primary);
+  color: var(--wb-primary);
+}
+
+.day-start-node .material-symbols-outlined {
+  font-size: 18px;
+}
+
+.day-start-card {
+  flex: 1;
+  min-width: 0;
+  padding: 0.7rem 0.85rem;
+  border: 1px solid var(--wb-primary-border);
+  border-radius: var(--wb-radius-md);
+  background: var(--wb-surface-0);
+}
+
+.day-start-kicker {
+  margin: 0;
+  font-size: 0.7rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--wb-primary);
+}
+
+.day-start-name {
+  margin: 0.1rem 0 0;
+  font-size: 0.95rem;
+  font-weight: 700;
+  color: var(--wb-text-primary);
+  overflow-wrap: anywhere;
+}
+
+.day-start-address,
+.day-start-mode,
+.day-start-warning {
+  display: flex;
+  align-items: center;
+  gap: 0.3rem;
+  margin: 0.2rem 0 0;
+  font-size: 0.8rem;
+  color: var(--wb-text-secondary);
+  overflow-wrap: anywhere;
+}
+
+.day-start-mode .material-symbols-outlined,
+.day-start-warning .material-symbols-outlined {
+  font-size: 16px;
+}
+
+.day-start-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.4rem;
+  margin-top: 0.6rem;
+}
+
+.day-start-actions .btn .material-symbols-outlined {
+  font-size: 16px;
+}
+
+.day-start-actions .btn-delete-ghost {
+  margin-left: auto;
+  background: transparent;
+  border: none;
+  color: var(--wb-text-tertiary);
+  cursor: pointer;
+  padding: 0.3rem;
+  border-radius: var(--wb-radius-sm);
+  display: flex;
+}
+
+.day-start-actions .btn-delete-ghost:hover {
+  color: var(--wb-error);
+  background: var(--wb-error-surface);
+}
+
+.day-start-add {
+  width: 100%;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 0.35rem;
+  margin: 0 0 1rem;
+  padding: 0.65rem;
+  border: 1.5px dashed var(--wb-border);
+  border-radius: var(--wb-radius-md);
+  background: transparent;
+  color: var(--wb-text-secondary);
+  font-family: var(--wb-font-body);
+  font-size: 0.85rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.day-start-add small {
+  font-weight: 400;
+  color: var(--wb-text-tertiary);
+}
+
+.day-start-add:hover {
+  border-color: var(--wb-primary);
+  color: var(--wb-primary);
+}

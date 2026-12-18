@@ -7,13 +7,17 @@ import { UserAvatarComponent } from '../user-avatar/user-avatar.component';
 
 const MIN_QUERY = 2;
 
-/** Campo di ricerca utenti (nome o email esatta) con risultati dal backend. */
+/**
+ * Campo di ricerca utenti (nome o email esatta) con risultati dal backend.
+ * `variant="mercato"` (#197): campo a pillola con testo a 16px, elenco e avatar Mercato.
+ */
 @Component({
   selector: 'app-user-search',
   imports: [UserAvatarComponent],
   templateUrl: './user-search.component.html',
   styleUrl: './user-search.component.css',
-  changeDetection: ChangeDetectionStrategy.OnPush
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  host: { '[class.us--mercato]': "variant() === 'mercato'" }
 })
 export class UserSearchComponent {
   private readonly invites = inject(GroupInviteService);
@@ -24,6 +28,11 @@ export class UserSearchComponent {
   /** Utenti già invitati: mostrati con il badge "Invitato" invece del pulsante. */
   readonly invitedIds = input<string[]>([]);
   readonly actionLabel = input('Invita');
+  /** Etichetta accessibile del campo. */
+  readonly label = input('Cerca utenti da invitare');
+  /** Testo del badge per gli utenti già scelti. */
+  readonly invitedLabel = input('Invitato');
+  readonly variant = input<'classic' | 'mercato'>('classic');
   readonly picked = output<PublicUser>();
 
   protected readonly query = signal('');

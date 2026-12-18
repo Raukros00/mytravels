@@ -37,10 +37,6 @@ describe('Pagina «Il nostro impatto green» (#168)', () => {
     cy.get('a[href="/trips/new"]').should('have.length.at.least', 2);
   });
 
-  it('il footer porta alla pagina green', () => {
-    cy.get('footer nav[aria-label="Informative"]').contains('a', 'Impatto green').should('have.attr', 'href', '/impatto-green');
-  });
-
   it('è leggibile su mobile senza scorrimento orizzontale', () => {
     cy.viewport(390, 844);
     cy.visit('/impatto-green');

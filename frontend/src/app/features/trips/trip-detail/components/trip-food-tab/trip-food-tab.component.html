@@ -103,6 +103,9 @@
                   <span class="material-symbols-outlined" style="font-size:16px">calendar_add_on</span>
                   {{ place.assignedDay ? 'Giorno ' + place.assignedDay : 'Pianifica' }}
                 </button>
+                <button type="button" class="btn-edit-ghost" (click)="$event.stopPropagation(); editPlace.emit(place)" title="Modifica locale" [attr.aria-label]="'Modifica locale: ' + place.name">
+                  <span class="material-symbols-outlined" style="font-size:18px" aria-hidden="true">edit</span>
+                </button>
                 <button type="button" class="btn-delete-ghost" (click)="deletePlace.emit(place.id)" title="Elimina locale">
                   <span class="material-symbols-outlined" style="font-size:18px">delete</span>
                 </button>

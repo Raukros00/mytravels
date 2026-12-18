@@ -1,0 +1,15 @@
+<div class="mag" role="group" [attr.aria-label]="groupLabel() || null" [style.--mag-overlap]="overlap() + 'px'">
+  @for (item of items(); track $index) {
+    <app-user-avatar class="mag__item" variant="mercato" [user]="item.user" [tone]="item.tone" [size]="size()" />
+  }
+  @if (split().hidden > 0) {
+    <span class="mag__item mag__more" [attr.role]="moreLabel() ? 'img' : null" [attr.aria-label]="moreLabel() || null"
+      [style.width.px]="size()" [style.height.px]="size()" [style.font-size.px]="smallFont()">+{{ split().hidden }}</span>
+  }
+  @if (inviteLabel()) {
+    <button type="button" class="mag__item mag__invite" [attr.aria-label]="inviteLabel()"
+      [style.width.px]="size()" [style.height.px]="size()" (click)="invite.emit()">
+      <span class="material-symbols-outlined" aria-hidden="true">add</span>
+    </button>
+  }
+</div>

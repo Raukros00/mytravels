@@ -3,7 +3,7 @@
 
 .main-grid>.section-card{margin-bottom:0}
 .right-col>.section-card{margin-bottom:0}
-@media(max-width:860px){.main-grid{grid-template-columns:1fr}}
+@media(max-width:860px){.main-grid{grid-template-columns:minmax(0,1fr)}}
 
 .section-card{padding:1.25rem 1.4rem;margin-bottom:1rem;overflow:visible}
 .section-header{display:flex;align-items:flex-start;gap:.65rem;margin-bottom:1rem}

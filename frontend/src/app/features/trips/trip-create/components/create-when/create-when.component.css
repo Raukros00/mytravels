@@ -1,0 +1,68 @@
+:host { display: block; }
+
+/* Riceve il focus a ogni cambio di passo (lettori di schermo): niente anello. */
+.cq-q:focus { outline: none; }
+.cq-q { margin: 0; padding: 22px 0 6px; font: 800 28px/1.1 var(--font-display); letter-spacing: -0.03em; }
+
+.cq-modes { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); padding: 6px 0 14px; }
+
+.cq-month { display: flex; align-items: center; justify-content: space-between; padding: 0 0 10px; }
+.cq-month__t { margin: 0; font: 800 17px var(--font-display); letter-spacing: -0.02em; }
+.cq-month__nav { display: flex; gap: 6px; }
+.cq-month__nav button:disabled { opacity: 0.4; cursor: not-allowed; }
+
+.cq-cal { display: grid; grid-template-columns: repeat(7, 1fr); row-gap: 4px; text-align: center; }
+.cq-cal__wd { padding-bottom: 6px; font: 700 12px var(--font-sans); color: var(--ink-muted); }
+.cq-cal__cell { height: 44px; display: flex; align-items: center; justify-content: center; }
+
+.cq-day {
+  width: 44px;
+  height: 44px;
+  border: none;
+  border-radius: var(--radius-icona);
+  background: transparent;
+  color: var(--ink);
+  font: 600 15px var(--font-sans);
+  font-variant-numeric: tabular-nums;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+.cq-day:focus-visible { outline: var(--ring-focus) solid var(--focus); outline-offset: 1px; }
+.cq-day[aria-current="date"] { box-shadow: inset 0 0 0 1.5px var(--dash); }
+.cq-day:disabled { color: var(--lino-500); text-decoration: line-through; cursor: not-allowed; }
+@media (hover: hover) {
+  .cq-day:not(:disabled):hover { background: var(--lino-100); }
+}
+
+/* Intervallo: fascia paprika chiaro, partenza e ritorno in cerchi pieni. */
+.cq-cal__cell[data-role="inside"] { background: var(--paprika-100); }
+.cq-cal__cell[data-role="start"] { background: linear-gradient(to right, transparent 50%, var(--paprika-100) 50%); }
+.cq-cal__cell[data-role="end"] { background: linear-gradient(to left, transparent 50%, var(--paprika-100) 50%); }
+.cq-cal__cell[data-role="start"] .cq-day,
+.cq-cal__cell[data-role="end"] .cq-day,
+.cq-cal__cell[data-role="single"] .cq-day {
+  background: var(--action);
+  color: var(--on-action);
+  font-weight: 800;
+}
+.cq-cal__cell[data-role="invalid"] .cq-day {
+  background: var(--danger-bg);
+  color: var(--danger);
+  box-shadow: inset 0 0 0 2px var(--danger);
+  text-decoration: line-through;
+}
+
+.cq-box {
+  display: flex;
+  gap: 8px;
+  align-items: flex-start;
+  margin: 14px 0 0;
+  padding: 12px 14px;
+  border-radius: var(--radius-contenitore);
+  background: var(--info-bg);
+  color: var(--ink);
+  font: 600 14px/1.4 var(--font-sans);
+}
+.cq-box .material-symbols-outlined { font-size: 20px; }
+.cq-box--err { background: var(--danger-bg); color: var(--danger-ink); }
+.cq-hint { margin: 14px 0 0; font: 500 14px/1.4 var(--font-sans); color: var(--ink-muted); }

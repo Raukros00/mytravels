@@ -27,5 +27,7 @@
 .item-feed-footer{display:flex;align-items:center;justify-content:space-between;padding-top:.55rem;border-top:1px solid var(--wb-border);margin-top:.2rem}
 .item-feed-footer-actions{display:flex;align-items:center;gap:.45rem}
 .btn-delete-ghost{background:transparent;border:none;color:var(--wb-text-tertiary);cursor:pointer;padding:.3rem;border-radius:var(--wb-radius-sm);display:flex;align-items:center;justify-content:center}
+.btn-edit-ghost{background:transparent;border:none;color:var(--wb-text-tertiary);cursor:pointer;padding:.3rem;border-radius:var(--wb-radius-sm);display:flex;align-items:center;justify-content:center}
+.btn-edit-ghost:hover{color:var(--wb-primary);background:var(--wb-primary-surface)}
 .btn-delete-ghost:hover{color:var(--wb-error);background:var(--wb-error-surface)}
 .food-summary-content{display:flex;flex-direction:column}

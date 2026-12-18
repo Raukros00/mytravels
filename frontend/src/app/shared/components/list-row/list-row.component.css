@@ -1,0 +1,84 @@
+:host {
+  box-sizing: border-box;
+  width: 100%;
+  min-height: 64px;
+  padding: 10px 14px;
+  border: none;
+  border-radius: var(--radius-contenitore);
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  background: var(--card);
+  box-shadow: var(--shadow-0);
+  color: var(--ink);
+  font-family: var(--font-sans);
+  text-align: left;
+  text-decoration: none;
+  list-style: none;
+  transition: background-color var(--motion-stato) var(--ease-uscita);
+}
+
+:host(a), :host(button) { cursor: pointer; }
+
+:host(:focus-visible) {
+  outline: var(--ring-focus) solid var(--focus);
+  outline-offset: 3px;
+}
+
+@media (hover: hover) {
+  :host(a:hover), :host(button:not(:disabled):hover) { background: var(--lino-50); color: var(--ink); }
+  :host(a.mlr--soft:hover), :host(button.mlr--soft:not(:disabled):hover) { background: var(--lino-100); }
+}
+
+:host(.mlr--soft) { min-height: 72px; padding: 12px 14px; gap: 14px; background: var(--bg); box-shadow: none; }
+
+:host(.mlr--dashed) {
+  background: transparent;
+  box-shadow: none;
+  border: var(--ring-tratteggio) dashed var(--dash);
+}
+
+.mlr__disc {
+  box-sizing: border-box;
+  width: 44px;
+  height: 44px;
+  flex-shrink: 0;
+  border-radius: var(--radius-icona);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--ink);
+}
+.mlr__disc .material-symbols-outlined { font-size: 20px; }
+:host(.mlr--soft) .mlr__disc { width: 48px; height: 48px; }
+.mlr__disc--tint { background: var(--tint); }
+.mlr__disc--action { background: var(--action); color: var(--on-action); }
+.mlr__disc--crema { background: var(--crema); }
+.mlr__disc--food { background: var(--cat-food); }
+.mlr__disc--neutral { background: var(--lino-100); }
+.mlr__disc--dashed { border: var(--ring-tratteggio) dashed var(--dash); }
+
+.mlr__text {
+  flex-grow: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.mlr__title {
+  font: 600 15px/1.3 var(--font-sans);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+:host(.mlr--soft) .mlr__title { font-weight: 700; }
+
+.mlr__meta { font: 500 12px/1.35 var(--font-sans); color: var(--ink-muted); }
+:host(.mlr--soft) .mlr__meta { font-size: 13px; }
+
+.mlr__chevron { flex-shrink: 0; font-size: 20px; color: var(--ink-muted); }
+
+@media (prefers-reduced-motion: reduce) {
+  :host { transition: none; }
+}

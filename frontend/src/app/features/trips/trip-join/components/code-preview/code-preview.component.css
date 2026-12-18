@@ -1,0 +1,70 @@
+:host { display: block; color: var(--ink); font-family: var(--font-sans); }
+
+.cp-q { margin: 0; padding: 22px 0 6px; color: var(--ink); font: 800 28px/1.1 var(--font-display); letter-spacing: -0.03em; }
+.cp-q:focus { outline: none; }
+
+/* ── Hero paprika con il piatto tono su tono ── */
+.cp-hero {
+  position: relative;
+  overflow: hidden;
+  box-sizing: border-box;
+  min-height: 180px;
+  margin-top: 8px;
+  padding: 20px;
+  border-radius: var(--radius-superficie);
+  background: var(--hero);
+  color: var(--on-hero);
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 18px;
+}
+.cp-hero__plate {
+  position: absolute;
+  right: -70px;
+  top: -70px;
+  width: 220px;
+  height: 220px;
+  border-radius: var(--radius-icona);
+  border: 2px solid var(--motif);
+  pointer-events: none;
+}
+.cp-hero__by { position: relative; display: flex; align-items: center; gap: 8px; font: 600 13px var(--font-sans); color: var(--on-hero-muted); }
+.cp-hero__avatar { --avatar-ring: var(--hero); }
+.cp-hero__main { position: relative; display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+.cp-hero__title { font: 800 34px/1 var(--font-display); letter-spacing: -0.035em; overflow-wrap: anywhere; }
+.cp-hero__meta { font: 600 13px var(--font-sans); color: var(--on-hero-muted); }
+
+/* ── Gruppo e permessi ── */
+.cp-row {
+  box-sizing: border-box;
+  margin-top: 16px;
+  min-height: 64px;
+  padding: 10px 14px;
+  border-radius: var(--radius-contenitore);
+  background: var(--card);
+  box-shadow: var(--shadow-0);
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+}
+.cp-row__disc {
+  width: 44px;
+  height: 44px;
+  flex-shrink: 0;
+  overflow: hidden;
+  border-radius: var(--radius-icona);
+  background: var(--crema);
+  color: var(--ink);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.cp-row__disc img { width: 100%; height: 100%; object-fit: cover; }
+.cp-row__emoji { font-size: 22px; line-height: 1; }
+.cp-row__text { flex-grow: 1; min-width: 0; display: flex; flex-direction: column; gap: 3px; }
+.cp-row__name { font: 600 15px var(--font-sans); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cp-row__meta { font: 500 12px/1.35 var(--font-sans); color: var(--ink-muted); }
+
+.cp-banner { margin-top: 10px; }
+.cp-banner:first-of-type { margin-top: 14px; }

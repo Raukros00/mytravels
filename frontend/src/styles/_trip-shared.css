@@ -2,10 +2,15 @@
 
 .main-grid {
   display: grid;
-  grid-template-columns: 3fr 2fr;
+  /* minmax(0, …): una riga che scorre (es. i filtri) non allarga la colonna oltre lo schermo (#180). */
+  grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
   gap: 1rem;
   align-items: start;
   margin-bottom: 1rem;
+}
+
+.main-grid > * {
+  min-width: 0;
 }
 
 .right-col {

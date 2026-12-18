@@ -167,6 +167,173 @@
   --transition-normal: 250ms var(--wb-ease);
 }
 
+/* ==========================================================================
+   Design system «Mercato» (#190, epica #189)
+   Convive con i token --wb-* finché ci sono schermate non migrate: i nomi non
+   si sovrappongono a nessuna variabile esistente, quindi le schermate attuali
+   non cambiano. Li usano i componenti base in shared/components e le schermate
+   migrate. Valori dal canvas «Design system · Mercato» (mercato/tokens.css).
+   ========================================================================== */
+
+:root {
+  /* ── Scale ───────────────────────────────────────── */
+  --paprika-50:  #FDF3F1;
+  --paprika-100: #FBE5DF;
+  --paprika-200: #F8CABE;
+  --paprika-300: #F3A995;
+  --paprika-400: #EE8265;
+  --paprika-500: #E85A34;
+  --paprika-600: #C24C2C;
+  --paprika-700: #9C3E24;
+  --paprika-800: #762F1C;
+  --paprika-900: #542315;
+  /* Paprika per il testo bianco (5,8:1): bottoni pieni, hero. */
+  --paprika-strong: #B8391A;
+
+  --basilico-50:  #EEF6F1;
+  --basilico-100: #D7EBDF;
+  --basilico-200: #B5DAC4;
+  --basilico-300: #8CC4A5;
+  --basilico-400: #5EA67F;
+  --basilico-500: #2D5A43;
+  --basilico-600: #254A37;
+  --basilico-700: #1D3A2B;
+  --basilico-800: #152A1F;
+  --basilico-900: #0E1B14;
+
+  --zafferano-50:  #FFFAED;
+  --zafferano-100: #FFF4D6;
+  --zafferano-200: #FFE8AD;
+  --zafferano-300: #FFDA7A;
+  --zafferano-400: #FFC93D;
+  --zafferano-500: #FFB800;
+  --zafferano-600: #D59901;
+  --zafferano-700: #AA7A03;
+  --zafferano-800: #805B04;
+  --zafferano-900: #5A3F06;
+
+  --lino-50:  #FAF7F2;
+  --lino-100: #F2EDE6;
+  --lino-200: #E3DCD3;
+  --lino-300: #C9C0B6;
+  --lino-400: #A79D93;
+  --lino-500: #8A7F76;
+  --lino-600: #6B625B;
+  --lino-700: #4D4642;
+  --lino-800: #33302D;
+  --lino-900: #1F1C1A;
+
+  /* ── Ruoli (tema chiaro) ─────────────────────────── */
+  --bg: var(--lino-50);            /* fondo delle schermate */
+  --card: #FFFDF8;                 /* card, righe, barra */
+  --crema: #F5EBDD;                /* cornici, bottone secondario, avvisi */
+  --tint: var(--basilico-100);     /* tessere, sfondi di sezione */
+  --ink: #2B2320;                  /* titoli e testo: bruno, mai nero */
+  --ink-body: #5A3D37;             /* paragrafi lunghi */
+  --ink-muted: #7A5F55;            /* meta e didascalie (5,5:1 su lino) */
+  --border: #EDE5DA;               /* filo delle card */
+  --action: var(--paprika-strong); /* azione principale, + centrale */
+  --on-action: #FFFFFF;
+  --inverted: var(--lino-800);
+  --on-inverted: #FFFFFF;
+  --secondary: var(--basilico-300); /* cerchi, selezioni */
+  --on-secondary: var(--ink);
+  --confirm: var(--basilico-500);   /* conferme, avanzamento */
+  --on-confirm: #FFFFFF;
+  --accent: var(--zafferano-500);   /* adesso, voti, countdown: max 2 per schermata */
+  --on-accent: var(--ink);
+  --accent-strong: var(--zafferano-700);
+  --hero: var(--paprika-strong);
+  --on-hero: #FFFFFF;
+  --on-hero-muted: var(--paprika-100);
+  --motif: rgba(255, 255, 255, 0.18); /* piatti dell'hero, tono su tono */
+  --dash: rgba(43, 35, 32, 0.40);     /* tratteggio e rotta */
+  --focus: var(--ink);
+  --scrim: rgba(43, 35, 32, 0.45);    /* velo sotto foglio e dialogo */
+
+  /* Stati: sempre con icona e testo. */
+  --success: var(--basilico-500);
+  --success-bg: var(--basilico-100);
+  --danger: #C81E3A;
+  --danger-bg: #FBE7E9;
+  --danger-ink: #8E1428;              /* testo su danger-bg */
+  --warning-bg: var(--zafferano-200);
+  --info-bg: var(--crema);
+
+  /* Categorie: il fondo aiuta, la forma è il segnale (vedi app-tag). */
+  --cat-food: var(--zafferano-200);
+  --cat-attivita: var(--basilico-200);
+  --cat-spostamenti: var(--lino-100);
+  --cat-alloggio: var(--basilico-50);
+  --cat-spese: var(--zafferano-100);
+
+  /* ── Tipografia: una famiglia, tre voci ──────────── */
+  --font-display: "Plus Jakarta Sans", system-ui, -apple-system, sans-serif;
+  --font-sans: "Plus Jakarta Sans", system-ui, -apple-system, sans-serif;
+  /* Da usare con `font:` e la spaziatura corrispondente. */
+  --type-display-xl: 800 64px/54px var(--font-display);
+  --type-display-l:  800 44px/42px var(--font-display);
+  --type-titolo-1:   800 28px/30px var(--font-display);
+  --type-titolo-2:   800 20px/24px var(--font-display);
+  --type-numero:     800 30px/30px var(--font-display);
+  --type-testo-l:    400 17px/25px var(--font-sans);
+  --type-testo-m:    400 15px/22px var(--font-sans);
+  --type-etichetta:  700 14px/18px var(--font-sans);
+  --type-didascalia: 500 12px/16px var(--font-sans);
+  --type-micro:      700 11px/14px var(--font-sans);
+  --tracking-display-xl: -0.05em;
+  --tracking-display-l:  -0.04em;
+  --tracking-titolo:     -0.03em;
+  --tracking-numero:     -0.04em;
+
+  /* ── Spazi: base 4 ───────────────────────────────── */
+  --space-1: 4px;   /* icona e testo */
+  --space-2: 8px;   /* righe di una lista */
+  --space-3: 12px;  /* tessere, chip */
+  --space-4: 16px;  /* interno card */
+  --space-5: 20px;  /* margini mobile */
+  --space-6: 24px;  /* tra sezioni */
+  --space-8: 32px;  /* interno pannelli */
+  --space-10: 40px; /* blocchi desktop */
+  --space-16: 64px; /* margini desktop */
+
+  /* ── Raggi: quattro regole, nessuna eccezione ────────
+     icona       → cerchio: contiene solo un'icona, un avatar, un numero o un indicatore
+     controllo   → pillola: si tocca e ha testo su una riga (bottoni, campi, filtri, chip, etichette, barra)
+     contenitore → 24: raccoglie più righe (card, tessere, righe di lista, avvisi, pannelli)
+     superficie  → 32: occupa lo schermo o ci sta sopra (hero, foglio dal basso, dialogo) */
+  --radius-icona: 50%;
+  --radius-controllo: 999px;
+  --radius-contenitore: 24px;
+  --radius-superficie: 32px;
+
+  /* ── Anelli ──────────────────────────────────────── */
+  --ring-incastro: 5px;   /* bordo del colore di fondo attorno ai cerchi incastrati */
+  --ring-focus: 3px;
+  --ring-tratteggio: 2px;
+
+  /* ── Elevazione: ombre tinte di bruno, mai grigie ── */
+  --shadow-0: 0 0 0 1px rgba(43, 35, 32, 0.10);                                  /* filo */
+  --shadow-1: 0 0 0 1px rgba(43, 35, 32, 0.08), 0 10px 22px rgba(43, 35, 32, 0.10); /* in evidenza */
+  --shadow-2: 0 0 0 1px rgba(43, 35, 32, 0.06), 0 12px 30px rgba(43, 35, 32, 0.16); /* flottante, barra */
+  --shadow-3: 0 0 0 1px rgba(43, 35, 32, 0.08), 0 30px 60px rgba(43, 35, 32, 0.20); /* foglio, pannelli */
+
+  /* ── Movimento ───────────────────────────────────── */
+  --motion-stato: 200ms;
+  --motion-pannello: 320ms;
+  --ease-uscita: cubic-bezier(0.16, 1, 0.3, 1);
+
+  /* ── Tocco ───────────────────────────────────────── */
+  --touch-min: 44px;
+}
+
+/* Contenitore opzionale di una schermata migrata a Mercato: font, colore e cifre tabellari. */
+.mercato {
+  font-family: var(--font-sans);
+  color: var(--ink);
+  font-variant-numeric: tabular-nums;
+}
+
 /* ── BASE RESET ─────────────────────────────────────── */
 
 *, *::before, *::after {

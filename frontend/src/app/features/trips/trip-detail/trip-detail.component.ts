@@ -1,7 +1,7 @@
 import { ChangeDetectionStrategy, Component, computed, effect, inject, signal } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
-import { map } from 'rxjs';
+import { Subscription, map } from 'rxjs';
 import { TripService } from '../../../core/services/trip.service';
 import { ToastService } from '../../../core/services/toast.service';
 import { GroupService } from '../../../core/services/group.service';
@@ -13,6 +13,7 @@ import {
   FoodCategory,
   GeoPoint,
   TripActivity,
+  TripDayStart,
   TripExpense,
   TripPlaceToEat,
   TripStatus,
@@ -22,6 +23,7 @@ import { MapStopPoint } from '../../../shared/components/map/interactive-map.com
 import {
   AssignDayResult,
   DetailTab,
+  parseDetailTab,
   TimelineItem,
   buildDayTimeline,
   mealOf
@@ -36,6 +38,13 @@ import { TripActivitiesTabComponent } from './components/trip-activities-tab/tri
 import { LogisticsSubTab, TripLogisticsTabComponent } from './components/trip-logistics-tab/trip-logistics-tab.component';
 import { NewActivityValue, TripActivityModalComponent } from './components/trip-activity-modal/trip-activity-modal.component';
 import { NewPlaceValue, TripPlaceModalComponent } from './components/trip-place-modal/trip-place-modal.component';
+import { TripEditModalComponent, TripEditValue } from './components/trip-edit-modal/trip-edit-modal.component';
+import { SuggestionsState, TripSuggestionsModalComponent } from './components/trip-suggestions-modal/trip-suggestions-modal.component';
+import { PlaceSuggestion } from '../../../core/models/suggestion.model';
+import { suggestionToActivity } from '../../../core/utils/place-suggestions.utils';
+import { DayStartPreset, DayStartValue, TripDayStartModalComponent } from './components/trip-day-start-modal/trip-day-start-modal.component';
+import { MapsPreferenceService } from '../../../core/services/maps-preference.service';
+import { haversineMeters } from '../../../core/utils/geo.utils';
 import { AssignInitial, TripAssignModalComponent } from './components/trip-assign-modal/trip-assign-modal.component';
 import { TripFlightsModalComponent } from './components/trip-flights-modal/trip-flights-modal.component';
 import { TripTransfersModalComponent } from './components/trip-transfers-modal/trip-transfers-modal.component';
@@ -49,6 +58,7 @@ import { TripMovePanelComponent } from '../trip-move/trip-move-panel.component';
 import { MoveUndoBarComponent } from '../trip-move/move-undo-bar.component';
 import { StopRef, recoverStops } from '../trip-move/stop-move.service';
 import { OfflineBannerComponent } from '../../../shared/components/offline-banner/offline-banner.component';
+import { TripJoinCodeComponent } from './components/trip-join-code/trip-join-code.component';
 
 @Component({
   selector: 'app-trip-detail',
@@ -64,13 +74,17 @@ import { OfflineBannerComponent } from '../../../shared/components/offline-banne
     TripLogisticsTabComponent,
     TripActivityModalComponent,
     TripPlaceModalComponent,
+    TripEditModalComponent,
+    TripDayStartModalComponent,
+    TripSuggestionsModalComponent,
     TripAssignModalComponent,
     TripFlightsModalComponent,
     TripTransfersModalComponent,
     TripAccommodationModalComponent,
     TripMovePanelComponent,
     OfflineBannerComponent,
-    MoveUndoBarComponent
+    MoveUndoBarComponent,
+    TripJoinCodeComponent
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './trip-detail.component.html',
@@ -84,6 +98,7 @@ export class TripDetailComponent {
   private readonly groupService = inject(GroupService);
   private readonly authService = inject(AuthService);
   private readonly clock = inject(ClockService);
+  private readonly maps = inject(MapsPreferenceService);
 
   private readonly tripId = toSignal(
     this.route.paramMap.pipe(map(params => params.get('id'))),
@@ -109,7 +124,7 @@ export class TripDetailComponent {
     if (id) this.tripService.ensureTripLoaded(id);
   });
 
-  protected readonly activeTab = signal<DetailTab>('itinerary');
+  protected readonly activeTab = signal<DetailTab>(parseDetailTab(this.route.snapshot.queryParamMap.get('tab')) ?? 'itinerary');
   protected readonly activeLogisticsTab = signal<LogisticsSubTab>('flights');
   protected readonly selectedDay = signal(1);
   protected readonly selectedFoodFilter = signal<FoodCategory | 'all'>('all');
@@ -119,6 +134,15 @@ export class TripDetailComponent {
   // Modal state
   protected readonly isActivityModalOpen = signal(false);
   protected readonly isPlaceModalOpen = signal(false);
+  protected readonly isEditTripModalOpen = signal(false);
+  protected readonly isDayStartModalOpen = signal(false);
+  /** "Suggerisci cosa visitare" (#183). */
+  protected readonly suggestionsOpen = signal(false);
+  protected readonly suggestionsState = signal<SuggestionsState>({ kind: 'loading' });
+  private suggestionsRequest?: Subscription;
+  /** Attività / locale in modifica (#179); null = nuovo. */
+  protected readonly editingActivity = signal<TripActivity | null>(null);
+  protected readonly editingPlace = signal<TripPlaceToEat | null>(null);
   protected readonly isAssignModalOpen = signal(false);
   protected readonly isFlightsModalOpen = signal(false);
   protected readonly isTransfersModalOpen = signal(false);
@@ -130,6 +154,13 @@ export class TripDetailComponent {
 
   // Expenses: group members (+ former members still referenced by expenses)
   protected readonly currentUserId = computed(() => this.authService.currentUser()?.id);
+  /** Admin del gruppo del viaggio: genera e revoca il codice per unirsi (#207). */
+  protected readonly isGroupAdmin = computed(() => {
+    const t = this.trip();
+    const me = this.currentUserId();
+    if (!t || !me) return false;
+    return this.groupService.getGroupById(t.groupId)?.members.find(m => m.id === me)?.role === 'admin';
+  });
   protected readonly expenseMembers = computed(() => {
     const t = this.trip();
     if (!t) return [];
@@ -201,13 +232,72 @@ export class TripDetailComponent {
     this.selectedDayTimelineItems().filter(i => i.type === 'activity').length
   );
 
+  /** Punto di partenza della giornata selezionata (#181). */
+  protected readonly selectedDayStart = computed<TripDayStart | null>(() =>
+    this.trip()?.dayStarts?.find(s => s.day === this.selectedDay()) ?? null
+  );
+
+  /** Indicazioni dalla partenza alla prima tappa con il mezzo scelto (#181); null senza tappe o senza partenza. */
+  protected readonly startDirectionsUrl = computed(() => {
+    const start = this.selectedDayStart();
+    const first = this.selectedDayTimelineItems()[0];
+    if (!start || !first) return null;
+    return this.maps.urlFrom(
+      { name: first.name, address: first.address, coordinates: first.raw.coordinates ?? null },
+      { name: start.name, address: start.address, coordinates: start.coordinates ?? null },
+      start.travelMode
+    );
+  });
+
+  /** Scelte rapide per la partenza: l'alloggio e le partenze degli altri giorni (es. "Casa"), senza doppioni. */
+  protected readonly dayStartPresets = computed<DayStartPreset[]>(() => {
+    const t = this.trip();
+    if (!t) return [];
+    const presets: DayStartPreset[] = [];
+    const seen = new Set<string>();
+    const add = (p: DayStartPreset) => {
+      const key = `${p.name}|${p.address}`.toLowerCase();
+      if (!p.name && !p.address || seen.has(key)) return;
+      seen.add(key);
+      presets.push(p);
+    };
+    for (const s of t.dayStarts ?? []) {
+      if (s.day === this.selectedDay()) continue;
+      add({ label: `Come il giorno ${s.day}: ${s.name || s.address}`, name: s.name, address: s.address, coordinates: s.coordinates, travelMode: s.travelMode });
+    }
+    const hotel = t.accommodation;
+    if (hotel?.name || hotel?.address) {
+      add({ label: `Alloggio: ${hotel.name || hotel.address}`, name: hotel.name ?? '', address: hotel.address ?? '', coordinates: hotel.coordinates });
+    }
+    return presets;
+  });
+
   protected readonly selectedDayMapStops = computed(() => {
     const t = this.trip();
     if (!t) return [];
 
     const stops: MapStopPoint[] = [];
 
-    if (t.accommodation && t.accommodation.coordinates) {
+    // #181 La giornata parte dal punto di partenza: primo sulla mappa e inizio del percorso.
+    const start = this.selectedDayStart();
+    const startCoords = start?.coordinates;
+    if (start && startCoords?.lat != null && startCoords?.lng != null) {
+      stops.push({
+        id: 'day_start',
+        name: start.name || start.address,
+        category: 'start',
+        lat: startCoords.lat,
+        lng: startCoords.lng,
+        address: start.address,
+        timeSlot: 'Punto di partenza'
+      });
+    }
+
+    const hotelCoords = t.accommodation?.coordinates;
+    // L'alloggio non si ripete se è lui stesso il punto di partenza (stesso posto a meno di 150 m).
+    const hotelIsStart = !!hotelCoords && stops.length > 0
+      && haversineMeters(hotelCoords, { lat: stops[0].lat, lng: stops[0].lng }) < 150;
+    if (t.accommodation && t.accommodation.coordinates && !hotelIsStart) {
       stops.push({
         id: 'hotel_stop',
         name: t.accommodation.name,
@@ -271,15 +361,80 @@ export class TripDetailComponent {
     this.router.navigate(['/trips']);
   }
 
+  /** Nome e dettagli del viaggio (#179): il toast di conferma arriva dopo la risposta del server. */
+  protected saveTripDetails(val: TripEditValue): void {
+    const t = this.trip();
+    if (!t) return;
+    this.tripService.updateTrip(t.id, val, 'Viaggio aggiornato!');
+    this.isEditTripModalOpen.set(false);
+  }
+
+  // Suggerimenti di cosa visitare (#183)
+  protected openSuggestions(): void {
+    this.suggestionsOpen.set(true);
+    this.loadSuggestions();
+  }
+
+  protected loadSuggestions(): void {
+    const t = this.trip();
+    if (!t) return;
+    this.suggestionsRequest?.unsubscribe();
+    if (t.destinationLat == null || t.destinationLng == null) {
+      this.suggestionsState.set({ kind: 'no-destination' });
+      return;
+    }
+    this.suggestionsState.set({ kind: 'loading' });
+    this.suggestionsRequest = this.tripService.getSuggestions(t.id).subscribe({
+      next: result => this.suggestionsState.set({ kind: 'ready', result }),
+      error: err => {
+        console.warn('Suggerimenti non disponibili:', err?.status);
+        this.suggestionsState.set({ kind: 'error' });
+      }
+    });
+  }
+
+  protected async addSuggested(places: PlaceSuggestion[]): Promise<void> {
+    const t = this.trip();
+    if (!t) return;
+    this.suggestionsOpen.set(false);
+    await this.tripService.addActivities(t.id, places.map(suggestionToActivity));
+  }
+
+  // Punto di partenza della giornata (#181)
+  protected saveDayStart(val: DayStartValue): void {
+    const t = this.trip();
+    if (!t) return;
+    this.tripService.setDayStart(t.id, this.selectedDay(), val);
+    this.isDayStartModalOpen.set(false);
+  }
+
+  protected removeDayStart(): void {
+    const t = this.trip();
+    if (t && confirm(`Vuoi togliere il punto di partenza del giorno ${this.selectedDay()}?`)) {
+      this.tripService.removeDayStart(t.id, this.selectedDay());
+    }
+  }
+
   // Activity actions
+  protected openActivityModal(activity: TripActivity | null = null): void {
+    this.editingActivity.set(activity);
+    this.isActivityModalOpen.set(true);
+  }
+
   protected saveActivity(val: NewActivityValue): void {
     const t = this.trip();
     if (!t) return;
-    // Solo coordinate vere (da un luogo suggerito): senza, la mappa usa una posizione approssimata.
-    this.tripService.addActivity(t.id, {
-      ...val,
-      assignedDay: null
-    });
+    const editing = this.editingActivity();
+    if (editing) {
+      // Giorno, orario e ordine nella giornata restano: cambiano solo i dati del form (#179).
+      this.tripService.updateActivity(t.id, editing.id, val);
+    } else {
+      // Solo coordinate vere (da un luogo suggerito): senza, la mappa usa una posizione approssimata.
+      this.tripService.addActivity(t.id, {
+        ...val,
+        assignedDay: null
+      });
+    }
     this.isActivityModalOpen.set(false);
   }
 
@@ -291,13 +446,23 @@ export class TripDetailComponent {
   }
 
   // Food actions
+  protected openPlaceModal(place: TripPlaceToEat | null = null): void {
+    this.editingPlace.set(place);
+    this.isPlaceModalOpen.set(true);
+  }
+
   protected savePlaceToEat(val: NewPlaceValue): void {
     const t = this.trip();
     if (!t) return;
-    this.tripService.addPlaceToEat(t.id, {
-      ...val,
-      assignedDay: null
-    });
+    const editing = this.editingPlace();
+    if (editing) {
+      this.tripService.updatePlaceToEat(t.id, editing.id, val);
+    } else {
+      this.tripService.addPlaceToEat(t.id, {
+        ...val,
+        assignedDay: null
+      });
+    }
     this.isPlaceModalOpen.set(false);
   }
 
