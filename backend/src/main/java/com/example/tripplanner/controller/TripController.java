@@ -3,6 +3,8 @@ package com.example.tripplanner.controller;
 import com.example.tripplanner.dto.CreateTripRequest;
 import com.example.tripplanner.dto.UpdateTripRequest;
 import com.example.tripplanner.model.*;
+import com.example.tripplanner.proposal.ProposalException;
+import com.example.tripplanner.proposal.ProposalService;
 import com.example.tripplanner.security.GroupAccess;
 import com.example.tripplanner.service.GroupPushNotifier;
 import com.example.tripplanner.service.PlaceSuggestionService;
@@ -16,9 +18,7 @@ import org.springframework.web.bind.annotation.*;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
-import java.util.Set;
 import java.util.function.Supplier;
-import java.util.stream.Collectors;
 
 /**
  * Viaggi e loro sotto-risorse. Accesso solo ai membri del gruppo del viaggio: per gli altri il
@@ -33,13 +33,15 @@ public class TripController {
     private final GroupAccess groupAccess;
     private final GroupPushNotifier pushNotifier;
     private final PlaceSuggestionService suggestions;
+    private final ProposalService proposalService;
 
     public TripController(TripService tripService, GroupAccess groupAccess, GroupPushNotifier pushNotifier,
-                          PlaceSuggestionService suggestions) {
+                          PlaceSuggestionService suggestions, ProposalService proposalService) {
         this.tripService = tripService;
         this.groupAccess = groupAccess;
         this.pushNotifier = pushNotifier;
         this.suggestions = suggestions;
+        this.proposalService = proposalService;
     }
 
     /** Solo nei gruppi di cui si è membri (404 altrimenti). L'autore della proposta è chi la crea. */
@@ -250,9 +252,15 @@ public class TripController {
 
         Object votedParam = body != null ? body.get("voted") : null;
         Boolean voted = votedParam instanceof Boolean b ? b : null;
-        Set<String> memberIds = group.get().getMembers().stream().map(GroupMember::getId).collect(Collectors.toSet());
 
-        TripService.VoteResult result = tripService.vote(id, me.get().getId(), memberIds, voted);
+        // #201: il «sì» vale come voto sull'unica meta e sulle uniche date; le proposte con più opzioni o con
+        // scadenza si votano con PUT /trips/{id}/proposal/vote (409 PROPOSAL_USE_OPTIONS).
+        TripService.VoteResult result;
+        try {
+            result = proposalService.legacyVote(id, group.get(), me.get().getId(), voted);
+        } catch (ProposalException e) {
+            return ResponseEntity.status(e.getStatus()).body(Map.of("code", e.getCode(), "message", e.getMessage()));
+        }
         // #98: la maggioranza appena raggiunta conferma il viaggio: avvisati tutti i membri.
         if (result.outcome() == TripService.VoteOutcome.OK && result.approved()) {
             pushNotifier.tripApproved(group.get(), result.trip());
