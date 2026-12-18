@@ -1,12 +1,14 @@
-<h1 class="cq-q" tabindex="-1">Quando?</h1>
+@if (!embedded()) {
+  <h1 class="cq-q" tabindex="-1">Quando?</h1>
 
-<div class="cq-modes" role="group" aria-label="Come scegliere le date">
-  <button app-chip size="s" [selected]="true">Date precise</button>
-  <!-- Servono i viaggi senza date, che l'app non gestisce ancora: spenti, senza promesse. -->
-  <button app-chip size="s" disabled aria-describedby="cq-soon">Più o meno</button>
-  <button app-chip size="s" disabled aria-describedby="cq-soon">Non so ancora</button>
-  <app-tag kind="neutral" id="cq-soon">In arrivo</app-tag>
-</div>
+  <div class="cq-modes" role="group" aria-label="Come scegliere le date">
+    <button app-chip size="s" [selected]="true">Date precise</button>
+    <!-- Servono i viaggi senza date, che l'app non gestisce ancora: spenti, senza promesse. -->
+    <button app-chip size="s" disabled aria-describedby="cq-soon">Più o meno</button>
+    <button app-chip size="s" disabled aria-describedby="cq-soon">Non so ancora</button>
+    <app-tag kind="neutral" id="cq-soon">In arrivo</app-tag>
+  </div>
+}
 
 <div class="cq-month">
   <h2 class="cq-month__t" aria-live="polite">{{ title() }}</h2>

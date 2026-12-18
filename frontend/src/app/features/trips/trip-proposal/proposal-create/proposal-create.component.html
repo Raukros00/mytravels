@@ -1,0 +1,161 @@
+<div class="pc">
+  <header class="pc-top">
+    <button app-icon-button type="button" icon="arrow_back" label="Indietro" (click)="exit()"></button>
+    <span class="pc-top__title">Proponi al gruppo</span>
+    <button app-icon-button type="button" icon="close" label="Chiudi" (click)="exit()"></button>
+  </header>
+
+  <h1 class="pc-q">Fate decidere al gruppo</h1>
+  <p class="pc-sub">{{ subtitle() }}</p>
+
+  @if (!groups().length) {
+    <app-banner tone="info" icon="group">
+      Per proporre un viaggio serve un gruppo. Crealo da zero: il gruppo nasce con il viaggio.
+    </app-banner>
+    <a app-button variant="secondary" size="s" class="pc-solo" routerLink="/trips/new">Crea da zero</a>
+  } @else {
+    <h2 class="pc-lbl" id="pc-mete">Mete in gara</h2>
+    <ul class="pc-chips" aria-labelledby="pc-mete">
+      @for (m of mete(); track m.name; let i = $index) {
+        <li>
+          <button type="button" class="pc-chip pc-chip--on" [attr.aria-label]="'Togli ' + m.name" (click)="removeMeta(i)">
+            {{ m.name }}<span class="material-symbols-outlined" aria-hidden="true">close</span>
+          </button>
+        </li>
+      }
+      @if (mete().length < maxOptions) {
+        <li>
+          <button type="button" class="pc-chip pc-chip--add" aria-label="Aggiungi una meta" (click)="openSheet('meta')">
+            <span class="material-symbols-outlined" aria-hidden="true">add</span>Aggiungi
+          </button>
+        </li>
+      }
+    </ul>
+    @if (mete().length >= maxOptions) {
+      <p class="pc-hint">Al massimo {{ maxOptions }} mete.</p>
+    }
+
+    <h2 class="pc-lbl pc-lbl--gap" id="pc-date">Date possibili</h2>
+    <ul class="pc-chips" aria-labelledby="pc-date">
+      @for (d of dates(); track d.startDate + d.endDate; let i = $index) {
+        <li>
+          <button type="button" class="pc-chip pc-chip--on" [attr.aria-label]="'Togli ' + dateLabel(d)" (click)="removeDates(i)">
+            {{ dateLabel(d) }}<span class="material-symbols-outlined" aria-hidden="true">close</span>
+          </button>
+        </li>
+      }
+      @if (dates().length < maxOptions) {
+        <li>
+          <button type="button" class="pc-chip pc-chip--add" aria-label="Aggiungi delle date" (click)="openSheet('dates')">
+            <span class="material-symbols-outlined" aria-hidden="true">add</span>Aggiungi
+          </button>
+        </li>
+      }
+    </ul>
+    @if (dates().length >= maxOptions) {
+      <p class="pc-hint">Al massimo {{ maxOptions }} date.</p>
+    }
+
+    <h2 class="pc-lbl pc-lbl--gap">Chi vota</h2>
+    @if (group(); as g) {
+      <button app-list-row type="button" class="pc-group" aria-label="Chi vota: cambia gruppo" (click)="openSheet('group')">
+        <app-avatar-group rowStart [users]="g.members" [size]="30" [max]="3" />
+        <span class="pc-group__t">
+          <span class="pc-group__n">{{ g.name }}</span>
+          <span class="pc-group__m">{{ groupMeta() }}</span>
+        </span>
+        <span rowEnd class="pc-group__cta">Cambia</span>
+      </button>
+    }
+
+    <app-text-field class="pc-field" label="Nome della proposta" [placeholder]="suggested() || 'Es. Weekend in Puglia'"
+      [maxlength]="titleMax" [hint]="suggested() ? 'Se lo lasci vuoto: «' + suggested() + '»' : ''"
+      (valueChange)="setTitle($event)" />
+
+    <app-deadline-field class="pc-field" [value]="deadline()" [now]="now()" [error]="deadlineError()"
+      (valueChange)="setDeadline($event)" />
+    <p class="pc-hint">Alla scadenza vince l'opzione più votata; chi non vota si astiene. Con un pareggio scegli tu.</p>
+  }
+
+  <footer class="pc-foot">
+    <div class="pc-foot__in">
+      @if (groups().length && blockedReason(); as reason) {
+        <p class="pc-foot__why" id="pc-why">{{ reason }}</p>
+      }
+      <button app-button type="button" [block]="true" [disabled]="saving() || !groups().length"
+        [attr.aria-disabled]="blockedReason() ? 'true' : null"
+        [attr.aria-describedby]="groups().length && blockedReason() ? 'pc-why' : null"
+        (click)="submit()">
+        {{ saving() ? 'Invio…' : 'Invia la proposta' }}
+      </button>
+    </div>
+  </footer>
+</div>
+
+@defer (when sheet() === 'meta') {
+  <app-modal variant="sheet" title="Aggiungi una meta" [isOpen]="sheet() === 'meta'" [hasFooter]="false"
+    [allowOverflow]="true" (close)="closeSheet()">
+    <div class="pc-sheet">
+      <app-city-autocomplete
+        variant="mercato"
+        inputId="proposal-destination"
+        ariaLabel="Cerca una meta"
+        placeholder="Cerca una città"
+        listLabel="Mete"
+        emptyTitle="Nessuna meta per “{q}”"
+        emptyHint="Controlla come è scritto, oppure aggiungila tu."
+        freeTextLabel="Aggiungi “{q}” come meta"
+        freeTextMeta="La scrivi tu, senza mappa"
+        [control]="metaQuery"
+        (picked)="pickPlace($event)"
+        (freeText)="addTextMeta($event)" />
+      @if (recent().length) {
+        <h3 class="pc-lbl pc-lbl--gap">Ricerche recenti</h3>
+        <div class="pc-recent">
+          @for (p of recent(); track p.id) {
+            <button type="button" class="pc-chip" (click)="pickPlace(p)">
+              <span class="material-symbols-outlined" aria-hidden="true">history</span>{{ p.name }}
+            </button>
+          }
+        </div>
+      }
+    </div>
+  </app-modal>
+}
+
+@defer (when sheet() === 'dates') {
+  <app-modal variant="sheet" title="Aggiungi delle date" [isOpen]="sheet() === 'dates'" (close)="closeSheet()">
+    <app-create-when [embedded]="true" [range]="range()" [today]="today()" (rangeChange)="range.set($event)" />
+    @if (rangeDuplicate()) {
+      <p class="pc-hint" role="status">Queste date sono già in gara.</p>
+    }
+    <button app-button modal-footer type="button" [block]="true" [disabled]="!rangeReady() || rangeDuplicate()" (click)="addRange()">
+      Aggiungi queste date
+    </button>
+  </app-modal>
+}
+
+@defer (when sheet() === 'group') {
+  <app-modal variant="sheet" title="Chi vota" [isOpen]="sheet() === 'group'" [hasFooter]="false" (close)="closeSheet()">
+    <p class="pc-sub pc-sub--sheet">Votano tutte le persone del gruppo che scegli.</p>
+    <ul class="pc-rows">
+      @for (g of groups(); track g.id) {
+        <li>
+          <button app-list-row type="button" class="pc-group" [class.pc-group--on]="g.id === groupId()"
+            [attr.aria-pressed]="g.id === groupId()" (click)="pickGroup(g.id)">
+            <app-avatar-group rowStart [users]="g.members" [size]="30" [max]="3" />
+            <span class="pc-group__t">
+              <span class="pc-group__n">{{ g.name }}</span>
+              <span class="pc-group__m">{{ g.members.length }} {{ g.members.length === 1 ? 'persona' : 'persone' }}</span>
+            </span>
+            <span rowEnd class="pc-check" [class.pc-check--on]="g.id === groupId()" aria-hidden="true">
+              @if (g.id === groupId()) {
+                <span class="material-symbols-outlined">check</span>
+              }
+            </span>
+          </button>
+        </li>
+      }
+    </ul>
+  </app-modal>
+}

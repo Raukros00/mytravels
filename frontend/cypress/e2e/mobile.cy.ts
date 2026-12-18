@@ -84,10 +84,11 @@ describe('Mobile – header e barra in basso', () => {
     bottomNav().find('button[aria-label="Nuovo viaggio"]').click();
     cy.dialog('Nuovo viaggio').within(() => {
       cy.contains('a', 'Crea da zero').should('be.visible');
-      // «Proponilo al gruppo» non ha ancora la sua schermata: spenta, senza link. «Unisciti con un codice» porta a /join (#207).
-      cy.contains('[aria-disabled="true"]', 'Proponilo al gruppo').should('contain.text', 'In arrivo');
+      // «Proponilo al gruppo» (#202) e «Unisciti con un codice» (#207) portano alle loro schermate.
+      cy.contains('a', 'Proponilo al gruppo').should('have.attr', 'href', '/trips/propose');
       cy.contains('a', 'Unisciti con un codice').should('have.attr', 'href', '/join');
-      cy.get('a[href]').should('have.length', 2);
+      cy.get('[aria-disabled="true"]').should('not.exist');
+      cy.get('a[href]').should('have.length', 3);
       cy.contains('a', 'Crea da zero').click();
     });
     cy.location('pathname').should('eq', '/trips/new');

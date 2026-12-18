@@ -9,6 +9,12 @@ describe('navbar.utils', () => {
       expect(hidesTabBar('/trips/new/')).toBeTrue();
     });
 
+    it('nasconde la barra in «Proponi al gruppo» (#202)', () => {
+      expect(hidesTabBar('/trips/propose')).toBeTrue();
+      expect(hidesTabBar('/trips/propose?groupId=12')).toBeTrue();
+      expect(hidesTabBar('/trips/proposed')).toBeFalse();
+    });
+
     it('la lascia sulle altre pagine dei viaggi', () => {
       expect(hidesTabBar('/trips')).toBeFalse();
       expect(hidesTabBar('/trips/42')).toBeFalse();

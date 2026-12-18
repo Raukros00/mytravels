@@ -76,6 +76,11 @@ export const routes: Routes = [
         loadComponent: () => import('./features/trips/trip-create/trip-create.component').then(m => m.TripCreateComponent)
       },
       {
+        // «Proponi al gruppo» (#202): mete e date in gara, il gruppo vota entro la scadenza.
+        path: 'propose',
+        loadComponent: () => import('./features/trips/trip-proposal/proposal-create/proposal-create.component').then(m => m.ProposalCreateComponent)
+      },
+      {
         // Elenco completo con ricerca, filtri ed elimina: «Vedi tutti» della home (#192).
         path: 'all',
         loadComponent: () => import('./features/trips/trip-all/trip-all.component').then(m => m.TripAllComponent)

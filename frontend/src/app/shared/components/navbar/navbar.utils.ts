@@ -7,6 +7,8 @@ import { isTripCode } from '../../../core/utils/trip-code.utils';
 /** Percorsi dei flussi di creazione: lì la barra in basso sparisce e restano solo i comandi del flusso. */
 const FLOW_PATHS: readonly RegExp[] = [
   /^\/trips\/new(?:[/?#]|$)/,
+  // «Proponilo al gruppo» (#202).
+  /^\/trips\/propose(?:[/?#]|$)/,
   // «Unisciti con un codice» (#207): inserimento del codice.
   /^\/join\/?(?:[?#]|$)/,
 ];
