@@ -114,6 +114,7 @@ describe('Mobile – header e barra in basso', () => {
     flowNext();
     flowPickDates('2027-04-22', '2027-04-24');
     flowNext();
+    cy.get('input[aria-label="Cerca persone per nome o email"]').should(atLeast16);
     flowPickGroup(GROUPS.esploratori);
     flowNext();
     cy.get('#title').should(atLeast16);

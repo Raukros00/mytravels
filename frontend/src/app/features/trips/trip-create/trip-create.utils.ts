@@ -182,6 +182,15 @@ export function joinNames(names: readonly string[]): string {
   return `${list.slice(0, -1).join(', ')} e ${list[list.length - 1]}`;
 }
 
+/**
+ * Chi viene, in una frase: «Solo tu», «Tu e Le Sardine», «Tu, Le Sardine e Sara», «Tu e Sara».
+ * `group` è il nome del gruppo scelto (null se nessuno), `people` i nomi delle persone invitate.
+ */
+export function whoSummary(group: string | null, people: readonly string[]): string {
+  const others = [group ?? '', ...people].map(n => n.trim()).filter(Boolean);
+  return others.length ? joinNames(['Tu', ...others]) : 'Solo tu';
+}
+
 /** Mette `item` in cima alle scelte recenti (senza doppioni per `id`), tenendone al massimo `max`. */
 export function pushRecent<T extends { id: string }>(list: readonly T[], item: T, max = 5): T[] {
   return [item, ...list.filter(x => x.id !== item.id)].slice(0, Math.max(max, 0));

@@ -4,11 +4,14 @@ import {
 import { takeUntilDestroyed, toObservable } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router } from '@angular/router';
 import { catchError, distinctUntilChanged, map, of, switchMap } from 'rxjs';
+import { PublicUser } from '../../../core/models/invite.model';
+import { AuthService } from '../../../core/services/auth.service';
 import { ClockService } from '../../../core/services/clock.service';
 import { CoverService, CoverSuggestion } from '../../../core/services/cover.service';
+import { GroupInviteService } from '../../../core/services/group-invite.service';
 import { GroupService } from '../../../core/services/group.service';
 import { StorageService } from '../../../core/services/storage.service';
-import { TripService } from '../../../core/services/trip.service';
+import { ToastService } from '../../../core/services/toast.service';
 import { todayIso } from '../../../core/utils/date.utils';
 import { ButtonComponent } from '../../../shared/components/button/button.component';
 import { IconButtonComponent } from '../../../shared/components/icon-button/icon-button.component';
@@ -17,6 +20,7 @@ import { CreateSummaryComponent } from './components/create-summary/create-summa
 import { CreateWhenComponent } from './components/create-when/create-when.component';
 import { CreateWhereComponent } from './components/create-where/create-where.component';
 import { CreateWhoComponent } from './components/create-who/create-who.component';
+import { TripCreateService } from './data-access/trip-create.service';
 import {
   EMPTY_RANGE, RangePick, addUniqueName, dateRangeError, formatShortRange, isRangeComplete, joinNames, pushRecent,
 } from './trip-create.utils';
@@ -40,8 +44,10 @@ import { TITLE_MAX, WIZARD_STEPS, WizardMeta, WizardStep } from './trip-wizard.m
 })
 export class TripCreateComponent {
   private readonly router = inject(Router);
-  private readonly tripService = inject(TripService);
+  private readonly creator = inject(TripCreateService);
   private readonly groupService = inject(GroupService);
+  private readonly invites = inject(GroupInviteService);
+  private readonly toast = inject(ToastService);
   private readonly covers = inject(CoverService);
   private readonly clock = inject(ClockService);
   private readonly storage = inject(StorageService);
@@ -73,6 +79,11 @@ export class TripCreateComponent {
     return id && this.groups().some(g => g.id === id) ? id : null;
   });
   protected readonly groupId = linkedSignal(() => this.requestedGroup());
+  /** Altre persone da invitare (utenti registrati). */
+  protected readonly people = signal<PublicUser[]>([]);
+  private readonly auth = inject(AuthService);
+  protected readonly meId = computed(() => this.auth.currentUser()?.id ?? null);
+  private readonly selectedGroup = computed(() => this.groups().find(g => g.id === this.groupId()) ?? null);
 
   // ── Passo 4: nome ──
   /** Nome scritto dall'utente; finché non lo tocca vale quello proposto dalle mete. */
@@ -108,7 +119,7 @@ export class TripCreateComponent {
         return '';
       }
       case 3:
-        return this.groupId() ? '' : 'Scegli un gruppo per continuare';
+        return this.groupId() || this.people().length ? '' : 'Scegli un gruppo o delle persone, oppure vai da solo';
       default:
         return this.title().trim() ? '' : 'Dai un nome al viaggio per crearlo';
     }
@@ -142,6 +153,34 @@ export class TripCreateComponent {
 
   protected removeMeta(index: number): void {
     this.mete.update(list => list.filter((_, i) => i !== index));
+  }
+
+  protected addPerson(user: PublicUser): void {
+    this.people.update(list => (list.some(p => p.id === user.id) ? list : [...list, user]));
+  }
+
+  protected removePerson(id: string): void {
+    this.people.update(list => list.filter(p => p.id !== id));
+  }
+
+  /** «Per ora vado da solo»: niente gruppo né persone, si passa al riepilogo. */
+  protected goSolo(): void {
+    this.groupId.set(null);
+    this.people.set([]);
+    this.goTo(4);
+  }
+
+  /** Copia il link per entrare nel gruppo scelto (`/join/<codice>`). */
+  protected copyGroupLink(): void {
+    const code = this.selectedGroup()?.inviteCode;
+    if (!code) return;
+    const link = this.invites.inviteLink(code);
+    const fail = () => this.toast.error('Non è stato possibile copiare il link: riprova.');
+    try {
+      navigator.clipboard.writeText(link).then(() => this.toast.success('Link copiato negli appunti.'), fail);
+    } catch {
+      fail();
+    }
   }
 
   protected setTitle(value: string): void {
@@ -178,38 +217,39 @@ export class TripCreateComponent {
   }
 
   private create(): void {
-    const groupId = this.groupId();
     const { start, end } = this.range();
     const mete = this.mete();
-    if (this.saving() || !groupId || !start || !end || !mete.length) return;
+    if (this.saving() || !start || !end || !mete.length) return;
     const place = mete[0].place;
     const cover = this.cover();
-    const group = this.groupService.getGroupById(groupId);
 
     this.saving.set(true);
-    this.tripService.createTrip({
-      groupId,
-      title: this.title().trim(),
-      destination: this.meteNames(),
-      country: place?.country ?? '',
-      // #123: dal luogo scelto nell'elenco città; con il testo libero lo ricava il backend dal nome.
-      countryCode: place?.countryCode || null,
-      destinationPlaceId: place?.id ?? null,
-      destinationIntlName: place?.intlName ?? null,
-      destinationLat: place?.lat ?? null,
-      destinationLng: place?.lng ?? null,
-      startDate: start,
-      endDate: end,
-      coverUrl: cover?.url ?? '',
-      coverCreditName: cover?.authorName ?? null,
-      coverCreditUrl: cover?.authorUrl ?? null,
-      currency: group?.currency || 'EUR',
-      tags: [],
+    this.creator.create({
+      // Nessun gruppo scelto (da soli o solo persone singole): se ne crea uno per il viaggio.
+      groupId: this.groupId(),
+      people: this.people(),
+      trip: {
+        title: this.title().trim(),
+        destination: this.meteNames(),
+        country: place?.country ?? '',
+        // #123: dal luogo scelto nell'elenco città; con il testo libero lo ricava il backend dal nome.
+        countryCode: place?.countryCode || null,
+        destinationPlaceId: place?.id ?? null,
+        destinationIntlName: place?.intlName ?? null,
+        destinationLat: place?.lat ?? null,
+        destinationLng: place?.lng ?? null,
+        startDate: start,
+        endDate: end,
+        coverUrl: cover?.url ?? '',
+        coverCreditName: cover?.authorName ?? null,
+        coverCreditUrl: cover?.authorUrl ?? null,
+        tags: [],
+      },
     }).subscribe({
-      next: created => {
+      next: ({ trip }) => {
         // Linee guida Unsplash: la foto usata davvero va segnalata come «download».
         if (cover) this.covers.trackDownload(cover.downloadLocation);
-        this.router.navigate(['/trips', created.id]);
+        this.router.navigate(['/trips', trip.id]);
       },
       // L'errore l'ha già mostrato il servizio: i dati restano per riprovare.
       error: () => this.saving.set(false),
