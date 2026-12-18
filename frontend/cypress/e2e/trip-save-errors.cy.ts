@@ -197,7 +197,7 @@ describe('Viaggi – modifiche con errori del server', () => {
   });
 
   it('l\'eliminazione di un viaggio fallita lo rimette in lista', () => {
-    cy.visit('/trips');
+    cy.visit('/trips/all');
     cy.intercept('DELETE', '/api/v1/trips/*', SERVER_ERROR).as('delete');
     cy.on('window:confirm', () => true);
     cy.contains('.trip-card', title).find('.card-menu-btn').click();

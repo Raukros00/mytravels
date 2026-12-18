@@ -1,75 +1,88 @@
 import { ChangeDetectionStrategy, Component, computed, effect, inject, signal } from '@angular/core';
-import { Router, RouterModule } from '@angular/router';
-import { FormsModule } from '@angular/forms';
+import { Router, RouterLink } from '@angular/router';
 import { TripService } from '../../../core/services/trip.service';
 import { GroupService } from '../../../core/services/group.service';
 import { AuthService } from '../../../core/services/auth.service';
+import { ClockService } from '../../../core/services/clock.service';
+import { NotificationService } from '../../../core/services/notification.service';
+import { ButtonComponent } from '../../../shared/components/button/button.component';
+import { AvatarGroupComponent } from '../../../shared/components/avatar-group/avatar-group.component';
 import { EmptyStateComponent } from '../../../shared/components/empty-state/empty-state.component';
+import { IconButtonComponent } from '../../../shared/components/icon-button/icon-button.component';
+import { ListRowComponent } from '../../../shared/components/list-row/list-row.component';
+import { ModalComponent } from '../../../shared/components/modal/modal.component';
+import { NotificationListComponent } from '../../../shared/components/notification-list/notification-list.component';
+import { TileComponent } from '../../../shared/components/tile/tile.component';
+import { AvatarUser } from '../../../shared/components/user-avatar/user-avatar.component';
 import { TripRecapCardComponent } from './trip-recap-card/trip-recap-card.component';
-import { Trip, TripStatus, deriveTripStatus, isProposal } from '../../../core/models/trip.model';
+import { Trip } from '../../../core/models/trip.model';
 import { todayIso } from '../../../core/utils/date.utils';
+import {
+  daysBetween, formatPastMonth, formatTripRange, nextStopToday, proposalsToVote, splitHomeSections, tripDayOf,
+  triedPlacesCount,
+} from './trip-home.utils';
 
-interface StatusMeta { label: string; icon: string; cls: string; }
-
-const STATUS_META: Record<TripStatus, StatusMeta> = {
-  ongoing: { label: 'In corso', icon: 'timelapse', cls: 'badge-emerald' },
-  upcoming: { label: 'In arrivo', icon: 'schedule', cls: 'badge-indigo' },
-  planning: { label: 'Pianificazione', icon: 'edit_calendar', cls: 'badge-amber' },
-  completed: { label: 'Completato', icon: 'check_circle', cls: 'badge-slate' }
-};
-
-const FILTERS: { value: TripStatus | 'all'; label: string }[] = [
-  { value: 'all', label: 'Tutti' },
-  { value: 'ongoing', label: 'In corso' },
-  { value: 'upcoming', label: 'In arrivo' },
-  { value: 'planning', label: 'Pianificazione' },
-  { value: 'completed', label: 'Passati' }
-];
-
-interface TripCardVm {
+interface HeroVm {
   trip: Trip;
-  status: StatusMeta;
-  location: string;
+  /** «In viaggio · giorno 3 di 5». */
+  tag: string;
   dates: string;
-  duration: string;
-  budget: string | null;
-  tags: string[];
-  groupName: string;
-  /** Solo gli admin del gruppo possono eliminare il viaggio. */
-  canDelete: boolean;
+  /** «prossima tappa alle 13:30 · Taberna do Largo», se c'è. */
+  next: string | null;
+  members: AvatarUser[];
 }
 
-interface CurrentTripVm {
+interface ProposalVm {
   trip: Trip;
-  status: StatusMeta;
-  location: string;
-  dates: string;
-  groupName: string;
-  /** Live progress ("Giorno 2 di 5") or countdown ("Parte tra 12 giorni"). */
-  progress: string;
+  meta: string;
+  voted: boolean;
 }
 
+interface UpcomingVm {
+  trip: Trip;
+  days: number;
+  /** «tra 46 giorni» / «domani». */
+  countdown: string;
+  dates: string;
+  /** «30 dic – 2 gen · in 6». */
+  meta: string;
+}
+
+interface PastVm {
+  trip: Trip;
+  meta: string;
+}
+
+/** Quante tessere di «Già vissuti» si vedono nella home: le altre sono dietro «Vedi tutti». */
+const PAST_TILES = 4;
+
+/**
+ * Home «I tuoi viaggi» (#192), design Mercato: il viaggio in corso, le proposte da votare, i prossimi e i già
+ * vissuti. L'elenco completo con ricerca, filtri ed elimina è in `trip-all` (`/trips/all`, «Vedi tutti»).
+ */
 @Component({
   changeDetection: ChangeDetectionStrategy.OnPush,
-  standalone: true,
-  host: { '(document:click)': 'openMenuId.set(null)' },
   selector: 'app-trip-list',
-  imports: [RouterModule, FormsModule, EmptyStateComponent, TripRecapCardComponent],
+  imports: [
+    RouterLink, AvatarGroupComponent, ButtonComponent, EmptyStateComponent, IconButtonComponent, ListRowComponent, ModalComponent,
+    NotificationListComponent, TileComponent, TripRecapCardComponent,
+  ],
   templateUrl: './trip-list.component.html',
   styleUrl: './trip-list.component.css'
 })
 export class TripListComponent {
   private router = inject(Router);
-  public tripService = inject(TripService);
-  public groupService = inject(GroupService);
+  private tripService = inject(TripService);
+  private groupService = inject(GroupService);
   private authService = inject(AuthService);
+  private clock = inject(ClockService);
+  protected notifService = inject(NotificationService);
 
-  public searchQuery = signal('');
-  public selectedStatus = signal<TripStatus | 'all'>('all');
-  public openMenuId = signal<string | null>(null);
+  /** Pannello delle notifiche aperto dalla campanella. */
+  protected readonly isNotifOpen = signal(false);
 
   constructor() {
-    // Trips are loaded per group: make sure every group of the user is fetched, not just the active one
+    // I viaggi si caricano per gruppo: servono quelli di tutti i gruppi dell'utente, non solo l'attivo.
     effect(() => {
       for (const group of this.groupService.userGroups()) {
         this.tripService.loadTripsByGroup(group.id);
@@ -77,126 +90,94 @@ export class TripListComponent {
     });
   }
 
-  /** Confirmed trips of every (non-archived) group of the user, newest start date first. */
-  protected readonly allTrips = computed(() => {
-    const groupIds = new Set(this.groupService.userGroups().map(g => g.id));
-    return this.tripService.trips()
-      .filter(t => groupIds.has(t.groupId) && !isProposal(t))
-      .map(t => ({ ...t, status: deriveTripStatus(t) }))
-      .sort((a, b) => b.startDate.localeCompare(a.startDate));
-  });
+  private readonly today = computed(() => todayIso(this.clock.now()));
 
-  private readonly groupNames = computed(() =>
-    new Map(this.groupService.userGroups().map(g => [g.id, g.name]))
-  );
+  private readonly groupsById = computed(() => new Map(this.groupService.userGroups().map(g => [g.id, g])));
 
-  /** Gruppi in cui l'utente è admin: solo lì può eliminare i viaggi. */
-  private readonly adminGroupIds = computed(() => {
-    const me = this.authService.currentUser()?.id;
-    return new Set(this.groupService.userGroups()
-      .filter(g => g.members.some(m => m.id === me && m.role === 'admin'))
-      .map(g => g.id));
-  });
+  /** Viaggi e proposte dei gruppi dell'utente. */
+  private readonly allTrips = computed(() =>
+    this.tripService.trips().filter(t => this.groupsById().has(t.groupId)));
 
-  protected readonly groupsCount = computed(() => new Set(this.allTrips().map(t => t.groupId)).size);
+  private readonly sections = computed(() => splitHomeSections(this.allTrips(), this.today()));
 
-  /** The trip happening now, otherwise the next one to start. */
-  protected readonly currentTrip = computed<CurrentTripVm | null>(() => {
-    const trips = this.allTrips();
-    const trip = trips.find(t => t.status === 'ongoing')
-      ?? trips.filter(t => t.status === 'upcoming').sort((a, b) => a.startDate.localeCompare(b.startDate))[0];
+  protected readonly hasTrips = computed(() => this.allTrips().length > 0);
+
+  private membersOf(groupId: string): AvatarUser[] {
+    return (this.groupsById().get(groupId)?.members ?? [])
+      .map(m => ({ name: m.name, color: m.color, avatar: m.avatar, profileImage: m.profileImage }));
+  }
+
+  protected readonly hero = computed<HeroVm | null>(() => {
+    const trip = this.sections().ongoing;
     if (!trip) return null;
+    const { day, total } = tripDayOf(trip.startDate, trip.endDate, this.today());
+    const now = this.clock.now();
+    const hm = `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
+    const next = nextStopToday(trip, day, hm);
     return {
       trip,
-      status: STATUS_META[trip.status],
-      location: trip.country ? `${trip.destination}, ${trip.country}` : trip.destination,
-      dates: this.formatDateRange(trip.startDate, trip.endDate),
-      groupName: this.groupNames().get(trip.groupId) ?? '',
-      progress: this.progressLabel(trip)
+      tag: `In viaggio · giorno ${day} di ${total}`,
+      dates: formatTripRange(trip.startDate, trip.endDate),
+      next: next ? `prossima tappa alle ${next.time} · ${next.name}` : null,
+      members: this.membersOf(trip.groupId),
     };
   });
 
-  public readonly filters = computed(() => {
-    const list = this.allTrips();
-    return FILTERS
-      .map(f => ({
-        ...f,
-        count: f.value === 'all' ? list.length : list.filter(t => t.status === f.value).length
-      }))
-      .filter(f => f.value === 'all' || f.count > 0 || this.selectedStatus() === f.value);
+  protected readonly proposals = computed<ProposalVm[]>(() => {
+    const me = this.authService.currentUser()?.id;
+    return this.sections().proposals.map(trip => ({
+      trip,
+      meta: [formatTripRange(trip.startDate, trip.endDate), this.groupsById().get(trip.groupId)?.name]
+        .filter(Boolean).join(' · '),
+      voted: !!me && (trip.votes ?? []).includes(me),
+    }));
   });
 
-  public filteredTrips = computed<TripCardVm[]>(() => {
-    const list = this.allTrips();
-    const query = this.searchQuery().toLowerCase().trim();
-    const status = this.selectedStatus();
+  /** «1 voto per te»: quante proposte aspettano il voto dell'utente. */
+  protected readonly toVoteLabel = computed(() => {
+    const n = proposalsToVote(this.sections().proposals, this.authService.currentUser()?.id);
+    return n === 0 ? '' : n === 1 ? '1 voto per te' : `${n} voti per te`;
+  });
 
-    return list
-      .filter(trip => {
-        const matchesSearch = !query ||
-          trip.title.toLowerCase().includes(query) ||
-          trip.destination.toLowerCase().includes(query) ||
-          trip.country.toLowerCase().includes(query) ||
-          trip.tags.some(t => t.toLowerCase().includes(query));
-        const matchesStatus = status === 'all' || trip.status === status;
-        return matchesSearch && matchesStatus;
-      })
-      .map(trip => ({
+  protected readonly upcoming = computed<UpcomingVm[]>(() =>
+    this.sections().upcoming.map(trip => {
+      const days = daysBetween(this.today(), trip.startDate);
+      const people = this.groupsById().get(trip.groupId)?.members.length ?? 0;
+      const dates = formatTripRange(trip.startDate, trip.endDate);
+      return {
         trip,
-        status: STATUS_META[trip.status],
-        location: trip.country ? `${trip.destination}, ${trip.country}` : trip.destination,
-        dates: this.formatDateRange(trip.startDate, trip.endDate),
-        duration: this.calculateDuration(trip.startDate, trip.endDate),
-        budget: trip.budgetEstimate ? `${trip.budgetEstimate} ${trip.currency || 'EUR'}` : null,
-        tags: trip.tags.slice(0, 3),
-        groupName: this.groupNames().get(trip.groupId) ?? '',
-        canDelete: this.adminGroupIds().has(trip.groupId)
-      }));
-  });
+        days,
+        countdown: days <= 1 ? 'domani' : `tra ${days} giorni`,
+        dates,
+        meta: people > 0 ? `${dates} · in ${people}` : dates,
+      };
+    }));
 
-  private progressLabel(trip: Trip): string {
-    const dayMs = 1000 * 60 * 60 * 24;
-    const today = new Date(todayIso()).getTime();
-    const start = new Date(trip.startDate).getTime();
-    const end = new Date(trip.endDate).getTime();
-    if (trip.status === 'ongoing') {
-      const day = Math.floor((today - start) / dayMs) + 1;
-      const total = Math.round((end - start) / dayMs) + 1;
-      return `Giorno ${day} di ${total}`;
-    }
-    const days = Math.ceil((start - today) / dayMs);
-    return days <= 1 ? 'Parte domani' : `Parte tra ${days} giorni`;
+  protected readonly pastAll = computed(() => this.sections().past);
+
+  protected readonly past = computed<PastVm[]>(() =>
+    this.pastAll().slice(0, PAST_TILES).map(trip => {
+      const tried = triedPlacesCount(trip);
+      return {
+        trip,
+        meta: [formatPastMonth(trip.endDate, this.today()), tried > 0 ? `${tried} ${tried === 1 ? 'locale' : 'locali'}` : null]
+          .filter(Boolean).join(' · '),
+      };
+    }));
+
+  /** Riga di riepilogo in testata su desktop: «1 in corso · 2 in programma · 2 da decidere». */
+  protected readonly summary = computed(() => [
+    this.sections().ongoing ? '1 in corso' : '',
+    this.upcoming().length ? `${this.upcoming().length} in programma` : '',
+    this.proposals().length ? `${this.proposals().length} da decidere` : '',
+  ].filter(Boolean).join(' · '));
+
+  protected openNotifications(): void {
+    this.isNotifOpen.set(true);
+    this.notifService.markAllRead();
   }
 
-  private calculateDuration(start: string, end: string): string {
-    if (!start || !end) return 'Da definire';
-    const diffTime = Math.abs(new Date(end).getTime() - new Date(start).getTime());
-    const diffDays = Math.ceil(diffTime / (1000 * 60 * 60 * 24)) + 1;
-    return `${diffDays} ${diffDays === 1 ? 'giorno' : 'giorni'}`;
-  }
-
-  private formatDateRange(start: string, end: string): string {
-    if (!start) return 'Date non specificate';
-    const s = new Date(start).toLocaleDateString('it-IT', { day: 'numeric', month: 'short' });
-    if (!end) return s;
-    const e = new Date(end).toLocaleDateString('it-IT', { day: 'numeric', month: 'short', year: 'numeric' });
-    return `${s} - ${e}`;
-  }
-
-  toggleMenu(id: string, event: MouseEvent): void {
-    event.stopPropagation();
-    this.openMenuId.update(cur => (cur === id ? null : id));
-  }
-
-  deleteTrip(id: string, title: string, event: MouseEvent): void {
-    event.stopPropagation();
-    this.openMenuId.set(null);
-    if (confirm(`Sei sicuro di voler eliminare il viaggio "${title}"?`)) {
-      this.tripService.deleteTrip(id);
-    }
-  }
-
-  goToNewTrip(): void {
+  protected goToNewTrip(): void {
     this.router.navigate(['/trips/new']);
   }
 }

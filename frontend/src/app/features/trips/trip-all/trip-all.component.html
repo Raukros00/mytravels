@@ -1,0 +1,172 @@
+<div class="page-wrapper">
+  <div class="app-container">
+    <!-- Header & Action Bar -->
+    <div class="page-header animate-fade-in">
+      <div class="header-left">
+        <a routerLink="/trips" class="back-link">
+          <span class="material-symbols-outlined">arrow_back</span> I tuoi viaggi
+        </a>
+        <div class="title-row">
+          <h1 class="page-title">Tutti i viaggi</h1>
+          @if (allTrips().length > 0) {
+            <span class="count-badge">{{ allTrips().length }}</span>
+          }
+        </div>
+        <p class="page-desc">
+          @if (allTrips().length > 0) {
+            Tutti i tuoi viaggi, in {{ groupsCount() }} {{ groupsCount() === 1 ? 'gruppo' : 'gruppi' }}
+          } @else {
+            Tutti i viaggi di tutti i tuoi gruppi
+          }
+        </p>
+      </div>
+
+      <div class="header-actions">
+        <a routerLink="/trips/new" class="btn btn-primary">
+          <span class="material-symbols-outlined">add</span> Nuovo viaggio
+        </a>
+      </div>
+    </div>
+
+    @if (currentTrip(); as cur) {
+      <a class="current-hero animate-fade-in" [routerLink]="['/trips', cur.trip.id]">
+        @if (cur.trip.coverUrl) {
+          <img class="current-hero-img" [src]="cur.trip.coverUrl" [alt]="cur.trip.title">
+        } @else {
+          <div class="current-hero-fallback"></div>
+        }
+        <div class="current-hero-veil"></div>
+
+        <div class="current-hero-content">
+          <span class="badge current-hero-status" [class]="cur.status.cls">
+            <span class="material-symbols-outlined">{{ cur.status.icon }}</span>
+            {{ cur.status.label }} · {{ cur.progress }}
+          </span>
+          <h2 class="current-hero-title">{{ cur.trip.title }}</h2>
+          <div class="current-hero-meta">
+            <span><span class="material-symbols-outlined">location_on</span>{{ cur.location }}</span>
+            <span><span class="material-symbols-outlined">calendar_today</span>{{ cur.dates }}</span>
+            @if (cur.groupName) {
+              <span><span class="material-symbols-outlined">group</span>{{ cur.groupName }}</span>
+            }
+          </div>
+        </div>
+
+        <span class="current-hero-cta">
+          Apri viaggio <span class="material-symbols-outlined">arrow_forward</span>
+        </span>
+      </a>
+    }
+
+    @if (allTrips().length > 0) {
+      <!-- Search & Filters -->
+      <div class="toolbar animate-fade-in">
+        <div class="search-box">
+          <span class="material-symbols-outlined">search</span>
+          <input
+            class="search-input"
+            placeholder="Cerca per titolo, destinazione o tag..."
+            type="text"
+            [ngModel]="searchQuery()"
+            (ngModelChange)="searchQuery.set($event)">
+          @if (searchQuery()) {
+            <button class="search-clear" type="button" aria-label="Cancella ricerca" (click)="searchQuery.set('')">
+              <span class="material-symbols-outlined">close</span>
+            </button>
+          }
+        </div>
+
+        <div class="filter-pills-row no-scrollbar">
+          @for (f of filters(); track f.value) {
+            <button
+              type="button"
+              class="filter-pill-btn"
+              [class.filter-pill-btn--active]="selectedStatus() === f.value"
+              (click)="selectedStatus.set(f.value)">
+              {{ f.label }} ({{ f.count }})
+            </button>
+          }
+        </div>
+      </div>
+    }
+
+    @if (filteredTrips().length > 0) {
+      <div class="trips-grid">
+        @for (vm of filteredTrips(); track vm.trip.id) {
+          <article class="trip-card card animate-fade-in">
+            <a class="trip-cover" [routerLink]="['/trips', vm.trip.id]">
+              @if (vm.trip.coverUrl) {
+                <img [src]="vm.trip.coverUrl" [alt]="vm.trip.title" loading="lazy">
+              } @else {
+                <div class="cover-placeholder">
+                  <span class="material-symbols-outlined">map</span>
+                </div>
+              }
+              <span class="badge status-badge" [class]="vm.status.cls">
+                <span class="material-symbols-outlined">{{ vm.status.icon }}</span>
+                {{ vm.status.label }}
+              </span>
+            </a>
+
+            @if (vm.canDelete) {
+              <div class="card-menu-wrapper">
+                <button type="button" class="card-menu-btn" aria-label="Azioni viaggio" (click)="toggleMenu(vm.trip.id, $event)">
+                  <span class="material-symbols-outlined">more_vert</span>
+                </button>
+                @if (openMenuId() === vm.trip.id) {
+                  <div class="card-dropdown" (click)="$event.stopPropagation()">
+                    <button type="button" class="dropdown-item dropdown-item--danger" (click)="deleteTrip(vm.trip.id, vm.trip.title, $event)">
+                      <span class="material-symbols-outlined">delete_outline</span>
+                      Elimina viaggio
+                    </button>
+                  </div>
+                }
+              </div>
+            }
+
+            <a class="trip-body" [routerLink]="['/trips', vm.trip.id]">
+              <h3 class="trip-title">{{ vm.trip.title }}</h3>
+              <p class="trip-location">
+                <span class="material-symbols-outlined">location_on</span>{{ vm.location }}
+              </p>
+              @if (vm.groupName) {
+                <p class="trip-group">
+                  <span class="material-symbols-outlined">group</span>{{ vm.groupName }}
+                </p>
+              }
+              <div class="trip-meta">
+                <span><span class="material-symbols-outlined">calendar_today</span>{{ vm.dates }}</span>
+                <span><span class="material-symbols-outlined">hourglass_empty</span>{{ vm.duration }}</span>
+                @if (vm.budget) {
+                  <span><span class="material-symbols-outlined">payments</span>{{ vm.budget }}</span>
+                }
+              </div>
+              @if (vm.tags.length > 0) {
+                <div class="trip-tags">
+                  @for (tag of vm.tags; track tag) {
+                    <span class="badge badge-slate">#{{ tag }}</span>
+                  }
+                </div>
+              }
+            </a>
+          </article>
+        }
+      </div>
+    } @else if (allTrips().length > 0) {
+      <app-empty-state
+        materialIcon="search_off"
+        title="Nessun risultato"
+        description="Nessun viaggio corrisponde ai filtri selezionati.">
+      </app-empty-state>
+    } @else {
+      <app-empty-state
+        materialIcon="luggage"
+        title="Nessun viaggio ancora"
+        description="Crea il primo viaggio con il tuo gruppo!"
+        actionLabel="Pianifica un Viaggio"
+        actionMaterialIcon="add"
+        (action)="goToNewTrip()">
+      </app-empty-state>
+    }
+  </div>
+</div>
