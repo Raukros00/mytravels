@@ -59,6 +59,7 @@ import { TripMovePanelComponent } from '../trip-move/trip-move-panel.component';
 import { MoveUndoBarComponent } from '../trip-move/move-undo-bar.component';
 import { StopRef, recoverStops } from '../trip-move/stop-move.service';
 import { OfflineBannerComponent } from '../../../shared/components/offline-banner/offline-banner.component';
+import { TripJoinCodeComponent } from './components/trip-join-code/trip-join-code.component';
 
 @Component({
   selector: 'app-trip-detail',
@@ -83,7 +84,8 @@ import { OfflineBannerComponent } from '../../../shared/components/offline-banne
     TripAccommodationModalComponent,
     TripMovePanelComponent,
     OfflineBannerComponent,
-    MoveUndoBarComponent
+    MoveUndoBarComponent,
+    TripJoinCodeComponent
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './trip-detail.component.html',
@@ -159,6 +161,13 @@ export class TripDetailComponent {
 
   // Expenses: group members (+ former members still referenced by expenses)
   protected readonly currentUserId = computed(() => this.authService.currentUser()?.id);
+  /** Admin del gruppo del viaggio: genera e revoca il codice per unirsi (#207). */
+  protected readonly isGroupAdmin = computed(() => {
+    const t = this.trip();
+    const me = this.currentUserId();
+    if (!t || !me) return false;
+    return this.groupService.getGroupById(t.groupId)?.members.find(m => m.id === me)?.role === 'admin';
+  });
   protected readonly expenseMembers = computed(() => {
     const t = this.trip();
     if (!t) return [];

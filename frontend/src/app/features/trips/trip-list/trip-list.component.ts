@@ -5,9 +5,11 @@ import { GroupService } from '../../../core/services/group.service';
 import { AuthService } from '../../../core/services/auth.service';
 import { ClockService } from '../../../core/services/clock.service';
 import { NotificationService } from '../../../core/services/notification.service';
+import { NetworkStatusService, TRIP_LIST_SAVED_ID } from '../../../core/services/network-status.service';
+import { TranslatePipe } from '@ngx-translate/core';
+import { BannerComponent } from '../../../shared/components/banner/banner.component';
 import { ButtonComponent } from '../../../shared/components/button/button.component';
 import { AvatarGroupComponent } from '../../../shared/components/avatar-group/avatar-group.component';
-import { EmptyStateComponent } from '../../../shared/components/empty-state/empty-state.component';
 import { IconButtonComponent } from '../../../shared/components/icon-button/icon-button.component';
 import { ListRowComponent } from '../../../shared/components/list-row/list-row.component';
 import { ModalComponent } from '../../../shared/components/modal/modal.component';
@@ -15,10 +17,15 @@ import { NotificationListComponent } from '../../../shared/components/notificati
 import { TileComponent } from '../../../shared/components/tile/tile.component';
 import { AvatarUser } from '../../../shared/components/user-avatar/user-avatar.component';
 import { TripRecapCardComponent } from './trip-recap-card/trip-recap-card.component';
+import { TripDraftsComponent } from '../trip-drafts/trip-drafts.component';
+import { TripListSkeletonComponent } from './trip-list-skeleton/trip-list-skeleton.component';
+import { TripListEmptyComponent } from './trip-list-empty/trip-list-empty.component';
+import { TripCodeSheetComponent } from './trip-code-sheet/trip-code-sheet.component';
 import { Trip } from '../../../core/models/trip.model';
 import { todayIso } from '../../../core/utils/date.utils';
+import { clockLabel } from '../../../core/utils/offline-queue.utils';
 import {
-  daysBetween, formatPastMonth, formatTripRange, nextStopToday, proposalsToVote, splitHomeSections, tripDayOf,
+  combineLoad, daysBetween, homeView, formatPastMonth, formatTripRange, nextStopToday, proposalsToVote, splitHomeSections, tripDayOf,
   triedPlacesCount,
 } from './trip-home.utils';
 
@@ -64,8 +71,9 @@ const PAST_TILES = 4;
   changeDetection: ChangeDetectionStrategy.OnPush,
   selector: 'app-trip-list',
   imports: [
-    RouterLink, AvatarGroupComponent, ButtonComponent, EmptyStateComponent, IconButtonComponent, ListRowComponent, ModalComponent,
-    NotificationListComponent, TileComponent, TripRecapCardComponent,
+    RouterLink, AvatarGroupComponent, ButtonComponent, IconButtonComponent, ListRowComponent, ModalComponent,
+    NotificationListComponent, TileComponent, TripDraftsComponent, TripRecapCardComponent,
+    TranslatePipe, BannerComponent, TripListSkeletonComponent, TripListEmptyComponent, TripCodeSheetComponent,
   ],
   templateUrl: './trip-list.component.html',
   styleUrl: './trip-list.component.css'
@@ -77,9 +85,15 @@ export class TripListComponent {
   private authService = inject(AuthService);
   private clock = inject(ClockService);
   protected notifService = inject(NotificationService);
+  private network = inject(NetworkStatusService);
 
   /** Pannello delle notifiche aperto dalla campanella. */
   protected readonly isNotifOpen = signal(false);
+  /** Foglio «Ho un codice» del primo accesso. */
+  protected readonly isCodeOpen = signal(false);
+
+  /** Server irraggiungibile (#109): si vedono i viaggi salvati sul dispositivo. */
+  protected readonly offline = this.network.offline;
 
   constructor() {
     // I viaggi si caricano per gruppo: servono quelli di tutti i gruppi dell'utente, non solo l'attivo.
@@ -101,6 +115,28 @@ export class TripListComponent {
   private readonly sections = computed(() => splitHomeSections(this.allTrips(), this.today()));
 
   protected readonly hasTrips = computed(() => this.allTrips().length > 0);
+
+  // ── Stati della lista (#194) ──
+  /** Esito del caricamento di gruppi e viaggi (tutti i gruppi dell'utente). */
+  private readonly load = computed(() => {
+    const byGroup = this.tripService.listStatus();
+    const trips = this.groupService.userGroups().map(g => byGroup[g.id] ?? 'idle');
+    return { groups: this.groupService.loadStatus(), trips, all: combineLoad([this.groupService.loadStatus(), ...trips]) };
+  });
+
+  /** Scheletri, errore, primo accesso o le sezioni. */
+  protected readonly view = computed(() => homeView(this.hasTrips(), this.load().groups, this.load().trips));
+
+  protected readonly hasGroups = computed(() => this.groupService.userGroups().length > 0);
+
+  /** Ora dell'ultimo salvataggio dei viaggi sul dispositivo («15:42»), per il banner offline. */
+  protected readonly savedAt = computed(() => {
+    const at = this.network.savedAt()[TRIP_LIST_SAVED_ID];
+    return at ? clockLabel(at) : '';
+  });
+
+  /** Online, con i viaggi salvati, ma l'aggiornamento dal server è fallito. */
+  protected readonly refreshFailed = computed(() => this.view() === 'content' && !this.offline() && this.load().all === 'error');
 
   private membersOf(groupId: string): AvatarUser[] {
     return (this.groupsById().get(groupId)?.members ?? [])
@@ -177,7 +213,20 @@ export class TripListComponent {
     this.notifService.markAllRead();
   }
 
-  protected goToNewTrip(): void {
-    this.router.navigate(['/trips/new']);
+  /** «Riprova»: ricarica i gruppi (i viaggi seguono, vedi il costruttore) o, se ci sono già, i viaggi. */
+  protected retry(): void {
+    if (this.groupService.loadStatus() !== 'loaded') {
+      this.groupService.loadGroups();
+      return;
+    }
+    for (const group of this.groupService.userGroups()) {
+      this.tripService.loadTripsByGroup(group.id);
+    }
+  }
+
+  /** «Ho un codice»: oggi è il codice d'invito di un gruppo, che porta all'anteprima e alla richiesta di accesso. */
+  protected joinWithCode(code: string): void {
+    this.isCodeOpen.set(false);
+    this.router.navigate(['/join', code]);
   }
 }
