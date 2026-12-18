@@ -330,6 +330,9 @@
       "app_label": "Maps app for directions",
       "from_previous": "from the previous stop",
       "from_home": "from your accommodation",
+      "from_start": "from your starting point",
+      "mode_driving": "By car",
+      "mode_transit": "By public transport",
       "from_here": "from where you are"
     },
     "location": {

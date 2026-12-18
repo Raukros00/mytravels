@@ -37,7 +37,10 @@ function privateTrip() {
             cy.api<any>('admin', 'POST', `/api/v1/trips/${trip.id}/expenses`, {
               title: 'Focaccia', amount: 8, paidBy: admin.id, splitAmong: [admin.id], shares: { [admin.id]: 8 },
               type: 'expense', category: 'food', date: '2027-09-01',
-            }).then(expense => ({ group, trip, activity, place, expense })),
+            }).then(expense =>
+              // #181 Punto di partenza del primo giorno.
+              cy.api<any>('admin', 'PUT', `/api/v1/trips/${trip.id}/days/1/start`, { name: 'Casa', address: 'Via Roma 1, Genova', travelMode: 'driving' })
+                .then(() => ({ group, trip, activity, place, expense }))),
           ),
         ),
       ),
@@ -68,6 +71,9 @@ describe('Sicurezza – accesso ai viaggi', () => {
         ['PUT', `${base}/expenses/${expense.id}`, { title: 'Modificata', amount: 999 }],
         ['DELETE', `${base}/expenses/${expense.id}`],
         ['POST', `${base}/vote`, {}],
+        ['PUT', `${base}/days/1/start`, { name: 'Casa del ladro', travelMode: 'walking' }],
+        ['PUT', `${base}/days/2/start`, { name: 'Intrusa' }],
+        ['DELETE', `${base}/days/1/start`],
       ];
       calls.forEach(([method, url, body]) =>
         rawApi('giulia', method, url, body).its('status').should('eq', 404, `${method} ${url}`),
@@ -80,6 +86,7 @@ describe('Sicurezza – accesso ai viaggi', () => {
         expect(saved.accommodation?.name ?? null).to.eq(null);
         expect(saved.activities.map((a: any) => a.name)).to.deep.eq(['Acquario']);
         expect(saved.placesToEat.map((p: any) => p.name)).to.deep.eq(['Trattoria']);
+        expect(saved.dayStarts.map((d: any) => [d.day, d.name, d.travelMode])).to.deep.eq([[1, 'Casa', 'driving']]);
       });
       cy.api<any[]>('admin', 'GET', `${base}/expenses`).then(expenses => {
         expect(expenses.map(e => [e.title, e.amount])).to.deep.eq([['Focaccia', 8]]);

@@ -119,7 +119,11 @@
             (moveItem)="movingStop.set({ type: $event.type, id: $event.id })"
             (reorder)="reorderDay($event)"
             [near]="destinationPoint()"
-            (locate)="locateStop($event)" />
+            (locate)="locateStop($event)"
+            [dayStart]="selectedDayStart()"
+            [startDirectionsUrl]="startDirectionsUrl()"
+            (editStart)="isDayStartModalOpen.set(true)"
+            (removeStart)="removeDayStart()" />
         }
 
         @case ('food') {
@@ -195,6 +199,15 @@
   [near]="destinationPoint()"
   (closed)="isPlaceModalOpen.set(false)"
   (saved)="savePlaceToEat($event)" />
+
+<app-trip-day-start-modal
+  [isOpen]="isDayStartModalOpen()"
+  [day]="selectedDay()"
+  [start]="selectedDayStart()"
+  [presets]="dayStartPresets()"
+  [near]="destinationPoint()"
+  (closed)="isDayStartModalOpen.set(false)"
+  (saved)="saveDayStart($event)" />
 
 <app-trip-edit-modal
   [isOpen]="isEditTripModalOpen()"

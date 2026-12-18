@@ -15,7 +15,7 @@ import { escapeHtml } from '../../../core/utils/html.utils';
 export interface MapStopPoint {
   id: string;
   name: string;
-  category: 'hotel' | 'activity' | 'food' | 'transport';
+  category: 'hotel' | 'activity' | 'food' | 'transport' | 'start';
   lat: number;
   lng: number;
   address?: string;
@@ -115,6 +115,10 @@ export class InteractiveMapComponent {
       } else if (stop.category === 'food') {
         emoji = '🍕';
         markerClass = 'marker-food';
+      } else if (stop.category === 'start') {
+        // #181 Punto di partenza della giornata
+        emoji = '🚩';
+        markerClass = 'marker-start';
       }
 
       const customIcon = L.divIcon({

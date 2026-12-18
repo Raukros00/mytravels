@@ -151,6 +151,22 @@ public class TripController {
         return ifMember(id, auth, () -> orNotFound(tripService.reorderDay(id, day, body != null ? body.items() : null)));
     }
 
+    // Punto di partenza della giornata (#181)
+
+    /** Imposta o sostituisce il punto di partenza del giorno {@code day}; 400 se il giorno non è del viaggio. */
+    @PutMapping("/{id}/days/{day}/start")
+    public ResponseEntity<TripDayStart> setDayStart(@PathVariable String id,
+                                                    @PathVariable int day,
+                                                    @RequestBody TripDayStart start,
+                                                    Authentication auth) {
+        return ifMember(id, auth, () -> orNotFound(tripService.setDayStart(id, day, start)));
+    }
+
+    @DeleteMapping("/{id}/days/{day}/start")
+    public ResponseEntity<?> deleteDayStart(@PathVariable String id, @PathVariable int day, Authentication auth) {
+        return ifMember(id, auth, () -> deleted(tripService.deleteDayStart(id, day), "Day start deleted successfully"));
+    }
+
     // Sub-resources: Flights, Transfers, Accommodation
     @PutMapping("/{id}/flights")
     public ResponseEntity<Trip> updateFlights(@PathVariable String id, @RequestBody FlightDetails flights,

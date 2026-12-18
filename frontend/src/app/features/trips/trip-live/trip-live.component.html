@@ -160,7 +160,14 @@
                   @if (leg(stop)?.walk; as walk) {
                     <p class="live-now-meta live-walk" data-cy="live-walk">
                       <span class="material-symbols-outlined" aria-hidden="true">directions_walk</span>
-                      {{ walk }} {{ (leg(stop)!.fromHere ? 'live.directions.from_here' : leg(stop)!.fromHome ? 'live.directions.from_home' : 'live.directions.from_previous') | translate }}
+                      {{ walk }} {{ (leg(stop)!.fromHere ? 'live.directions.from_here' : leg(stop)!.fromStart ? 'live.directions.from_start' : leg(stop)!.fromHome ? 'live.directions.from_home' : 'live.directions.from_previous') | translate }}
+                    </p>
+                  }
+                  @if (leg(stop)?.fromStart && leg(stop)!.mode !== 'walking') {
+                    <!-- #181 Dalla partenza della giornata con il mezzo scelto (in auto la stima a piedi non serve) -->
+                    <p class="live-now-meta" data-cy="live-start-leg">
+                      <span class="material-symbols-outlined" aria-hidden="true">{{ leg(stop)!.mode === 'driving' ? 'directions_car' : 'directions_transit' }}</span>
+                      {{ ('live.directions.mode_' + leg(stop)!.mode) | translate }} {{ 'live.directions.from_start' | translate }}
                     </p>
                   }
                   @if (stop.item.notes) {
@@ -231,7 +238,7 @@
                     @if (leg(stop)?.walk; as walk) {
                       <span class="live-timeline-walk" data-cy="live-timeline-walk">
                         <span class="material-symbols-outlined" aria-hidden="true">directions_walk</span>
-                        {{ walk }} {{ (leg(stop)!.fromHere ? 'live.directions.from_here' : leg(stop)!.fromHome ? 'live.directions.from_home' : 'live.directions.from_previous') | translate }}
+                        {{ walk }} {{ (leg(stop)!.fromHere ? 'live.directions.from_here' : leg(stop)!.fromStart ? 'live.directions.from_start' : leg(stop)!.fromHome ? 'live.directions.from_home' : 'live.directions.from_previous') | translate }}
                       </span>
                     }
                     <span class="live-item-actions">

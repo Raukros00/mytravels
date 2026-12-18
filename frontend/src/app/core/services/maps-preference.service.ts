@@ -4,6 +4,7 @@ import {
   DevicePlatform,
   MapPlace,
   MapsApp,
+  TravelMode,
   availableMapsApps,
   detectPlatform,
   directionsUrl,
@@ -47,10 +48,19 @@ export class MapsPreferenceService {
 
   /**
    * Link alle indicazioni verso `destination` con l'app scelta (o `app`). Se la posizione è concessa si parte da
-   * dove si è, altrimenti da `fallbackOrigin` (tappa precedente o alloggio).
+   * dove si è, altrimenti da `fallbackOrigin` (tappa precedente, partenza della giornata o alloggio).
+   * `mode`: il mezzo (#181), di default i mezzi pubblici.
    */
-  url(destination: MapPlace, fallbackOrigin?: MapPlace | null, app: MapsApp = this.app()): string {
-    return directionsUrl(app, destination, this.locationGranted() ? null : fallbackOrigin);
+  url(destination: MapPlace, fallbackOrigin?: MapPlace | null, app: MapsApp = this.app(), mode: TravelMode = 'transit'): string {
+    return directionsUrl(app, destination, this.locationGranted() ? null : fallbackOrigin, mode);
+  }
+
+  /**
+   * Indicazioni da un punto preciso (#181: la partenza della giornata), anche se la posizione è concessa:
+   * chi pianifica da casa vuole il percorso da lì, non da dove si trova adesso.
+   */
+  urlFrom(destination: MapPlace, origin: MapPlace, mode: TravelMode = 'transit', app: MapsApp = this.app()): string {
+    return directionsUrl(app, destination, origin, mode);
   }
 
   private detect(): DevicePlatform {

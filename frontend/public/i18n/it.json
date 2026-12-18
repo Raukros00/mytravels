@@ -330,6 +330,9 @@
       "app_label": "App per le indicazioni",
       "from_previous": "dalla tappa precedente",
       "from_home": "dall'alloggio",
+      "from_start": "dal punto di partenza",
+      "mode_driving": "In auto",
+      "mode_transit": "Con i mezzi",
       "from_here": "dalla tua posizione"
     },
     "location": {
