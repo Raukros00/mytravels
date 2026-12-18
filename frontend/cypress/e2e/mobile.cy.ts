@@ -135,6 +135,32 @@ describe('Mobile – header e barra in basso', () => {
   });
 });
 
+describe('Mobile – schede del viaggio senza scorrimento orizzontale (#180)', () => {
+  beforeEach(() => cy.login('admin'));
+
+  for (const [width, height] of [[375, 812], [360, 740]] as const) {
+    it(`Food & Drink e Attività restano nello schermo a ${width}px, anche con testi lunghi`, () => {
+      cy.viewport(width, height);
+      cy.createTrip('admin', GROUPS.esploratori, { title: uniq('E2E Mobile Food'), destination: 'Marsala', country: 'Italia' }).then(trip => {
+        cy.api('admin', 'POST', `/api/v1/trips/${trip.id}/places-to-eat`, {
+          name: 'Trattoria Garibaldi della Cucina Tipica Marsalese', category: 'dinner', priceRange: '€€',
+          address: 'Via Giuseppe Garibaldi 21, 91025 Marsala TP, Italia',
+          specialties: 'Cous cous di pesce, busiate al pesto trapanese', notes: 'Prenotare', bookingRequired: false,
+        });
+        cy.visit(`/trips/${trip.id}`);
+        for (const tab of ['Food & Drink', 'Attività']) {
+          cy.contains('.trip-tab-btn', tab).click().should('have.class', 'trip-tab-btn--active');
+          cy.get('.section-card').first().should('be.visible');
+          cy.document().then(doc => {
+            expect(doc.documentElement.scrollWidth, `${tab}: nessuno scorrimento orizzontale`)
+              .to.be.at.most(doc.documentElement.clientWidth);
+          });
+        }
+      });
+    });
+  }
+});
+
 describe('Desktop – l\'header resta fisso', () => {
   it('scorrendo l\'header non sparisce e la barra in basso non c\'è', () => {
     cy.login('admin');
