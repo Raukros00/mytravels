@@ -71,7 +71,7 @@ const PAST_TILES = 4;
   changeDetection: ChangeDetectionStrategy.OnPush,
   selector: 'app-trip-list',
   imports: [
-    RouterLink, AvatarGroupComponent, ButtonComponent, EmptyStateComponent, IconButtonComponent, ListRowComponent, ModalComponent,
+    RouterLink, AvatarGroupComponent, ButtonComponent, IconButtonComponent, ListRowComponent, ModalComponent,
     NotificationListComponent, TileComponent, TripDraftsComponent, TripRecapCardComponent,
     TranslatePipe, BannerComponent, TripListSkeletonComponent, TripListEmptyComponent, TripCodeSheetComponent,
   ],
