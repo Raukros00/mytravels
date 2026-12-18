@@ -261,10 +261,10 @@ export class ProposalCreateComponent {
         // Linee guida Unsplash: le foto usate davvero vanno segnalate come «download».
         used.forEach(c => c && this.covers.trackDownload(c.downloadLocation));
         this.saving.set(false);
-        // La proposta entra subito in «Da decidere».
+        // La proposta entra subito in «Da decidere»; chi l'ha creata vota per primo.
         this.tripService.ensureTripLoaded(view.tripId);
         this.toast.success(`Proposta inviata a ${group.name}: ora si vota.`);
-        this.router.navigate(['/trips']);
+        this.router.navigate(['/trips', view.tripId, 'vote'], { replaceUrl: true });
       },
       error: err => {
         this.saving.set(false);

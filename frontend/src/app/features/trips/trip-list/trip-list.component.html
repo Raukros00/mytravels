@@ -54,7 +54,7 @@
               @for (p of proposals(); track p.trip.id) {
                 <li>
                   <a app-list-row surface="dashed" icon="thumb_up" iconTone="dashed" [title]="p.trip.title" [meta]="p.meta"
-                    [routerLink]="['/groups', p.trip.groupId]">
+                    [routerLink]="['/trips', p.trip.id, 'vote']">
                     <span rowEnd class="th-vote" [class.th-vote--done]="p.voted">{{ p.voted ? 'Votato' : 'Vota' }}</span>
                   </a>
                 </li>

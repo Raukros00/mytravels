@@ -1,0 +1,55 @@
+<div class="vo-head">
+  <h2 class="vo-title" [id]="headingId">{{ heading() }}</h2>
+  @if (decided()) {
+    <span class="vo-decided">
+      <span class="material-symbols-outlined" aria-hidden="true">check_circle</span>{{ status() || 'Deciso insieme' }}
+    </span>
+  } @else if (status()) {
+    <span class="vo-status">{{ status() }}</span>
+  }
+</div>
+
+<ul class="vo-rows" [attr.aria-labelledby]="headingId">
+  @for (o of options(); track o.id) {
+    <li>
+      @if (o.selectable) {
+        <button type="button" class="vo-row vo-row--pick" [class.vo-row--on]="o.selected" [class.vo-row--win]="o.winner && decided()"
+          [attr.aria-pressed]="o.selected" [disabled]="disabled()" (click)="picked.emit(o.id)">
+          <ng-container *ngTemplateOutlet="row; context: { $implicit: o }" />
+        </button>
+      } @else {
+        <div class="vo-row" [class.vo-row--on]="o.mine" [class.vo-row--win]="o.winner && decided()">
+          <ng-container *ngTemplateOutlet="row; context: { $implicit: o }" />
+        </div>
+      }
+    </li>
+  }
+</ul>
+
+<ng-template #row let-o>
+  <span class="vo-line">
+    @if (o.selectable) {
+      <span class="vo-radio" [class.vo-radio--on]="o.selected" aria-hidden="true"></span>
+    }
+    <span class="vo-name">
+      <span class="vo-label">{{ o.label }}</span>
+      @if (o.mine) {
+        <span class="material-symbols-outlined vo-check" aria-hidden="true">check_circle</span>
+        <span class="vo-meta">il tuo voto</span>
+      }
+      @if (o.winner && markWinner()) {
+        <span class="vo-chosen">· scelta</span>
+      }
+    </span>
+    <span class="vo-count" [attr.aria-label]="o.votes === 1 ? '1 voto' : o.votes + ' voti'">{{ o.votes }}</span>
+  </span>
+  @if (o.sub) {
+    <span class="vo-sub">{{ o.sub }}</span>
+  }
+  <app-progress-bar class="vo-bar" [class.vo-bar--card]="o.winner && decided()" [value]="o.percent"
+    [tone]="(o.winner && decided()) || o.mine ? 'confirm' : 'action'"
+    [label]="o.label + ': ' + (o.votes === 1 ? '1 voto' : o.votes + ' voti')" />
+  @if (o.voters) {
+    <span class="vo-voters">{{ o.voters }}</span>
+  }
+</ng-template>

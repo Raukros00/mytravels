@@ -6,6 +6,7 @@
 const FLOW_PATHS: readonly RegExp[] = [
   /^\/trips\/new(?:[/?#]|$)/,
   /^\/trips\/propose(?:[/?#]|$)/,
+  /^\/trips\/[^/?#]+\/vote(?:[/?#]|$)/,
 ];
 
 /** Vero se l'URL è dentro un flusso di creazione (la barra mobile non va mostrata). */

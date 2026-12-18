@@ -1,6 +1,7 @@
 import {
-  addUniqueRange, deadlineBounds, deadlineError, deadlineErrorText, defaultDeadline, formatDeadlineLong, formatTime, joinOr,
-  membersWithYou, suggestedTitle, toLocalInputValue, toOffsetIso, votersSentence,
+  addUniqueRange, canRemindNow, deadlineBounds, deadlineError, deadlineErrorText, defaultDeadline, formatDeadlineLong,
+  formatDeadlineShort, formatTime, joinOr, membersWithYou, missingVoteKinds, optionLabel, pendingText, suggestedTitle,
+  toLocalInputValue, toOffsetIso, voteOptionIds, votePercent, votedText, votersSentence,
 } from './proposal.utils';
 
 // I test girano con TZ=Europe/Rome (vedi `npm run test:unit`).
@@ -67,6 +68,71 @@ describe('proposal.utils', () => {
       expect(votersSentence(null)).toContain('il gruppo vota');
       expect(membersWithYou(4)).toBe('4 persone con te');
       expect(membersWithYou(1)).toBe('Solo tu, per ora');
+    });
+  });
+
+  describe('votazione (#203)', () => {
+    const now = new Date(2026, 11, 18, 10, 0); // venerdì
+
+    it('scadenza breve: oggi, domani, giorno della settimana, mese e anno quando servono', () => {
+      expect(formatDeadlineShort(new Date(2026, 11, 18, 21, 0), now)).toBe('oggi, 21:00');
+      expect(formatDeadlineShort(new Date(2026, 11, 19, 9, 30), now)).toBe('domani, 09:30');
+      expect(formatDeadlineShort(new Date(2026, 11, 20, 21, 0), now)).toBe('dom 20, 21:00');
+      expect(formatDeadlineShort(new Date(2027, 0, 3, 21, 0), now)).toBe('dom 3 gen 2027, 21:00');
+      expect(formatDeadlineShort(new Date(2026, 10, 30, 8, 0), new Date(2026, 10, 2))).toBe('lun 30, 08:00');
+    });
+
+    it('avanzamento del voto', () => {
+      expect(votedText(3, 4)).toBe('3 su 4 hanno votato');
+      expect(votedText(1, 4)).toBe('1 su 4 ha votato');
+      expect(votedText(0, 4)).toBe('Nessuno ha ancora votato');
+      expect(votedText(4, 4)).toBe('Hanno votato tutti');
+      expect(votedText(1, 1)).toBe('Hai votato');
+    });
+
+    it('barra: voti su chi ha votato', () => {
+      expect(votePercent(2, 3)).toBe(67);
+      expect(votePercent(3, 4)).toBe(75);
+      expect(votePercent(0, 4)).toBe(0);
+      expect(votePercent(1, 0)).toBe(0);
+      expect(votePercent(5, 4)).toBe(100);
+    });
+
+    it('chi manca', () => {
+      expect(pendingText([])).toBe('');
+      expect(pendingText(['Luca'])).toBe('Manca Luca.');
+      expect(pendingText(['Luca', 'Sara'])).toBe('Mancano Luca e Sara.');
+      expect(pendingText(['Luca', 'Sara', 'Marco'])).toBe('Mancano Luca, Sara e Marco.');
+      expect(pendingText(['Luca', 'Sara', 'Marco', 'Giulia'])).toBe('Mancano Luca, Sara, Marco e un\'altra persona.');
+      expect(pendingText(['A', 'B', 'C', 'D', 'E'])).toBe('Mancano A, B, C e altre 2 persone.');
+    });
+
+    it('nome delle opzioni', () => {
+      const fmt = (s: string, e: string) => `${s}/${e}`;
+      expect(optionLabel({ kind: 'destination', destination: 'Lecce', startDate: null, endDate: null }, fmt)).toBe('Lecce');
+      expect(optionLabel({ kind: 'dates', destination: null, startDate: '2027-04-24', endDate: '2027-04-26' }, fmt)).toBe('2027-04-24/2027-04-26');
+    });
+
+    it('cosa manca per votare e cosa si manda', () => {
+      const shape = { destinations: [{ id: 'd1' }, { id: 'd2' }], dates: [{ id: 't1' }] };
+      expect(missingVoteKinds(shape, { destination: null, dates: null })).toEqual(['destination']);
+      expect(missingVoteKinds(shape, { destination: 'd2', dates: null })).toEqual([]);
+      // Le uniche date in gara vanno nel voto anche senza sceglierle.
+      expect(voteOptionIds(shape, { destination: 'd2', dates: null })).toEqual(['d2', 't1']);
+      const both = { destinations: [{ id: 'd1' }, { id: 'd2' }], dates: [{ id: 't1' }, { id: 't2' }] };
+      expect(missingVoteKinds(both, { destination: null, dates: null })).toEqual(['destination', 'dates']);
+      expect(voteOptionIds(both, { destination: 'd1', dates: 't2' })).toEqual(['d1', 't2']);
+      // Una scelta che non esiste più non si manda.
+      expect(voteOptionIds(both, { destination: 'x', dates: 't2' })).toEqual(['t2']);
+      const legacy = { destinations: [{ id: 'd1' }], dates: [{ id: 't1' }] };
+      expect(missingVoteKinds(legacy, { destination: null, dates: null })).toEqual([]);
+      expect(voteOptionIds(legacy, { destination: null, dates: null })).toEqual(['d1', 't1']);
+    });
+
+    it('«Ricordaglielo» una volta l\'ora (ora del server)', () => {
+      expect(canRemindNow(null, '2026-12-18T10:00:00Z')).toBeTrue();
+      expect(canRemindNow('2026-12-18T09:30:00Z', '2026-12-18T10:00:00Z')).toBeFalse();
+      expect(canRemindNow('2026-12-18T09:00:00Z', '2026-12-18T10:00:00Z')).toBeTrue();
     });
   });
 

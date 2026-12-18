@@ -17,7 +17,8 @@ import {
   TripExpense,
   TripPlaceToEat,
   TripStatus,
-  deriveTripStatus
+  deriveTripStatus,
+  isProposal
 } from '../../../core/models/trip.model';
 import { MapStopPoint } from '../../../shared/components/map/interactive-map.component';
 import {
@@ -115,6 +116,12 @@ export class TripDetailComponent {
     return t?.destinationLat != null && t.destinationLng != null
       ? { lat: t.destinationLat, lng: t.destinationLng }
       : null;
+  });
+
+  /** #203: le proposte si votano nella loro schermata (anche aprendo la push «nuova proposta»). */
+  protected readonly isProposalTrip = computed(() => {
+    const t = this.trip();
+    return !!t && isProposal(t);
   });
 
   private readonly loadTripIfMissing = effect(() => {

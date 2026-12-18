@@ -110,3 +110,107 @@ export function membersWithYou(members: number): string {
   if (others <= 0) return 'Solo tu, per ora';
   return `${members} persone con te`;
 }
+
+// ── Votazione (#203) ─────────────────────────────────────────────────────────────────────────
+
+const WEEKDAY_SHORT = ['dom', 'lun', 'mar', 'mer', 'gio', 'ven', 'sab'];
+const MONTH_SHORT = ['gen', 'feb', 'mar', 'apr', 'mag', 'giu', 'lug', 'ago', 'set', 'ott', 'nov', 'dic'];
+
+const sameDay = (a: Date, b: Date): boolean =>
+  a.getFullYear() === b.getFullYear() && a.getMonth() === b.getMonth() && a.getDate() === b.getDate();
+
+/**
+ * Scadenza breve per l'etichetta «Si vota fino a…»: «oggi, 21:00», «domani, 21:00», «dom 20, 21:00»;
+ * con il mese se non è quello di `now` («dom 3 gen, 21:00») e l'anno se è un altro anno.
+ */
+export function formatDeadlineShort(deadline: Date, now: Date): string {
+  const time = formatTime(deadline);
+  if (sameDay(deadline, now)) return `oggi, ${time}`;
+  const tomorrow = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1);
+  if (sameDay(deadline, tomorrow)) return `domani, ${time}`;
+  const day = `${WEEKDAY_SHORT[deadline.getDay()]} ${deadline.getDate()}`;
+  const sameMonth = deadline.getMonth() === now.getMonth() && deadline.getFullYear() === now.getFullYear();
+  const month = sameMonth ? '' : ` ${MONTH_SHORT[deadline.getMonth()]}`;
+  const year = deadline.getFullYear() === now.getFullYear() ? '' : ` ${deadline.getFullYear()}`;
+  return `${day}${month}${year}, ${time}`;
+}
+
+/** «3 su 4 hanno votato», «1 su 4 ha votato», «Hanno votato tutti», «Nessuno ha ancora votato». */
+export function votedText(voted: number, total: number): string {
+  if (total > 0 && voted >= total) return total === 1 ? 'Hai votato' : 'Hanno votato tutti';
+  if (voted <= 0) return 'Nessuno ha ancora votato';
+  return `${voted} su ${total} ${voted === 1 ? 'ha' : 'hanno'} votato`;
+}
+
+/** Larghezza della barra di un'opzione: i suoi voti su quanti hanno votato (0–100). */
+export function votePercent(votes: number, votedCount: number): number {
+  if (votedCount <= 0 || votes <= 0) return 0;
+  return Math.min(100, Math.round((votes / votedCount) * 100));
+}
+
+/** «Manca Luca.», «Mancano Luca e Sara.», oltre tre nomi «Mancano Luca, Sara, Marco e altre 2 persone.». */
+export function pendingText(names: readonly string[]): string {
+  const list = names.map(n => n.trim()).filter(Boolean);
+  if (!list.length) return '';
+  if (list.length === 1) return `Manca ${list[0]}.`;
+  if (list.length <= 3) return `Mancano ${list.slice(0, -1).join(', ')} e ${list[list.length - 1]}.`;
+  const rest = list.length - 3;
+  return `Mancano ${list.slice(0, 3).join(', ')} e ${rest === 1 ? 'un\'altra persona' : `altre ${rest} persone`}.`;
+}
+
+/** Il minimo di un'opzione per i testi. */
+export interface OptionText {
+  kind: 'destination' | 'dates';
+  destination: string | null;
+  startDate: string | null;
+  endDate: string | null;
+}
+
+/** Nome di un'opzione: la meta, o le date con `formatRange` (es. «24 – 26 aprile» come nella home). */
+export function optionLabel(option: OptionText, formatRange: (start: string, end: string) => string): string {
+  if (option.kind === 'destination') return option.destination ?? '';
+  return option.startDate ? formatRange(option.startDate, option.endDate ?? option.startDate) : '';
+}
+
+/** Scelta in corso nella schermata di voto: un'opzione per tipo (null = nessuna). */
+export interface VoteSelection {
+  destination: string | null;
+  dates: string | null;
+}
+
+/** Il minimo della votazione per decidere cosa votare. */
+export interface VoteShape {
+  destinations: readonly { id: string }[];
+  dates: readonly { id: string }[];
+}
+
+/**
+ * Tipi su cui il voto manca: vanno votati i tipi con almeno due opzioni (stessa regola del backend per chi «ha
+ * votato»). Un tipo con una sola opzione non chiede scelta: si vota quella.
+ */
+export function missingVoteKinds(shape: VoteShape, selection: VoteSelection): ('destination' | 'dates')[] {
+  const missing: ('destination' | 'dates')[] = [];
+  if (shape.destinations.length > 1 && !selection.destination) missing.push('destination');
+  if (shape.dates.length > 1 && !selection.dates) missing.push('dates');
+  return missing;
+}
+
+/**
+ * Id da mandare con il voto: la scelta per ogni tipo; per un tipo con una sola opzione, quella (è l'unica in gara,
+ * così il voto conta anche lì). Al massimo uno per tipo.
+ */
+export function voteOptionIds(shape: VoteShape, selection: VoteSelection): string[] {
+  const pick = (options: readonly { id: string }[], chosen: string | null) =>
+    chosen && options.some(o => o.id === chosen) ? chosen : options.length === 1 ? options[0].id : null;
+  return [pick(shape.destinations, selection.destination), pick(shape.dates, selection.dates)]
+    .filter((id): id is string => !!id);
+}
+
+/** Intervallo del promemoria: uno ogni ora per proposta. */
+export const REMINDER_INTERVAL_MS = 60 * 60 * 1000;
+
+/** Vero se «Ricordaglielo» si può usare adesso (`now` è l'ora del server). */
+export function canRemindNow(lastReminderAt: string | null, now: string): boolean {
+  if (!lastReminderAt) return true;
+  return Date.parse(now) - Date.parse(lastReminderAt) >= REMINDER_INTERVAL_MS;
+}

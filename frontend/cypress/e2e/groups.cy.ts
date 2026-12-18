@@ -247,10 +247,10 @@ describe('Gruppi – dettaglio', () => {
     cy.location('pathname').should('eq', '/trips/new');
   });
 
-  it('vota e toglie il voto a una proposta', () => {
+  it('una proposta si apre e si vota dalla schermata della votazione (#203)', () => {
     const name = uniq('E2E Votazioni');
     cy.createGroup('admin', name).then(group => {
-      // 3 membri: servono 2 voti per confermare, quindi il voto di admin non basta.
+      // 3 membri: servono 2 voti per confermare (proposta senza scadenza), quindi il voto di admin non basta.
       cy.joinGroup('sofia', group.inviteCode);
       cy.joinGroup('marco', group.inviteCode);
       cy.api('sofia', 'POST', '/api/v1/trips', {
@@ -259,17 +259,17 @@ describe('Gruppi – dettaglio', () => {
       }).then(proposal => {
         cy.visit(`/groups/${group.id}`);
         cy.contains('.proposals-title', t.proposals_title).should('be.visible');
-        cy.contains('.trip-title', 'Proposta Sardegna').parents('article, .trip-card, li, div').first().as('proposal');
+        cy.contains('a', t.proposal_vote).should('have.attr', 'href', `/trips/${proposal.id}/vote`).click();
+        cy.location('pathname').should('eq', `/trips/${proposal.id}/vote`);
 
-        cy.contains('button', t.proposal_vote).click();
-        cy.contains('button', t.proposal_unvote).should('be.visible');
+        // Una meta e una data: niente da scegliere, si vota e basta.
+        cy.contains('button', /^\s*Vota\s*$/).click();
+        cy.toast('Voto registrato').should('be.visible');
         cy.me('admin').then(me => {
           cy.apiUntil('admin', `/api/v1/trips/${proposal.id}`, p => expect(p.votes).to.include(me.id));
         });
-
-        cy.contains('button', t.proposal_unvote).click();
-        cy.contains('button', t.proposal_vote).should('be.visible');
-        cy.apiUntil('admin', `/api/v1/trips/${proposal.id}`, p => expect(p.votes).to.have.length(0));
+        cy.contains('button', 'Cambia il mio voto').should('be.visible');
+        cy.api('admin', 'GET', `/api/v1/trips/${proposal.id}`).its('decision').should('eq', 'proposal');
       });
     });
   });

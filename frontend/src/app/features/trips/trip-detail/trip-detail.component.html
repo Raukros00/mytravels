@@ -13,7 +13,14 @@
         (share)="shareTrip()"
         (edit)="isEditTripModalOpen.set(true)" />
 
-      @if (currentTripStatus() === 'ongoing') {
+      @if (isProposalTrip()) {
+        <!-- #203: è ancora una proposta, il gruppo vota meta e date. -->
+        <a class="live-banner" [routerLink]="['/trips', t.id, 'vote']">
+          <span class="material-symbols-outlined" aria-hidden="true">how_to_vote</span>
+          <span class="live-banner-text"><strong>È una proposta</strong> Il gruppo sta votando meta e date: apri la votazione</span>
+          <span class="material-symbols-outlined" aria-hidden="true">chevron_right</span>
+        </a>
+      } @else if (currentTripStatus() === 'ongoing') {
         <!-- Viaggio in corso: la guida della giornata (#103) -->
         <a class="live-banner" [routerLink]="['/trips', t.id, 'live']">
           <span class="material-symbols-outlined" aria-hidden="true">near_me</span>
