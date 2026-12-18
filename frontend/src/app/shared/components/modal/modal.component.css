@@ -124,3 +124,121 @@
 .animate-sheet-up {
   animation: sheetUp 0.28s cubic-bezier(0.16, 1, 0.3, 1) forwards;
 }
+
+/* ── Varianti Mercato (#190): foglio dal basso e dialogo ──────────── */
+.mm-overlay {
+  background: var(--scrim);
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+}
+
+.mm-overlay--dialog {
+  align-items: center;
+  padding: var(--space-5);
+}
+
+.mm-panel {
+  box-sizing: border-box;
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  background: var(--card);
+  color: var(--ink);
+  font-family: var(--font-sans);
+  box-shadow: var(--shadow-3);
+  outline: none;
+  overflow: hidden;
+}
+
+.mm-panel--sheet {
+  max-height: 88vh;
+  padding: 10px var(--space-5) calc(28px + env(safe-area-inset-bottom, 0px));
+  border-radius: var(--radius-superficie) var(--radius-superficie) 0 0;
+  animation: sheetUp var(--motion-pannello) var(--ease-uscita) forwards;
+}
+
+.mm-panel--dialog {
+  max-height: 90vh;
+  padding: 22px;
+  gap: 10px;
+  border-radius: var(--radius-superficie);
+  animation: mmPop var(--motion-stato) var(--ease-uscita) forwards;
+}
+
+@media (min-width: 640px) {
+  .mm-panel--sheet {
+    max-height: 90vh;
+    padding-bottom: 28px;
+    border-radius: var(--radius-superficie);
+    animation-name: mmPop;
+  }
+}
+
+@keyframes mmPop {
+  from { opacity: 0; transform: scale(0.96); }
+  to { opacity: 1; transform: scale(1); }
+}
+
+.mm-grip {
+  flex-shrink: 0;
+  align-self: center;
+  width: 40px;
+  height: 4px;
+  border-radius: var(--radius-controllo);
+  background: var(--lino-200);
+}
+
+.mm-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+
+.mm-title {
+  margin: 0;
+  font: 800 22px/1.2 var(--font-display);
+  letter-spacing: var(--tracking-titolo);
+  color: var(--ink);
+}
+.mm-panel--dialog .mm-title { font-size: 20px; letter-spacing: -0.02em; }
+
+.mm-close {
+  flex-shrink: 0;
+  width: 44px;
+  height: 44px;
+  margin-left: auto;
+  border: none;
+  border-radius: var(--radius-icona);
+  background: var(--bg);
+  color: var(--ink);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+}
+.mm-close:focus-visible { outline: var(--ring-focus) solid var(--focus); outline-offset: 3px; }
+@media (hover: hover) {
+  .mm-close:hover { background: var(--lino-100); }
+}
+
+.mm-body {
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+  font: 500 14px/1.45 var(--font-sans);
+  color: var(--ink-body);
+}
+.mm-body--overflow { overflow: visible; }
+
+/* Piè: bottoni impilati a tutta larghezza (il primario in alto). */
+.mm-foot {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  padding-top: 6px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .mm-panel--sheet, .mm-panel--dialog { animation: none; }
+}

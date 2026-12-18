@@ -1,0 +1,31 @@
+<label class="mtf__label" [class.mtf__label--hidden]="hideLabel()" [for]="inputId">{{ label() }}</label>
+<span class="mtf__box">
+  @if (type() === 'search') {
+    <span class="material-symbols-outlined mtf__icon" aria-hidden="true">search</span>
+  }
+  <input
+    class="mtf__input"
+    [id]="inputId"
+    [type]="type()"
+    [value]="value()"
+    [attr.name]="name()"
+    [attr.placeholder]="placeholder() || null"
+    [attr.autocomplete]="autocomplete()"
+    [attr.inputmode]="inputmode()"
+    [attr.maxlength]="maxlength()"
+    [required]="required()"
+    [disabled]="isDisabled()"
+    [attr.aria-invalid]="error() ? 'true' : null"
+    [attr.aria-describedby]="describedBy()"
+    (input)="onInput($event)"
+    (blur)="onBlur()"
+    (keydown.enter)="onEnter()" />
+</span>
+@if (error()) {
+  <span class="mtf__error" [id]="errorId">
+    <span class="material-symbols-outlined mtf__error-icon" aria-hidden="true">error</span>{{ error() }}
+  </span>
+}
+@if (hint()) {
+  <span class="mtf__hint" [id]="hintId">{{ hint() }}</span>
+}

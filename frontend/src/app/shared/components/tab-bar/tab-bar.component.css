@@ -1,0 +1,121 @@
+:host {
+  position: fixed;
+  left: 16px;
+  right: 16px;
+  bottom: calc(18px + env(safe-area-inset-bottom, 0px));
+  z-index: 50;
+  display: flex;
+  justify-content: center;
+  pointer-events: none;
+}
+
+:host(.mtb--static) {
+  position: static;
+  pointer-events: auto;
+}
+
+/* Su desktop le sezioni diventano un controllo segmentato sotto il titolo. */
+@media (min-width: 768px) {
+  :host { display: none; }
+}
+
+.mtb {
+  pointer-events: auto;
+  box-sizing: border-box;
+  width: 100%;
+  max-width: 420px;
+  height: 70px;
+  padding: 0 8px;
+  border-radius: var(--radius-controllo);
+  background: var(--card);
+  box-shadow: 0 0 0 1px rgba(43, 35, 32, 0.06), 0 12px 30px rgba(43, 35, 32, 0.14);
+  display: flex;
+  align-items: center;
+  justify-content: space-around;
+  font-family: var(--font-sans);
+}
+
+.mtb__item {
+  min-width: 60px;
+  height: 62px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 1px;
+  color: var(--ink-muted);
+  text-decoration: none;
+  font: 600 11px/14px var(--font-sans);
+}
+
+.mtb__item:focus-visible {
+  outline: var(--ring-focus) solid var(--focus);
+  outline-offset: 2px;
+  border-radius: var(--radius-contenitore);
+}
+
+/* L'indicatore è sempre un cerchio, anche in hover: mai una pillola. */
+.mtb__icon {
+  position: relative;
+  box-sizing: content-box;
+  width: 22px;
+  height: 22px;
+  padding: 8px;
+  border-radius: var(--radius-icona);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: background-color 150ms ease-out, color 150ms ease-out;
+}
+.mtb__icon .material-symbols-outlined { font-size: 22px; }
+
+@media (hover: hover) {
+  .mtb__item:hover { color: var(--ink); }
+  .mtb__item:hover .mtb__icon { background: var(--lino-100); }
+}
+
+.mtb__item[aria-current="page"] { color: var(--action); font-weight: 800; }
+.mtb__item[aria-current="page"] .mtb__icon,
+.mtb__item[aria-current="page"]:hover .mtb__icon { background: var(--paprika-100); color: var(--action); }
+.mtb__item[aria-current="page"] .material-symbols-outlined { font-variation-settings: 'FILL' 1; }
+
+.mtb__dot {
+  position: absolute;
+  right: 6px;
+  top: 6px;
+  box-sizing: border-box;
+  width: 10px;
+  height: 10px;
+  border-radius: var(--radius-icona);
+  background: var(--action);
+  border: 2px solid var(--card);
+}
+
+/* «+» incastrato: esce dalla barra con l'anello del colore della barra. */
+.mtb__fab {
+  box-sizing: border-box;
+  width: 68px;
+  height: 68px;
+  margin-top: -30px;
+  flex-shrink: 0;
+  padding: 0;
+  border: var(--ring-incastro) solid var(--card);
+  border-radius: var(--radius-icona);
+  background: var(--action);
+  color: var(--on-action);
+  box-shadow: var(--shadow-2);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  text-decoration: none;
+  cursor: pointer;
+}
+.mtb__fab .material-symbols-outlined { font-size: 28px; }
+.mtb__fab:focus-visible { outline: var(--ring-focus) solid var(--focus); outline-offset: 2px; }
+@media (hover: hover) {
+  .mtb__fab:hover { background: var(--paprika-600); color: var(--on-action); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .mtb__icon { transition: none; }
+}

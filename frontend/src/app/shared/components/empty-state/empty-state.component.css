@@ -46,3 +46,37 @@
   margin-bottom: 1.5rem;
   line-height: 1.45;
 }
+
+/* ── Variante Mercato (#190) ─────────────────────────── */
+.mes {
+  box-sizing: border-box;
+  width: 100%;
+  padding: 28px 20px 24px;
+  border-radius: var(--radius-superficie);
+  border: var(--ring-tratteggio) dashed var(--dash);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-3);
+  text-align: center;
+  color: var(--ink);
+  font-family: var(--font-sans);
+}
+
+.mes__route { color: var(--ink); max-width: 100%; height: auto; }
+
+.mes__title {
+  margin: 0;
+  font: 800 22px/1.2 var(--font-display);
+  letter-spacing: var(--tracking-titolo);
+  color: var(--ink);
+}
+
+.mes__text {
+  margin: 0;
+  max-width: 280px;
+  font: 500 14px/1.45 var(--font-sans);
+  color: var(--ink-body);
+}
+
+.mes__action { margin-top: 6px; }
