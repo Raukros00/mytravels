@@ -19,6 +19,7 @@ export class TripActivitiesTabComponent {
 
   readonly addActivity = output<void>();
   readonly assignActivity = output<TripActivity>();
+  readonly editActivity = output<TripActivity>();
   readonly deleteActivity = output<string>();
 
   protected readonly totalCount = computed(() => this.activities()?.length ?? 0);

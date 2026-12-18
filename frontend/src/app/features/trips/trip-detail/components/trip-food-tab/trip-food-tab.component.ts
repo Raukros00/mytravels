@@ -41,6 +41,7 @@ export class TripFoodTabComponent {
 
   readonly addPlace = output<void>();
   readonly assignPlace = output<TripPlaceToEat>();
+  readonly editPlace = output<TripPlaceToEat>();
   readonly deletePlace = output<string>();
 
   protected readonly filters: { value: FoodCategory | 'all'; label: string }[] = [

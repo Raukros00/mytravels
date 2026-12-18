@@ -341,7 +341,8 @@ export class TripService {
    * rimandare la propria copia cancellerebbe le modifiche fatte nel frattempo da altri membri.
    * In caso di errore i campi tornano ai valori precedenti e l'utente viene avvisato.
    */
-  public updateTrip(id: string, partial: Partial<Trip>): Trip | undefined {
+  /** `success`: messaggio mostrato dopo la risposta del server (es. "Viaggio aggiornato!"); senza, nessun messaggio. */
+  public updateTrip(id: string, partial: Partial<Trip>, success?: string): Trip | undefined {
     const found = this.getTripById(id);
     if (!found) return undefined;
 
@@ -353,7 +354,10 @@ export class TripService {
 
     this.apiService.put<Trip>(`/api/v1/trips/${id}`, fields).subscribe({
       // La copia del server è la più aggiornata: comprende anche le modifiche degli altri membri.
-      next: (syncedTrip) => this.patchLocalTrip(id, this.withPendingChildren(syncedTrip)),
+      next: (syncedTrip) => {
+        this.patchLocalTrip(id, this.withPendingChildren(syncedTrip));
+        if (success) this.toastService.success(success);
+      },
       error: (err) => {
         this.patchLocalTrip(id, previous);
         this.warnFailure('salvare le modifiche al viaggio', err);

@@ -36,6 +36,7 @@ import { TripActivitiesTabComponent } from './components/trip-activities-tab/tri
 import { LogisticsSubTab, TripLogisticsTabComponent } from './components/trip-logistics-tab/trip-logistics-tab.component';
 import { NewActivityValue, TripActivityModalComponent } from './components/trip-activity-modal/trip-activity-modal.component';
 import { NewPlaceValue, TripPlaceModalComponent } from './components/trip-place-modal/trip-place-modal.component';
+import { TripEditModalComponent, TripEditValue } from './components/trip-edit-modal/trip-edit-modal.component';
 import { AssignInitial, TripAssignModalComponent } from './components/trip-assign-modal/trip-assign-modal.component';
 import { TripFlightsModalComponent } from './components/trip-flights-modal/trip-flights-modal.component';
 import { TripTransfersModalComponent } from './components/trip-transfers-modal/trip-transfers-modal.component';
@@ -64,6 +65,7 @@ import { OfflineBannerComponent } from '../../../shared/components/offline-banne
     TripLogisticsTabComponent,
     TripActivityModalComponent,
     TripPlaceModalComponent,
+    TripEditModalComponent,
     TripAssignModalComponent,
     TripFlightsModalComponent,
     TripTransfersModalComponent,
@@ -119,6 +121,10 @@ export class TripDetailComponent {
   // Modal state
   protected readonly isActivityModalOpen = signal(false);
   protected readonly isPlaceModalOpen = signal(false);
+  protected readonly isEditTripModalOpen = signal(false);
+  /** Attività / locale in modifica (#179); null = nuovo. */
+  protected readonly editingActivity = signal<TripActivity | null>(null);
+  protected readonly editingPlace = signal<TripPlaceToEat | null>(null);
   protected readonly isAssignModalOpen = signal(false);
   protected readonly isFlightsModalOpen = signal(false);
   protected readonly isTransfersModalOpen = signal(false);
@@ -271,15 +277,34 @@ export class TripDetailComponent {
     this.router.navigate(['/trips']);
   }
 
+  /** Nome e dettagli del viaggio (#179): il toast di conferma arriva dopo la risposta del server. */
+  protected saveTripDetails(val: TripEditValue): void {
+    const t = this.trip();
+    if (!t) return;
+    this.tripService.updateTrip(t.id, val, 'Viaggio aggiornato!');
+    this.isEditTripModalOpen.set(false);
+  }
+
   // Activity actions
+  protected openActivityModal(activity: TripActivity | null = null): void {
+    this.editingActivity.set(activity);
+    this.isActivityModalOpen.set(true);
+  }
+
   protected saveActivity(val: NewActivityValue): void {
     const t = this.trip();
     if (!t) return;
-    // Solo coordinate vere (da un luogo suggerito): senza, la mappa usa una posizione approssimata.
-    this.tripService.addActivity(t.id, {
-      ...val,
-      assignedDay: null
-    });
+    const editing = this.editingActivity();
+    if (editing) {
+      // Giorno, orario e ordine nella giornata restano: cambiano solo i dati del form (#179).
+      this.tripService.updateActivity(t.id, editing.id, val);
+    } else {
+      // Solo coordinate vere (da un luogo suggerito): senza, la mappa usa una posizione approssimata.
+      this.tripService.addActivity(t.id, {
+        ...val,
+        assignedDay: null
+      });
+    }
     this.isActivityModalOpen.set(false);
   }
 
@@ -291,13 +316,23 @@ export class TripDetailComponent {
   }
 
   // Food actions
+  protected openPlaceModal(place: TripPlaceToEat | null = null): void {
+    this.editingPlace.set(place);
+    this.isPlaceModalOpen.set(true);
+  }
+
   protected savePlaceToEat(val: NewPlaceValue): void {
     const t = this.trip();
     if (!t) return;
-    this.tripService.addPlaceToEat(t.id, {
-      ...val,
-      assignedDay: null
-    });
+    const editing = this.editingPlace();
+    if (editing) {
+      this.tripService.updatePlaceToEat(t.id, editing.id, val);
+    } else {
+      this.tripService.addPlaceToEat(t.id, {
+        ...val,
+        assignedDay: null
+      });
+    }
     this.isPlaceModalOpen.set(false);
   }
 
