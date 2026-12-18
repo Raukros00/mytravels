@@ -29,4 +29,64 @@
 .cc-check--on { background: var(--confirm); color: var(--on-confirm); box-shadow: none; }
 .cc-check .material-symbols-outlined { font-size: 18px; }
 
-.cc-empty { margin: 0; display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); font: 500 14px/1.45 var(--font-sans); color: var(--ink-muted); }
+.cc-search { display: block; position: relative; z-index: 2; }
+.cc-hint { margin: 8px 4px 0; font: 500 12px/1.4 var(--font-sans); color: var(--ink-muted); }
+
+/* Persone scelte: chip a pillola con avatar e «togli». */
+.cc-chips { margin: 10px 0 0; padding: 0; list-style: none; display: flex; flex-wrap: wrap; gap: var(--space-2); }
+.cc-chip {
+  --avatar-ring: var(--card);
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 40px;
+  padding: 0 2px 0 6px;
+  border-radius: var(--radius-controllo);
+  background: var(--card);
+  box-shadow: inset 0 0 0 1.5px var(--lino-300);
+  font: 600 14px var(--font-sans);
+}
+.cc-chip__n { max-width: 14em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cc-chip__x {
+  width: 36px;
+  height: 36px;
+  border: none;
+  border-radius: var(--radius-icona);
+  background: transparent;
+  color: var(--ink-muted);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+}
+.cc-chip__x .material-symbols-outlined { font-size: 18px; }
+.cc-chip__x:focus-visible { outline: var(--ring-focus) solid var(--focus); }
+
+/* «Oppure condividi il link»: avviso crema con l'azione a destra. */
+.cc-link {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 16px;
+  padding: 10px 8px 10px 14px;
+  border-radius: var(--radius-contenitore);
+  background: var(--info-bg);
+  font: 600 13px/1.4 var(--font-sans);
+}
+.cc-link > .material-symbols-outlined { font-size: 20px; }
+.cc-link__t { flex-grow: 1; min-width: 0; }
+.cc-link__copy {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-height: var(--touch-min);
+  padding: 0 12px;
+  border: none;
+  border-radius: var(--radius-controllo);
+  background: transparent;
+  color: var(--ink);
+  font: 800 14px var(--font-sans);
+  cursor: pointer;
+}
+.cc-link__copy .material-symbols-outlined { font-size: 18px; }
+.cc-link__copy:focus-visible { outline: var(--ring-focus) solid var(--focus); }

@@ -1,6 +1,6 @@
 import {
   EMPTY_RANGE, addUniqueName, dateRangeError, dayLabel, dayMonth, dayNumber, dayRole, formatLongRange, formatShortRange,
-  isMonthBefore, isRangeComplete, joinNames, monthGrid, monthOf, monthTitle, pickDay, pushRecent, shiftMonth, stayLength,
+  isMonthBefore, isRangeComplete, joinNames, monthGrid, monthOf, monthTitle, pickDay, pushRecent, shiftMonth, stayLength, whoSummary,
 } from './trip-create.utils';
 
 describe('trip-create.utils', () => {
@@ -128,6 +128,14 @@ describe('trip-create.utils', () => {
       expect(joinNames(['Porto'])).toBe('Porto');
       expect(joinNames(['Porto', 'Lisbona'])).toBe('Porto e Lisbona');
       expect(joinNames(['Porto', ' Lisbona ', 'Faro'])).toBe('Porto, Lisbona e Faro');
+    });
+
+    it('chi viene, in una frase', () => {
+      expect(whoSummary(null, [])).toBe('Solo tu');
+      expect(whoSummary('Le Sardine', [])).toBe('Tu e Le Sardine');
+      expect(whoSummary('Le Sardine', ['Sara'])).toBe('Tu, Le Sardine e Sara');
+      expect(whoSummary(null, ['Sara', 'Luca'])).toBe('Tu, Sara e Luca');
+      expect(whoSummary('  ', [])).toBe('Solo tu');
     });
 
     it('le scelte recenti: la più nuova in cima, senza doppioni, al massimo 5', () => {

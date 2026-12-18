@@ -365,7 +365,7 @@ describe('Viaggi – creazione da zero in 4 passi (#196)', () => {
     flowDay('2027-04-25').click();
     flowNext();
 
-    cy.contains('Scegli un gruppo per continuare').should('be.visible');
+    cy.contains('Scegli un gruppo o delle persone, oppure vai da solo').should('be.visible');
     cy.contains('button', 'Continua').click();
     flowStep(3);
     flowPickGroup(GROUPS.esploratori);

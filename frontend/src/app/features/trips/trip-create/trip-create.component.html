@@ -19,7 +19,9 @@
         <app-create-when [range]="range()" [today]="today()" (rangeChange)="range.set($event)" />
       }
       @case (3) {
-        <app-create-who [groups]="groups()" [groupId]="groupId()" (groupChange)="groupId.set($event)" />
+        <app-create-who [groups]="groups()" [groupId]="groupId()" [people]="people()" [meId]="meId()"
+          (groupChange)="groupId.set($event)" (personAdded)="addPerson($event)" (personRemoved)="removePerson($event)"
+          (copyLink)="copyGroupLink()" />
       }
       @case (4) {
         <app-create-summary [title]="title()" [titleError]="titleError()" (titleChange)="setTitle($event)"
@@ -45,6 +47,9 @@
           Crea il viaggio
         }
       </button>
+      @if (step() === 3) {
+        <button app-button type="button" variant="text" size="s" [block]="true" (click)="goSolo()">Per ora vado da solo</button>
+      }
     </div>
   </footer>
 </div>
