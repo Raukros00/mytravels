@@ -171,13 +171,6 @@ export function isSameLocalDay(iso: string, now: Date): boolean {
   return d.getFullYear() === now.getFullYear() && d.getMonth() === now.getMonth() && d.getDate() === now.getDate();
 }
 
-/** Iniziali per il cerchio della proposta («Marco Rossi» → «MR»). */
-export function initials(name: string | null | undefined): string {
-  const parts = (name ?? '').trim().split(/\s+/).filter(Boolean);
-  if (!parts.length) return '?';
-  return (parts[0][0] + (parts.length > 1 ? parts[parts.length - 1][0] : '')).toUpperCase();
-}
-
 /** Attività salvate entro `radius` metri dal posto, le più vicine prima. */
 export function nearbyActivities(place: TripPlaceToEat, activities: readonly TripActivity[], radius = 1500): { activity: TripActivity; meters: number }[] {
   const origin = place.coordinates;

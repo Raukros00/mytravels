@@ -2,7 +2,7 @@ import { ChangeDetectionStrategy, Component, computed, input, output } from '@an
 import { TranslatePipe } from '@ngx-translate/core';
 import { ButtonComponent } from '../../../../../shared/components/button/button.component';
 import { TripPoll } from '../../models/trip-poll.model';
-import { initials } from '../../trip-food.utils';
+import { initials } from '../../../../../shared/utils/ui.utils';
 
 /** Persona citata nel voto: chi propone, chi manca. */
 export interface PollPerson {

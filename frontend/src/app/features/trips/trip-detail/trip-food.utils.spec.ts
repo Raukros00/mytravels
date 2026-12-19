@@ -5,7 +5,6 @@ import {
   filterFoodPlaces,
   foodCounts,
   foodPlaceState,
-  initials,
   isSameLocalDay,
   localDeadlineIso,
   matchesFoodQuery,
@@ -154,13 +153,6 @@ describe('trip-food.utils', () => {
       expect(localDeadlineIso('2026-07-14', '25:00')).toBeNull();
       expect(localDeadlineIso('', '18:00')).toBeNull();
     });
-  });
-
-  it('iniziali', () => {
-    expect(initials('Marco Rossi')).toBe('MR');
-    expect(initials('elena')).toBe('E');
-    expect(initials('  Anna Maria Bianchi ')).toBe('AB');
-    expect(initials('')).toBe('?');
   });
 
   it('attività vicine al posto', () => {
