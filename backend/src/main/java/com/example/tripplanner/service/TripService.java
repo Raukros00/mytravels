@@ -179,6 +179,7 @@ public class TripService {
                 for (TripPlaceToEat p : request.getPlacesToEat()) {
                     if (p.getId() == null || !own.contains(p.getId())) {
                         p.setId(newId("eat"));
+                        p.setAddedBy(null); // #236: l'autore non lo decide il client
                     }
                     normalizeSchedule(p);
                     p.setTripId(existing.getId());
@@ -253,9 +254,21 @@ public class TripService {
 
     @Transactional
     public Optional<TripPlaceToEat> addPlaceToEat(String tripId, TripPlaceToEat place) {
+        return addPlaceToEat(tripId, place, null);
+    }
+
+    /** {@code addedBy}: l'utente autenticato (#236). Prenotazione e «provato» partono vuoti: si segnano a parte. */
+    @Transactional
+    public Optional<TripPlaceToEat> addPlaceToEat(String tripId, TripPlaceToEat place, String addedBy) {
         normalizeSchedule(place);
         return tripRepository.findById(tripId).map(trip -> {
             place.setId(newId("eat")); // sempre del server: un id inviato potrebbe essere di un altro viaggio
+            place.setAddedBy(addedBy);
+            place.setBookedFor(null);
+            place.setBookedBy(null);
+            place.setBookedAt(null);
+            place.setTriedManually(false);
+            place.setTriedAt(null);
             place.setTripId(tripId);
             place.setTrip(trip);
             trip.getPlacesToEat().add(place);
@@ -271,6 +284,14 @@ public class TripService {
             if (!tripId.equals(existing.getTripId())) return Optional.empty();
             updated.setId(placeId);
             updated.setTripId(tripId);
+            // #236: prenotazione, «provato» e autore non si cambiano da qui (colonne non aggiornabili): la risposta
+            // riporta quelli salvati, non quelli eventualmente inviati.
+            updated.setBookedFor(existing.getBookedFor());
+            updated.setBookedBy(existing.getBookedBy());
+            updated.setBookedAt(existing.getBookedAt());
+            updated.setTriedManually(existing.getTriedManually());
+            updated.setTriedAt(existing.getTriedAt());
+            updated.setAddedBy(existing.getAddedBy());
             return Optional.of(placeRepository.save(updated));
         });
     }
