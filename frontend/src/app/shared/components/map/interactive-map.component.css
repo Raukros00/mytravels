@@ -15,6 +15,21 @@
   }
 }
 
+/* Mercato (#228): l'altezza la decide chi la usa (compatta o aperta più grande). */
+.map-wrapper.mmap {
+  height: 100%;
+  border: 0;
+  border-radius: var(--radius-contenitore);
+  box-shadow: var(--shadow-0);
+  background: var(--tint);
+}
+
+.mmap-empty {
+  background: color-mix(in srgb, var(--card) 85%, transparent);
+  color: var(--ink-muted);
+  font: var(--type-didascalia);
+}
+
 .leaflet-map-container {
   width: 100%;
   height: 100%;

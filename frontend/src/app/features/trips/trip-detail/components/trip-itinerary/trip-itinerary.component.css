@@ -77,6 +77,17 @@
   overflow: visible;
 }
 
+/* Posto della mappa (#228) mentre si carica: stessa altezza della mappa compatta. */
+.map-placeholder {
+  height: 200px;
+  border-radius: var(--radius-contenitore);
+  background: var(--tint);
+}
+
+@media (min-width: 768px) {
+  .map-placeholder { height: 260px; }
+}
+
 .map-section-card {
   display: flex;
   flex-direction: column;

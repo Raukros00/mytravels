@@ -1,7 +1,8 @@
 import { ChangeDetectionStrategy, Component, computed, input, output, signal } from '@angular/core';
 import { TimelineItem, formatDayDate, getNavigationUrl } from '../../trip-detail.utils';
 import { moveStop } from '../../../../../core/utils/day-schedule.utils';
-import { InteractiveMapComponent, MapStopPoint } from '../../../../../shared/components/map/interactive-map.component';
+import { MapStopPoint } from '../../../../../shared/components/map/map.model';
+import { TripStopsMapComponent } from '../trip-stops-map/trip-stops-map.component';
 import { EmptyStateComponent } from '../../../../../shared/components/empty-state/empty-state.component';
 import { PoiLocateComponent } from '../../../../../shared/components/poi-autocomplete/poi-locate.component';
 import { GeoPoint, TripDayStart } from '../../../../../core/models/trip.model';
@@ -10,7 +11,7 @@ import { TRAVEL_MODE_OPTIONS } from '../trip-day-start-modal/trip-day-start-moda
 @Component({
   selector: 'app-trip-itinerary',
   standalone: true,
-  imports: [InteractiveMapComponent, EmptyStateComponent, PoiLocateComponent],
+  imports: [TripStopsMapComponent, EmptyStateComponent, PoiLocateComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './trip-itinerary.component.html',
   styleUrl: './trip-itinerary.component.css'

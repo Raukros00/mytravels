@@ -39,6 +39,8 @@ import { LiveLocationService } from './live-location.service';
 import { LiveLocationComponent } from './live-location.component';
 import { ArrivalStop } from '../../../core/utils/location.utils';
 import { LiveSuggestionsComponent, SuggestionActionEvent, SuggestionPickEvent } from './live-suggestions.component';
+import { TripStopsMapComponent } from '../trip-detail/components/trip-stops-map/trip-stops-map.component';
+import { dayMapLabels, dayMapPoints, pinStateFromLive } from '../trip-detail/trip-map.utils';
 
 const DISMISSED_KEY = 'wb_live_dismissed';
 
@@ -86,7 +88,7 @@ const STATUS_LABELS: Record<LiveStopStatus, string> = {
   selector: 'app-trip-live',
   standalone: true,
   imports: [RouterLink, TranslatePipe, TripMovePanelComponent, MoveUndoBarComponent, LiveSuggestionsComponent, LiveWeatherComponent,
-    OfflineBannerComponent, LiveLocationComponent],
+    OfflineBannerComponent, LiveLocationComponent, TripStopsMapComponent],
   // #108: posizione solo mentre la guida è aperta (il servizio si ferma con la pagina).
   providers: [LiveLocationService],
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -444,6 +446,49 @@ export class TripLiveComponent {
     const key = this.dismissedKey();
     if (key) writeList(key, [...next]);
   }
+
+  /**
+   * #228 Mappa delle tappe di oggi sopra «Giornata»: numeri e stati delle righe, partenza della giornata (#181),
+   * alloggio e posizione del telefono (#108), se attiva.
+   */
+  protected readonly mapStops = computed(() => {
+    const t = this.trip();
+    const info = this.dayInfo();
+    if (!t || info?.state !== 'during') return [];
+    this.i18n.currentLang();
+    const start = t.dayStarts?.find(d => d.day === info.dayNumber);
+    const hotel = t.accommodation;
+    const me = this.location.status() === 'on' ? this.location.position() : null;
+    return dayMapPoints({
+      stops: this.stops().map(stop => ({
+        id: stop.id,
+        type: stop.item.type,
+        name: stop.item.name,
+        address: stop.item.address,
+        coordinates: stop.item.raw.coordinates ?? null,
+        timeLabel: stop.item.timeLabel,
+        details: stop.item.type === 'food' ? (stop.item.raw as TripPlaceToEat).specialties : stop.item.raw.notes,
+        state: pinStateFromLive(this.statusOf(stop))
+      })),
+      start: start ? { name: start.name, address: start.address, coordinates: start.coordinates ?? null } : null,
+      hotel: hotel ? { name: hotel.name, address: hotel.address, coordinates: hotel.coordinates ?? null } : null,
+      me: me ? { lat: me.lat, lng: me.lng } : null,
+      labels: dayMapLabels(key => this.translate.instant(key))
+    });
+  });
+
+  /** La mappa compare solo se almeno una tappa di oggi ha una posizione vera. */
+  protected readonly hasMapStops = computed(() => this.mapStops().some(p => p.order != null));
+
+  /** Centro di riserva della mappa: l'alloggio o la destinazione (la vista poi si adatta alle tappe). */
+  protected readonly mapCenter = computed<[number, number]>(() => {
+    const t = this.trip();
+    const c = t?.accommodation?.coordinates;
+    if (c) return [c.lat, c.lng];
+    if (t?.destinationLat != null && t.destinationLng != null) return [t.destinationLat, t.destinationLng];
+    const first = this.mapStops()[0];
+    return first ? [first.lat, first.lng] : [41.9028, 12.4964];
+  });
 
   /** #108: tappe di oggi per la proposta "Sei arrivato?". */
   protected readonly arrivalStops = computed<ArrivalStop[]>(() => this.stops().map(s => ({

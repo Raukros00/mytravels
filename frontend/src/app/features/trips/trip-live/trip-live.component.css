@@ -612,3 +612,14 @@
   border-color: var(--wb-primary);
   color: var(--wb-primary-dark);
 }
+
+/* #228 Posto della mappa delle tappe mentre si carica: stessa altezza della mappa compatta. */
+.live-map-placeholder {
+  height: 200px;
+  border-radius: var(--radius-contenitore);
+  background: var(--tint);
+}
+
+@media (min-width: 768px) {
+  .live-map-placeholder { height: 260px; }
+}
