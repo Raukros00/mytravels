@@ -1,35 +1,25 @@
-<div class="itinerary-grid animate-fade-in">
+<div class="iti mercato">
 
-  <!-- 1. Day Selector Bar (Top on both mobile & desktop) -->
-  <div class="itinerary-days-bar">
-    <div class="day-chips-scroll no-scrollbar">
-      @for (dayNum of tripDays(); track dayNum) {
-        <button
-          type="button"
-          class="day-chip-btn"
-          [class.day-chip-btn--active]="selectedDay() === dayNum"
-          (click)="daySelected.emit(dayNum)">
-          <span class="day-chip-num">Giorno {{ dayNum }}</span>
-          <span class="day-chip-date">{{ dayDate(dayNum) }}</span>
-        </button>
-      }
-    </div>
+  <!-- Giorni del viaggio: data, tappe, «oggi», volo -->
+  <div class="iti-days no-scrollbar" role="group" [attr.aria-label]="'trip.itinerary.days_label' | translate">
+    @for (d of days(); track d.day) {
+      <button type="button" class="day-chip-btn" [class.day-chip-btn--active]="selectedDay() === d.day"
+        [class.day-chip-btn--past]="d.isPast" [attr.aria-pressed]="selectedDay() === d.day" (click)="daySelected.emit(d.day)">
+        <span class="sr-only">{{ 'trip.itinerary.day_n' | translate: { day: d.day } }} · </span>
+        <span class="day-chip-num">{{ d.dayOfMonth }}</span>
+        <span class="day-chip-text">
+          <span class="day-chip-week">{{ d.weekday }}</span>
+          <span class="day-chip-meta">{{ dayMeta(d) }}</span>
+        </span>
+        @if (d.isToday) { <span class="day-chip-today" aria-hidden="true"></span> }
+      </button>
+    }
   </div>
 
-  <!-- 2. Mappa del Giorno (FIRST thing entering on mobile!) -->
-  <div class="itinerary-map-col" id="trip-map">
-    <div class="section-card card map-section-card">
-      <div class="section-header map-header">
-        <span class="material-symbols-outlined section-icon">map</span>
-        <div>
-          <h2 class="section-title">Mappa del Giorno {{ selectedDay() }}</h2>
-          <p class="section-desc">Itinerario e posizioni su mappa interattiva.</p>
-        </div>
-        <span class="trip-counter">{{ mapStops().length }} tappe</span>
-      </div>
-
-      <!-- #228 Mappa delle tappe del giorno in stile Mercato: numeri e stati come nell'elenco, percorso della giornata -->
-      <div class="map-container-box">
+  <div class="iti-grid">
+    <!-- #228 Mappa delle tappe del giorno: sopra le tappe su telefono, a destra su desktop -->
+    <div class="iti-side">
+      <div class="iti-map" id="trip-map">
         @defer (on viewport) {
           <app-trip-stops-map [stops]="mapStops()" [center]="mapCenter()" [day]="selectedDay()" />
         } @placeholder {
@@ -37,83 +27,85 @@
         }
       </div>
 
-      <!-- Quick Day Stats Summary -->
-      <div class="day-stats-grid">
-        <div class="stat-card">
-          <span class="stat-number">{{ timelineItems().length }}</span>
-          <span class="stat-label">Tappe totali</span>
-        </div>
-        <div class="stat-card">
-          <span class="stat-number">{{ dayFoodCount() }}</span>
-          <span class="stat-label">Ristoranti / Food</span>
-        </div>
-        <div class="stat-card">
-          <span class="stat-number">{{ dayActivityCount() }}</span>
-          <span class="stat-label">Attività / Visite</span>
-        </div>
-      </div>
+      @if (next(); as n) {
+        <!-- Desktop: anteprima del giorno dopo -->
+        <section class="iti-next" data-cy="itinerary-next" aria-labelledby="iti-next-title">
+          <h2 id="iti-next-title" class="iti-next-title">{{ n.label }}</h2>
+          @if (n.stops.length || n.polls.length) {
+            <ul class="iti-next-list">
+              @for (s of n.stops; track s.type + s.id) {
+                <li>
+                  <button type="button" class="iti-next-row" (click)="daySelected.emit(n.day)">
+                    <span class="iti-next-disc" [class.iti-next-disc--food]="s.type === 'food'" aria-hidden="true">
+                      <span class="material-symbols-outlined">{{ s.type === 'food' ? 'restaurant' : 'attractions' }}</span>
+                    </span>
+                    <span class="iti-next-text">
+                      <span class="iti-next-name">{{ s.name }}</span>
+                      <span class="iti-next-meta">{{ s.timeLabel || ('trip.itinerary.flexible' | translate) }}@if (s.address) { · {{ s.address }} }</span>
+                    </span>
+                  </button>
+                </li>
+              }
+              @for (p of n.polls; track p.id) {
+                <li>
+                  <button type="button" class="iti-next-row iti-next-row--poll" (click)="daySelected.emit(n.day)">
+                    <span class="iti-next-disc iti-next-disc--poll" aria-hidden="true"><span class="material-symbols-outlined">thumb_up</span></span>
+                    <span class="iti-next-text">
+                      <span class="iti-next-name">{{ p.kind === 'meal' ? (('trip.polls.meals.' + (p.meal || 'other')) | translate) + ' · ' + ('trip.polls.to_decide' | translate) : p.title }}</span>
+                      <span class="iti-next-meta">{{ 'trip.polls.voted_count' | translate: { voted: p.votedCount, total: p.eligibleVoters } }}</span>
+                    </span>
+                    <span class="iti-next-cta">{{ 'trip.polls.vote' | translate }}</span>
+                  </button>
+                </li>
+              }
+            </ul>
+          } @else {
+            <p class="iti-next-empty">{{ 'trip.itinerary.next_empty' | translate }}</p>
+          }
+        </section>
+      }
     </div>
-  </div>
 
-  <!-- 3. Step della Giornata (Under the map on mobile; left column on desktop) -->
-  <div class="itinerary-timeline-col">
-    <div class="section-card card">
-      <div class="section-header">
-        <span class="material-symbols-outlined section-icon">calendar_month</span>
-        <div>
-          <h2 class="section-title">Step della Giornata</h2>
-          <p class="section-desc">Tappe cronologiche e orari del Giorno {{ selectedDay() }}.</p>
-        </div>
-      </div>
-
-      <!-- Day Banner Focus -->
-      <div class="day-banner-focus">
-        <div class="day-banner-info">
-          <span class="day-badge-pill">Giorno {{ selectedDay() }}</span>
-          <h3 class="day-banner-title">{{ dayDate(selectedDay()) }}</h3>
-          <span class="day-banner-sub">{{ timelineItems().length }} tappe pianificate</span>
-        </div>
-        <button type="button" class="btn btn-secondary btn-sm" (click)="addStep.emit()">
-          <span class="material-symbols-outlined">add</span>
-          Aggiungi Tappa
-        </button>
+    <section class="iti-day" data-cy="itinerary-day" aria-labelledby="iti-day-title">
+      <div class="iti-day-head">
+        <h2 id="iti-day-title" class="iti-day-title">{{ title() }}</h2>
+        <span class="iti-day-summary" data-cy="itinerary-summary">{{ summary() }}</span>
       </div>
 
       <!-- Punto di partenza della giornata (#181) -->
       @if (dayStart(); as start) {
-        <section class="day-start" aria-label="Punto di partenza">
-          <div class="day-start-node" aria-hidden="true">
-            <span class="material-symbols-outlined">flag</span>
-          </div>
+        <section class="day-start" [attr.aria-label]="'trip.itinerary.start_label' | translate">
+          <span class="day-start-node" aria-hidden="true"><span class="material-symbols-outlined">flag</span></span>
           <div class="day-start-card">
-            <p class="day-start-kicker">Partenza</p>
+            <p class="day-start-kicker">{{ 'trip.itinerary.start' | translate }}</p>
             <h4 class="day-start-name">{{ start.name || start.address }}</h4>
             @if (start.name && start.address) {
               <p class="day-start-address">{{ start.address }}</p>
             }
             <p class="day-start-mode">
               <span class="material-symbols-outlined" aria-hidden="true">{{ startMode().icon }}</span>
-              {{ startMode().label }}{{ firstStopName() ? ' fino a ' + firstStopName() : '' }}
+              {{ startMode().label }}{{ firstStopName() ? ' ' + ('trip.itinerary.until' | translate: { name: firstStopName() }) : '' }}
             </p>
             @if (!startHasLocation()) {
               <p class="day-start-warning">
                 <span class="material-symbols-outlined" aria-hidden="true">location_off</span>
-                Senza posizione: non compare sulla mappa.
+                {{ 'trip.itinerary.start_no_location' | translate }}
               </p>
             }
             <div class="day-start-actions">
               @if (startDirectionsUrl(); as url) {
-                <a class="btn btn-primary btn-sm" [href]="url" target="_blank" rel="noopener"
-                  [attr.aria-label]="'Indicazioni ' + startMode().label.toLowerCase() + ' verso ' + firstStopName()">
-                  <span class="material-symbols-outlined" aria-hidden="true">directions</span>
-                  Indicazioni
+                <a class="iti-pill iti-pill--dark" [href]="url" target="_blank" rel="noopener"
+                  [attr.aria-label]="'trip.itinerary.start_directions_label' | translate: { mode: startMode().label.toLowerCase(), name: firstStopName() }">
+                  <span class="material-symbols-outlined" aria-hidden="true">near_me</span>
+                  {{ 'live.guide.directions' | translate }}
                 </a>
               }
-              <button type="button" class="btn btn-secondary btn-sm" (click)="editStart.emit()">
+              <button type="button" class="iti-pill" (click)="editStart.emit()">
                 <span class="material-symbols-outlined" aria-hidden="true">edit</span>
-                Modifica
+                {{ 'trip.itinerary.edit' | translate }}
               </button>
-              <button type="button" class="btn-delete-ghost" (click)="removeStart.emit()" title="Rimuovi partenza" aria-label="Rimuovi il punto di partenza">
+              <button type="button" class="iti-icon-btn" (click)="removeStart.emit()" [title]="'trip.itinerary.start_remove' | translate"
+                [attr.aria-label]="'trip.itinerary.start_remove' | translate">
                 <span class="material-symbols-outlined" aria-hidden="true">delete</span>
               </button>
             </div>
@@ -122,154 +114,135 @@
       } @else {
         <button type="button" class="day-start-add" (click)="editStart.emit()">
           <span class="material-symbols-outlined" aria-hidden="true">add_location_alt</span>
-          Aggiungi punto di partenza
-          <small>casa, aeroporto, hotel…</small>
+          {{ 'trip.itinerary.start_add' | translate }}
+          <small>{{ 'trip.itinerary.start_add_hint' | translate }}</small>
         </button>
       }
 
-      <!-- Timeline Stream -->
-      @if (timelineItems().length > 0) {
+      @if (rows().length) {
         <p class="sr-only" aria-live="polite">{{ moveAnnouncement() }}</p>
-        <ol class="timeline-stream" aria-label="Tappe del Giorno {{ selectedDay() }} in ordine">
-          @for (item of timelineItems(); track item.id; let i = $index, first = $first, last = $last) {
-            <li class="timeline-entry"
-              [class.timeline-entry--completed]="item.isCompleted"
-              [class.timeline-entry--dragging]="dragIndex() === i"
-              [class.timeline-entry--drop-target]="dropIndex() === i && dragIndex() !== i"
-              [attr.data-stop-id]="item.id"
-              [attr.draggable]="canDrag ? 'true' : null"
-              (dragstart)="onDragStart($event, i)"
-              (dragover)="onDragOver($event, i)"
-              (drop)="onDrop($event, i)"
-              (dragend)="onDragEnd()">
-              <!-- Timeline Node Icon -->
-              <div class="timeline-node" [class.timeline-node--food]="item.type === 'food'" [class.timeline-node--activity]="item.type === 'activity'">
-                <span class="material-symbols-outlined">{{ item.type === 'food' ? 'restaurant' : 'explore' }}</span>
-              </div>
-
-              <!-- Timeline Item Card -->
-              <div class="timeline-card">
-                <div class="timeline-header-row">
-                  <div class="timeline-slot-pill" [class.timeline-slot-pill--food]="item.type === 'food'">
-                    <span class="material-symbols-outlined">schedule</span>
-                    <span class="timeline-time">{{ item.timeLabel || 'Orario Flessibile' }}</span>
-                    @if (item.isDefaultTime) {
-                      <span class="timeline-time-default" title="Orario indicativo del pasto: impostalo con «Orario»">indicativo</span>
-                    }
-                    <span class="timeline-sep">·</span>
-                    <span>{{ item.type === 'food' ? 'Pasto' : 'Visita' }}</span>
-                  </div>
-                  <div class="timeline-header-actions">
+        <ol class="iti-stops" [attr.aria-label]="'trip.itinerary.stops_label' | translate: { day: selectedDay() }">
+          @for (row of rows(); track row.key) {
+            @if (row.poll; as p) {
+              <li app-trip-poll-stop [poll]="p" [today]="today()" [saving]="isPollSaving()(p.id)"
+                (vote)="vote.emit({ pollId: p.id, optionId: $event })"></li>
+            } @else if (row.item; as wrapped) {
+              @let item = wrapped.item;
+              @let i = row.index ?? 0;
+              <li class="timeline-entry"
+                [class.timeline-entry--completed]="item.isCompleted"
+                [class.timeline-entry--skipped]="item.isSkipped"
+                [class.timeline-entry--dragging]="dragIndex() === i"
+                [class.timeline-entry--drop-target]="dropIndex() === i && dragIndex() !== i"
+                [attr.data-stop-id]="item.id"
+                [attr.draggable]="canDrag ? 'true' : null"
+                (dragstart)="onDragStart($event, i)"
+                (dragover)="onDragOver($event, i)"
+                (drop)="onDrop($event, i)"
+                (dragend)="onDragEnd()">
+                @if (legLabel(i); as leg) {
+                  <p class="iti-leg" data-cy="itinerary-leg">
+                    <span class="material-symbols-outlined" aria-hidden="true">{{ legIsWalk(i) ? 'directions_walk' : 'directions_transit' }}</span>
+                    {{ leg }}
+                  </p>
+                }
+                <div class="iti-stop">
+                  <span class="iti-dot" [class.iti-dot--food]="item.type === 'food'" aria-hidden="true">
                     @if (item.isCompleted) {
-                      <span class="badge-completed">
-                        <span class="material-symbols-outlined">check_circle</span>
-                        Completato
-                      </span>
+                      <span class="material-symbols-outlined">check</span>
+                    } @else if (wrapped.startMinutes !== null) {
+                      {{ (item.timeLabel ?? '').slice(0, 5) }}
+                    } @else {
+                      <span class="material-symbols-outlined">{{ item.type === 'food' ? 'restaurant' : 'attractions' }}</span>
                     }
-                    @if (item.isSkipped) {
-                      <span class="badge-completed badge-skipped">
-                        <span class="material-symbols-outlined">redo</span>
-                        Saltata
+                  </span>
+                  <div class="iti-body">
+                    <div class="iti-body-top">
+                      <h3 class="timeline-name">{{ item.name }}</h3>
+                      <span class="iti-order">
+                        <span class="timeline-drag-handle material-symbols-outlined" aria-hidden="true" [title]="'trip.itinerary.drag' | translate">drag_indicator</span>
+                        <button type="button" class="order-btn" [disabled]="i === 0"
+                          [attr.aria-label]="'trip.itinerary.move_up' | translate: { name: item.name }" [title]="'trip.itinerary.move_up_title' | translate"
+                          (click)="move(i, -1)">
+                          <span class="material-symbols-outlined" aria-hidden="true">arrow_upward</span>
+                        </button>
+                        <button type="button" class="order-btn" [disabled]="i === timelineItems().length - 1"
+                          [attr.aria-label]="'trip.itinerary.move_down' | translate: { name: item.name }" [title]="'trip.itinerary.move_down_title' | translate"
+                          (click)="move(i, 1)">
+                          <span class="material-symbols-outlined" aria-hidden="true">arrow_downward</span>
+                        </button>
                       </span>
-                    }
-                    <span class="timeline-drag-handle material-symbols-outlined" aria-hidden="true" title="Trascina per riordinare">drag_indicator</span>
-                    <button type="button" class="order-btn" [disabled]="first"
-                      [attr.aria-label]="'Sposta prima: ' + item.name" title="Sposta prima"
-                      (click)="move(i, -1)">
-                      <span class="material-symbols-outlined" aria-hidden="true">arrow_upward</span>
-                    </button>
-                    <button type="button" class="order-btn" [disabled]="last"
-                      [attr.aria-label]="'Sposta dopo: ' + item.name" title="Sposta dopo"
-                      (click)="move(i, 1)">
-                      <span class="material-symbols-outlined" aria-hidden="true">arrow_downward</span>
-                    </button>
-                  </div>
-                </div>
-
-                <h4 class="timeline-name">{{ item.name }}</h4>
-
-                @if (!item.hasLocation) {
-                  <div class="timeline-no-location">
-                    <p class="timeline-no-location-text">
-                      <span class="material-symbols-outlined" aria-hidden="true">location_off</span>
-                      Posizione mancante: aggiungila per avere le indicazioni.
+                    </div>
+                    <p class="iti-meta">
+                      <span class="timeline-time">{{ item.timeLabel || ('trip.itinerary.flexible' | translate) }}</span>
+                      @if (item.isDefaultTime) {
+                        <span class="timeline-time-default" [title]="'trip.itinerary.default_time_hint' | translate">{{ 'trip.itinerary.default_time' | translate }}</span>
+                      }
+                      <span> · {{ itemMeta(item) }}</span>
+                      @if (item.isCompleted) {
+                        <span class="badge-completed"> · {{ 'live.guide.status.done' | translate }}</span>
+                      }
+                      @if (item.isSkipped) {
+                        <span class="badge-skipped"> · {{ 'live.guide.status.skipped' | translate }}</span>
+                      }
                     </p>
-                    <app-poi-locate [query]="locateQuery(item)" [near]="near()" [stopName]="item.name" (located)="located(item, $event)" />
-                  </div>
-                }
-
-                @if (item.overlapsWith.length) {
-                  <p class="timeline-overlap" role="note">
-                    <span class="material-symbols-outlined" aria-hidden="true">warning</span>
-                    Orario sovrapposto con {{ item.overlapsWith.join(', ') }}
-                  </p>
-                }
-
-                @if (item.address) {
-                  <p class="timeline-address">
-                    <span class="material-symbols-outlined">location_on</span>
-                    {{ item.address }}
-                  </p>
-                }
-
-                @if (item.priceInfo || item.bookingInfo) {
-                  <div class="timeline-tags">
-                    @if (item.priceInfo) {
-                      <span class="meta-pill meta-pill--price">{{ item.priceInfo }}</span>
+                    @if (item.address) {
+                      <p class="iti-detail">
+                        <span class="material-symbols-outlined" aria-hidden="true">location_on</span>
+                        {{ item.address }}
+                      </p>
                     }
-                    @if (item.bookingInfo) {
-                      <span class="meta-pill meta-pill--booking">{{ item.bookingInfo }}</span>
+                    @if (item.priceInfo || item.bookingInfo) {
+                      <p class="iti-chips">
+                        @if (item.priceInfo) { <span class="meta-pill">{{ item.priceInfo }}</span> }
+                        @if (item.bookingInfo) { <span class="meta-pill meta-pill--warn">{{ item.bookingInfo }}</span> }
+                      </p>
+                    }
+                    @if (item.notes) {
+                      <p class="iti-detail iti-notes">{{ item.notes }}</p>
+                    }
+                    @if (item.overlapsWith.length) {
+                      <p class="timeline-overlap" role="note">
+                        <span class="material-symbols-outlined" aria-hidden="true">warning</span>
+                        {{ 'trip.itinerary.overlap' | translate: { names: item.overlapsWith.join(', ') } }}
+                      </p>
+                    }
+                    @if (!item.hasLocation) {
+                      <div class="timeline-no-location">
+                        <p class="timeline-no-location-text">
+                          <span class="material-symbols-outlined" aria-hidden="true">location_off</span>
+                          {{ 'trip.itinerary.no_location' | translate }}
+                        </p>
+                        <app-poi-locate [query]="locateQuery(item)" [near]="near()" [stopName]="item.name" (located)="located(item, $event)" />
+                      </div>
                     }
                   </div>
-                }
-
-                @if (item.notes) {
-                  <div class="timeline-notes-box">
-                    <span class="material-symbols-outlined">notes</span>
-                    <p>{{ item.notes }}</p>
-                  </div>
-                }
-
-                <div class="timeline-footer-row">
-                  <a [href]="navUrl(item.name, item.address)" target="_blank" rel="noopener" class="btn btn-secondary btn-sm">
-                    <span class="material-symbols-outlined">directions_car</span>
-                    Naviga
-                  </a>
-                  <button type="button" class="link-btn" (click)="editTime.emit(item)" [attr.aria-label]="'Orario: ' + item.name">
-                    <span class="material-symbols-outlined">schedule</span>
-                    Orario
-                  </button>
-                  <button type="button" class="link-btn" (click)="moveItem.emit(item)" [attr.aria-label]="'Sposta a un altro giorno: ' + item.name">
-                    <span class="material-symbols-outlined">event_repeat</span>
-                    Sposta
-                  </button>
-                  <button type="button" class="link-btn" (click)="unassignItem.emit(item)">
-                    <span class="material-symbols-outlined">undo</span>
-                    Sposta nel Backlog
-                  </button>
                 </div>
-              </div>
-            </li>
+                <div class="iti-actions">
+                  <a [href]="navUrl(item.name, item.address)" target="_blank" rel="noopener" class="iti-link"
+                    [attr.aria-label]="'live.guide.directions_label' | translate: { name: item.name }">{{ 'live.guide.directions' | translate }}</a>
+                  <button type="button" class="iti-link" (click)="editTime.emit(item)" [attr.aria-label]="'trip.itinerary.time_label' | translate: { name: item.name }">{{ 'trip.itinerary.time' | translate }}</button>
+                  <button type="button" class="iti-link" (click)="moveItem.emit(item)" [attr.aria-label]="'live.guide.move_label' | translate: { name: item.name }">{{ 'live.guide.move' | translate }}</button>
+                  <button type="button" class="iti-link" (click)="editItem.emit(item)" [attr.aria-label]="'trip.itinerary.edit_label' | translate: { name: item.name }">{{ 'trip.itinerary.edit' | translate }}</button>
+                  <button type="button" class="iti-link" (click)="unassignItem.emit(item)" [attr.aria-label]="'trip.itinerary.unassign_label' | translate: { name: item.name }">{{ 'trip.itinerary.unassign' | translate }}</button>
+                </div>
+              </li>
+            }
           }
         </ol>
       } @else {
-        <div class="empty-state-wrapper">
-          <app-empty-state
-            materialIcon="event_note"
-            title="Giorno {{ selectedDay() }} libero"
-            description="Nessuna tappa pianificata per questo giorno. Aggiungi attività o posti dove mangiare."
-            actionLabel="Pianifica dalle attività"
-            actionMaterialIcon="add"
-            (action)="addStep.emit()">
-          </app-empty-state>
+        <div class="iti-empty">
+          <span class="material-symbols-outlined" aria-hidden="true">event_available</span>
+          <p class="iti-empty-title">{{ 'trip.itinerary.empty_title' | translate: { day: selectedDay() } }}</p>
+          <p class="iti-empty-text">{{ 'trip.itinerary.empty_text' | translate }}</p>
         </div>
       }
 
-      <button type="button" class="new-trip-btn" (click)="addStep.emit()">
-        <span class="material-symbols-outlined">add</span>
-        Aggiungi tappa al Giorno {{ selectedDay() }}
+      <button type="button" app-button variant="secondary" [block]="true" class="iti-add" data-cy="itinerary-add" (click)="addStep.emit()">
+        <span class="material-symbols-outlined" aria-hidden="true">add</span>
+        {{ 'trip.itinerary.add' | translate }}
       </button>
-    </div>
-  </div>
+    </section>
 
+  </div>
 </div>

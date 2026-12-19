@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, Injector, afterNextRender, computed, effect, inject, signal, untracked } from '@angular/core';
+import { ChangeDetectionStrategy, Component, Injector, afterNextRender, computed, effect, inject, linkedSignal, signal, untracked } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, NavigationEnd, Router, RouterLink } from '@angular/router';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
@@ -65,6 +65,7 @@ import { TripAddKind, TripAddSheetComponent } from './components/trip-add-sheet/
 import { TripMenuSheetComponent } from './components/trip-menu-sheet/trip-menu-sheet.component';
 import { TripTodayCoverComponent } from './components/trip-today-cover/trip-today-cover.component';
 import { TripGroupSectionComponent } from './components/trip-group-section/trip-group-section.component';
+import { TripPollsStore } from '../trip-polls/data-access/trip-polls.store';
 import {
   MOBILE_BAR_SECTIONS,
   SECTION_ICONS,
@@ -241,7 +242,12 @@ export class TripDetailComponent {
   });
   protected readonly groupMembers = computed(() => this.group()?.members ?? []);
   protected readonly activeLogisticsTab = signal<LogisticsSubTab>('flights');
-  protected readonly selectedDay = signal(1);
+  /** Giorno di oggi durante il viaggio, altrimenti il primo: l'Itinerario si apre lì (#231). */
+  private readonly defaultDay = computed(() => {
+    const info = this.dayInfo();
+    return info?.state === 'during' ? info.dayNumber : 1;
+  });
+  protected readonly selectedDay = linkedSignal(() => this.defaultDay());
   protected readonly selectedFoodFilter = signal<FoodCategory | 'all'>('all');
   protected readonly foodSearchQuery = signal('');
   protected readonly activitySearchQuery = signal('');
@@ -337,13 +343,15 @@ export class TripDetailComponent {
     return recoverStops(t, info.state === 'before' ? 0 : info.dayNumber);
   });
 
-  protected readonly selectedDayFoodCount = computed(() =>
-    this.selectedDayTimelineItems().filter(i => i.type === 'food').length
-  );
+  /** Data di oggi dall'orologio dell'app (giorni dell'itinerario, scadenze dei voti). */
+  protected readonly today = computed(() => todayIso(this.clock.now()));
 
-  protected readonly selectedDayActivityCount = computed(() =>
-    this.selectedDayTimelineItems().filter(i => i.type === 'activity').length
-  );
+  /** Voti del viaggio (#235) per le tappe «da decidere» dell'itinerario (#231); la guida di Oggi li carica da sé. */
+  protected readonly polls = inject(TripPollsStore);
+  private readonly loadPolls = effect(() => {
+    const id = this.tripId();
+    if (id && this.section() === 'itinerario') untracked(() => this.polls.load(id));
+  });
 
   /** Punto di partenza della giornata selezionata (#181). */
   protected readonly selectedDayStart = computed<TripDayStart | null>(() =>
@@ -639,6 +647,12 @@ export class TripDetailComponent {
     } else {
       this.tripService.updatePlaceToEat(t.id, item.id, changes);
     }
+  }
+
+  /** Modifica della tappa dall'itinerario (#179): la modale dell'attività o del locale. */
+  protected editStop(item: TimelineItem): void {
+    if (item.type === 'activity') this.openActivityModal(item.raw as TripActivity);
+    else this.openPlaceModal(item.raw as TripPlaceToEat);
   }
 
   /** Modifica dell'orario dall'itinerario: stessa modale della pianificazione. */
