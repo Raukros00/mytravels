@@ -62,7 +62,7 @@ describe('In viaggio – homepage durante il viaggio', () => {
       cy.clock(DURING, ['Date']);
       cy.visit('/');
       cy.location('pathname').should('eq', `/trips/${trip.id}/oggi`);
-      cy.contains('h2', 'Giorno 2 di 3').should('be.visible');
+      cy.get('[data-cy="trip-header-meta"]').should('contain.text', 'Giorno 2 di 3');
       cy.get('[data-cy="live-now"]').should('contain.text', 'Colosseo');
 
       // La scelta non viene forzata alle navigazioni successive.

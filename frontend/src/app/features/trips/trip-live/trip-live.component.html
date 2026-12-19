@@ -1,8 +1,8 @@
-<div class="live-container">
+<div class="live-container mercato">
 
     @if (trip(); as t) {
       @if (ongoingTrips().length) {
-        <nav class="live-switch" aria-label="Viaggi in corso">
+        <nav class="live-switch" [attr.aria-label]="'live.guide.ongoing' | translate">
           @for (other of ongoingTrips(); track other.id) {
             <a class="live-switch-item" [class.live-switch-item--active]="other.id === t.id"
               [attr.aria-current]="other.id === t.id ? 'page' : null"
@@ -11,18 +11,13 @@
         </nav>
       }
 
+      <!-- Nome, giorno e data sono nella testata del viaggio (#227); qui l'ora e il meteo (#111). -->
       <header class="live-header">
-        <!-- Nome del viaggio e «torna ai viaggi» sono nella testata del viaggio (#227). -->
-        @if (dayInfo()?.state === 'during') {
-          <h2 class="live-day-title">{{ dayTitle() }}</h2>
-        } @else {
-          <h2 class="live-day-title">{{ t.destination }}</h2>
-        }
         <p class="live-date">
           <span>{{ todayLabel() }}</span>
           <span class="live-clock">· {{ clockLabel() }}</span>
           @if (clock.simulated()) {
-            <span class="live-simulated" title="Orario simulato con ?now= (solo fuori produzione)">orario simulato</span>
+            <span class="live-simulated" [title]="'live.guide.simulated_hint' | translate">{{ 'live.guide.simulated' | translate }}</span>
           }
         </p>
         @if (dayInfo()?.state === 'during') {
@@ -34,254 +29,340 @@
 
       @switch (dayInfo()?.state) {
         @case ('before') {
+          <!-- Di solito Oggi mostra nome e foto (app-trip-today-cover): questo resta per i link diretti alla guida. -->
           <section class="live-card live-message" data-cy="live-not-started">
             <span class="material-symbols-outlined live-message-icon" aria-hidden="true">luggage</span>
-            <h2>Il viaggio non è ancora iniziato</h2>
+            <h2>{{ 'trip.today.before_title' | translate }}</h2>
             <p>
-              @if (dayInfo()!.daysToStart === 1) { Si parte domani! } @else { Mancano {{ dayInfo()!.daysToStart }} giorni alla partenza. }
-              La guida della giornata sarà disponibile durante il viaggio.
+              {{ (dayInfo()!.daysToStart === 1 ? 'trip.today.tomorrow' : 'trip.today.days_to_start') | translate: { days: dayInfo()!.daysToStart } }}
+              {{ 'trip.today.before_hint' | translate }}
             </p>
-            <a class="btn btn-primary btn-lg live-wide" [routerLink]="['/trips', t.id, 'itinerario']">Apri l'itinerario</a>
+            <a app-button variant="secondary" size="s" [routerLink]="['/trips', t.id, 'itinerario']">{{ 'trip.today.open_itinerary' | translate }}</a>
           </section>
         }
 
         @case ('after') {
           <section class="live-card live-message" data-cy="live-ended">
             <span class="material-symbols-outlined live-message-icon" aria-hidden="true">flag</span>
-            <h2>Il viaggio è finito</h2>
-            <p>Speriamo sia andato tutto bene! Itinerario, spese e ricordi restano nelle sezioni del viaggio.</p>
-            <a class="btn btn-primary btn-lg live-wide" [routerLink]="['/trips', t.id, 'itinerario']">Apri l'itinerario</a>
+            <h2>{{ 'trip.today.after_title' | translate }}</h2>
+            <p>{{ 'trip.today.after_hint' | translate }}</p>
+            <a app-button variant="secondary" size="s" [routerLink]="['/trips', t.id, 'itinerario']">{{ 'trip.today.open_itinerary' | translate }}</a>
           </section>
         }
 
         @case ('during') {
-          <app-live-location [stops]="arrivalStops()" [focusId]="live().focus?.id ?? null" (arrived)="onArrived($event)" />
+          <div class="today-grid">
+            <div class="today-lead">
+              @switch (live().phase) {
+                @case ('empty') {
+                  <section class="live-card live-message" data-cy="live-empty">
+                    <span class="material-symbols-outlined live-message-icon" aria-hidden="true">beach_access</span>
+                    <h2>{{ 'live.guide.empty_title' | translate }}</h2>
+                    <p>{{ 'live.guide.empty_text' | translate }}</p>
+                    @if (backlog().length) {
+                      <ul class="live-backlog">
+                        @for (idea of backlog(); track idea.type + idea.id) {
+                          <li class="live-backlog-item">
+                            <span class="live-backlog-icon" aria-hidden="true">
+                              <span class="material-symbols-outlined">{{ idea.type === 'food' ? 'restaurant' : 'attractions' }}</span>
+                            </span>
+                            <span class="live-backlog-name">{{ idea.name }}</span>
+                            <button type="button" class="live-pill" (click)="addToToday(idea)">{{ 'live.guide.add_today' | translate }}</button>
+                          </li>
+                        }
+                      </ul>
+                    }
+                    <a app-button variant="secondary" size="s" [routerLink]="['/trips', t.id, 'itinerario']">{{ 'trip.today.open_itinerary' | translate }}</a>
+                  </section>
+                }
 
-          <app-live-suggestions [result]="suggestions()" [urlFor]="suggestionUrl" [placeUrl]="placeUrl"
-            (act)="onSuggestionAction($event)" (pick)="onSuggestionPick($event)" />
+                @case ('finished') {
+                  <section class="live-card live-message live-finished" data-cy="live-finished">
+                    <span class="material-symbols-outlined live-message-icon" aria-hidden="true">celebration</span>
+                    <h2>{{ 'live.guide.finished_title' | translate }}</h2>
+                    <p class="live-finished-counts">{{ finishedCounts() }}</p>
 
-          @switch (live().phase) {
-            @case ('empty') {
-              <section class="live-card live-message" data-cy="live-empty">
-                <span class="material-symbols-outlined live-message-icon" aria-hidden="true">beach_access</span>
-                <h2>Oggi non c'è niente in programma</h2>
-                <p>Giornata libera: goditela! Oppure scegli qualcosa dalle idee non ancora pianificate.</p>
-                @if (backlog().length) {
-                  <ul class="live-backlog">
-                    @for (idea of backlog(); track idea.type + idea.id) {
-                      <li class="live-backlog-item">
-                        <span class="material-symbols-outlined" aria-hidden="true">{{ idea.type === 'food' ? 'restaurant' : 'attractions' }}</span>
-                        <span class="live-backlog-name">{{ idea.name }}</span>
-                        <button type="button" class="btn btn-secondary btn-sm" (click)="addToToday(idea)">Aggiungi a oggi</button>
+                    @if (leftToday().length) {
+                      <div class="live-review" data-cy="live-review">
+                        <p class="live-review-text">
+                          {{ (leftToday().length === 1 ? 'live.guide.left_one' : 'live.guide.left_other') | translate: { count: leftToday().length } }}
+                          <strong>{{ leftTodayNames() }}</strong>. {{ 'live.guide.left_move' | translate }}
+                        </p>
+                        <ul class="live-review-list">
+                          @for (s of leftToday(); track s.id) {
+                            <li>
+                              <span>{{ s.item.name }}</span>
+                              <button type="button" class="live-pill" (click)="openMove(s.item)">{{ 'live.guide.move' | translate }}</button>
+                            </li>
+                          }
+                        </ul>
+                      </div>
+                    }
+
+                    @if (t.accommodation?.name) {
+                      <div class="live-home">
+                        <span class="live-backlog-icon" aria-hidden="true"><span class="material-symbols-outlined">hotel</span></span>
+                        <div class="live-home-text">
+                          <strong>{{ 'live.guide.back_home' | translate }}</strong>
+                          <span>{{ t.accommodation!.name }}@if (t.accommodation!.address) { · {{ t.accommodation!.address }} }</span>
+                        </div>
+                        <a class="live-pill" target="_blank" rel="noopener" data-cy="live-home-directions"
+                          [href]="homeDirections()">{{ 'live.guide.directions' | translate }}</a>
+                      </div>
+                    }
+
+                    @if (dayInfo()!.isLastDay) {
+                      <p class="live-tomorrow">{{ 'live.guide.last_day' | translate }}</p>
+                    } @else if (tomorrowStops().length) {
+                      <p class="live-tomorrow" data-cy="live-tomorrow">
+                        <strong>{{ 'live.guide.tomorrow' | translate }}</strong> ({{ tomorrowLabel() }}):
+                        @for (s of tomorrowStops(); track s.type + s.id; let last = $last) {
+                          {{ s.timeLabel ? s.timeLabel + ' ' : '' }}{{ s.name }}{{ last ? '' : ', ' }}
+                        }
+                      </p>
+                    } @else {
+                      <p class="live-tomorrow">{{ 'live.guide.tomorrow_empty' | translate: { date: tomorrowLabel() } }}</p>
+                    }
+                  </section>
+                }
+
+                @default {
+                  @if (live().focus; as stop) {
+                    <!-- Adesso: la tappa in corso o la prossima, con Fatto, Salta e Indicazioni (#103, #106) -->
+                    <section class="live-now" data-cy="live-now" [class.live-now--next]="live().focusKind === 'next'"
+                      aria-labelledby="live-now-name">
+                      <div class="now-hero">
+                        <span class="now-plate now-plate--outer" aria-hidden="true"></span>
+                        <span class="now-plate now-plate--inner" aria-hidden="true"></span>
+                        <p class="now-top">
+                          <app-tag kind="now">{{ 'live.guide.now' | translate }}</app-tag>
+                          <span class="live-now-label">{{ focusTiming() }}</span>
+                        </p>
+                        @if (stop.times; as times) {
+                          <p class="now-time" aria-hidden="true">{{ times.start }}</p>
+                        }
+                        <h2 id="live-now-name" class="live-now-name" [class.live-now-name--big]="!stop.times">{{ stop.item.name }}</h2>
+                        <p class="now-meta">
+                          <span class="material-symbols-outlined" aria-hidden="true">{{ stop.item.type === 'food' ? 'restaurant' : 'schedule' }}</span>
+                          <span>
+                            {{ stop.item.timeLabel || ('live.guide.no_time' | translate) }}
+                            @if (stop.item.isDefaultTime) { <span class="live-hint">({{ 'live.guide.default_time' | translate }})</span> }
+                            @if (bookedFor(stop); as people) { · {{ 'live.guide.booked_for' | translate: { count: people } }} }
+                          </span>
+                        </p>
+                        @if (stop.item.address) {
+                          <p class="now-meta">
+                            <span class="material-symbols-outlined" aria-hidden="true">location_on</span>
+                            <span>{{ stop.item.address }}</span>
+                          </p>
+                        }
+                        @if (leg(stop)?.walk; as walk) {
+                          <p class="now-meta live-walk" data-cy="live-walk">
+                            <span class="material-symbols-outlined" aria-hidden="true">directions_walk</span>
+                            <span>{{ walk }} {{ legFromKey(stop) | translate }}</span>
+                          </p>
+                        }
+                        @if (leg(stop)?.fromStart && leg(stop)!.mode !== 'walking') {
+                          <!-- #181 Dalla partenza della giornata con il mezzo scelto (in auto la stima a piedi non serve) -->
+                          <p class="now-meta" data-cy="live-start-leg">
+                            <span class="material-symbols-outlined" aria-hidden="true">{{ leg(stop)!.mode === 'driving' ? 'directions_car' : 'directions_transit' }}</span>
+                            <span>{{ ('live.directions.mode_' + leg(stop)!.mode) | translate }} {{ 'live.directions.from_start' | translate }}</span>
+                          </p>
+                        }
+
+                        <div class="live-actions">
+                          <button type="button" class="live-action live-action--done" (click)="markDone(stop)">
+                            <span class="material-symbols-outlined" aria-hidden="true">check_circle</span>
+                            {{ 'live.guide.done' | translate }}
+                          </button>
+                          <button type="button" class="live-action" (click)="skip(stop)">
+                            <span class="material-symbols-outlined" aria-hidden="true">redo</span>
+                            {{ 'live.guide.skip' | translate }}
+                          </button>
+                          <a class="live-action" target="_blank" rel="noopener" data-cy="live-directions" [href]="stopDirections(stop)">
+                            <span class="material-symbols-outlined" aria-hidden="true">near_me</span>
+                            {{ 'live.guide.directions' | translate }}
+                          </a>
+                        </div>
+                      </div>
+
+                      <div class="now-extra">
+                        @if (stop.item.notes) {
+                          <p class="live-now-notes">{{ stop.item.notes }}</p>
+                        }
+                        @let ticketsUrl = bookingUrl(stop);
+                        @if (stop.item.priceInfo || stop.item.bookingInfo || ticketsUrl) {
+                          <p class="live-now-chips">
+                            @if (stop.item.priceInfo) { <span class="live-chip">{{ stop.item.priceInfo }}</span> }
+                            @if (stop.item.bookingInfo) { <span class="live-chip live-chip--warn">{{ stop.item.bookingInfo }}</span> }
+                            @if (ticketsUrl; as url) {
+                              <a class="live-chip" [href]="url" target="_blank" rel="noopener">{{ 'live.guide.tickets' | translate }}</a>
+                            }
+                          </p>
+                        }
+                        <div class="live-maps" role="group" data-cy="live-maps" [attr.aria-label]="'live.directions.app_label' | translate">
+                          <span class="live-maps-label">{{ 'live.directions.with' | translate }}</span>
+                          @for (app of maps.apps; track app) {
+                            <button type="button" class="live-maps-app" [class.live-maps-app--active]="maps.app() === app"
+                              [attr.aria-pressed]="maps.app() === app" [attr.data-app]="app" (click)="chooseMapsApp(app)">{{ mapsLabels[app] }}</button>
+                          }
+                        </div>
+                        <button type="button" class="live-move-link" (click)="openMove(stop.item)">
+                          <span class="material-symbols-outlined" aria-hidden="true">event_repeat</span>
+                          {{ 'live.guide.move_other_day' | translate }}
+                        </button>
+                      </div>
+                    </section>
+                  }
+
+                  @if (live().upNext.length) {
+                    <section class="live-card live-after" data-cy="live-after" aria-labelledby="live-after-title">
+                      <h3 id="live-after-title" class="live-section-title">{{ 'live.guide.after' | translate }}</h3>
+                      <ul class="live-after-list">
+                        @for (next of live().upNext; track next.id) {
+                          <li class="live-after-item">
+                            <span class="live-after-time">{{ next.item.timeLabel || '—' }}</span>
+                            <span class="live-after-name">{{ next.item.name }}</span>
+                          </li>
+                        }
+                      </ul>
+                    </section>
+                  }
+                }
+              }
+
+              <app-live-location [stops]="arrivalStops()" [focusId]="live().focus?.id ?? null" (arrived)="onArrived($event)" />
+
+              <app-live-suggestions [result]="suggestions()" [urlFor]="suggestionUrl" [placeUrl]="placeUrl"
+                (act)="onSuggestionAction($event)" (pick)="onSuggestionPick($event)" />
+            </div>
+
+            <!-- Mappa e riepilogo: su desktop a destra; su telefono la mappa sopra le tappe e le tessere sotto. -->
+            <aside class="today-side" [attr.aria-label]="'live.guide.summary' | translate">
+              @if (hasMapStops()) {
+                <!-- #228 Mappa delle tappe di oggi, subito sopra la giornata -->
+                <div class="today-map">
+                  @defer (on viewport) {
+                    <app-trip-stops-map [stops]="mapStops()" [center]="mapCenter()" />
+                  } @placeholder {
+                    <div class="live-map-placeholder" aria-hidden="true"></div>
+                  }
+                </div>
+              }
+
+              <div class="today-tiles" data-cy="today-tiles">
+                <a app-tile class="today-tile" tone="tint" badgeIcon="euro" badgeTone="secondary" data-cy="today-spent"
+                  [value]="spentLabel()" [text]="spentText()" [routerLink]="['/trips', t.id, 'spese']"></a>
+                @if (waitingPolls().length) {
+                  <button type="button" app-tile class="today-tile" badgeIcon="thumb_up" badgeTone="accent" data-cy="today-waiting"
+                    [value]="'' + waitingPolls().length"
+                    [text]="(waitingPolls().length === 1 ? 'live.guide.waiting_one' : 'live.guide.waiting_other') | translate"
+                    [attr.aria-expanded]="showWaiting()" aria-controls="today-waiting-list" (click)="toggleWaiting()"></button>
+                }
+                @if (returnDays() !== null) {
+                  <div app-tile class="today-tile today-tile--return" tone="filled" badgeIcon="flight_land" badgeTone="accent" data-cy="today-return"
+                    [value]="returnDays() === 0 ? '' : '' + returnDays()"
+                    [text]="(returnDays() === 0 ? 'live.guide.return_today' : returnDays() === 1 ? 'live.guide.return_one' : 'live.guide.return_other') | translate"></div>
+                }
+              </div>
+
+              @if (showWaiting() && waitingPolls().length) {
+                <section class="live-card today-waiting" id="today-waiting-list" data-cy="today-waiting-list" aria-labelledby="today-waiting-title">
+                  <h3 id="today-waiting-title" class="live-section-title">{{ 'live.guide.waiting_title' | translate }}</h3>
+                  <ol class="today-poll-list">
+                    @for (p of waitingPolls(); track p.id) {
+                      <li app-trip-poll-stop [poll]="p" [today]="today()" [saving]="polls.isSaving()(p.id)" (vote)="votePoll(p.id, $event)"></li>
+                    }
+                  </ol>
+                </section>
+              }
+            </aside>
+
+            @if (stops().length || todayPolls().length) {
+              <section class="live-day" data-cy="live-day" aria-labelledby="live-day-title">
+                <div class="live-day-head">
+                  <h2 id="live-day-title" class="live-section-title live-section-title--big">{{ 'live.guide.day_title' | translate }}</h2>
+                  @if (stops().length) {
+                    <span class="live-day-count" data-cy="live-day-count">{{ 'live.guide.done_count' | translate: { done: progress().done, total: progress().total } }}</span>
+                  }
+                </div>
+                @if (stops().length) {
+                  <app-progress-bar class="live-day-progress" tone="confirm" [value]="progress().percent"
+                    [label]="'live.guide.done_count' | translate: { done: progress().done, total: progress().total }" />
+                }
+                <ol class="live-timeline">
+                  @for (row of dayRows(); track row.key) {
+                    @if (row.poll; as p) {
+                      <li app-trip-poll-stop [poll]="p" [today]="today()" [saving]="polls.isSaving()(p.id)" (vote)="votePoll(p.id, $event)"></li>
+                    } @else if (row.stop; as stop) {
+                      @let status = statusOf(stop);
+                      <li class="live-timeline-item" [attr.data-status]="status">
+                        <div class="live-stop">
+                          <span class="live-dot" aria-hidden="true">
+                            @if (status === 'done') {
+                              <span class="material-symbols-outlined">check</span>
+                            } @else if (stop.times) {
+                              {{ stop.times.start }}
+                            } @else {
+                              <span class="material-symbols-outlined">{{ stop.item.type === 'food' ? 'restaurant' : 'attractions' }}</span>
+                            }
+                          </span>
+                          <span class="live-stop-body">
+                            <span class="live-timeline-name">{{ stop.item.name }}</span>
+                            <span class="live-stop-meta">
+                              <span class="live-status">{{ ('live.guide.status.' + status) | translate }}</span>
+                              @if (stopMeta(stop); as meta) { <span> · {{ meta }}</span> }
+                            </span>
+                            @if (leg(stop)?.walk; as walk) {
+                              <span class="live-timeline-walk" data-cy="live-timeline-walk">
+                                <span class="material-symbols-outlined" aria-hidden="true">directions_walk</span>
+                                {{ walk }} {{ legFromKey(stop) | translate }}
+                              </span>
+                            }
+                          </span>
+                        </div>
+                        <span class="live-item-actions">
+                          @if (status === 'done' || status === 'skipped') {
+                            <button type="button" class="live-undo" [attr.aria-label]="'live.guide.restore_label' | translate: { name: stop.item.name }"
+                              (click)="restore(stop)">{{ 'live.guide.restore' | translate }}</button>
+                          }
+                          @if (status === 'missed') {
+                            <button type="button" class="live-undo" [attr.aria-label]="'live.guide.mark_done_label' | translate: { name: stop.item.name }"
+                              (click)="markDone(stop)">{{ 'live.guide.mark_done' | translate }}</button>
+                          }
+                          @if (status !== 'done' && status !== 'skipped') {
+                            <a class="live-undo live-directions" target="_blank" rel="noopener" data-cy="live-stop-directions"
+                              [attr.aria-label]="'live.guide.directions_label' | translate: { name: stop.item.name }" [href]="stopDirections(stop)">{{ 'live.guide.directions' | translate }}</a>
+                          }
+                          @if (status !== 'done') {
+                            <button type="button" class="live-undo live-move" [attr.aria-label]="'live.guide.move_label' | translate: { name: stop.item.name }"
+                              (click)="openMove(stop.item)">{{ 'live.guide.move' | translate }}</button>
+                          }
+                        </span>
                       </li>
                     }
-                  </ul>
-                }
-                <a class="btn btn-outline btn-lg live-wide" [routerLink]="['/trips', t.id, 'itinerario']">Apri l'itinerario</a>
+                  }
+                </ol>
               </section>
             }
 
-            @case ('finished') {
-              <section class="live-card live-message live-finished" data-cy="live-finished">
-                <span class="live-message-emoji" aria-hidden="true">🎉</span>
-                <h2>Giornata completata</h2>
-                <p class="live-finished-counts">
-                  {{ live().doneCount }} {{ live().doneCount === 1 ? 'tappa fatta' : 'tappe fatte' }}
-                  @if (live().skippedCount) { · {{ live().skippedCount }} {{ live().skippedCount === 1 ? 'saltata' : 'saltate' }} }
-                  @if (live().remaining.length) { · {{ live().remaining.length }} {{ live().remaining.length === 1 ? 'rimasta' : 'rimaste' }} da fare }
-                </p>
-
-                @if (leftToday().length) {
-                  <div class="live-review" data-cy="live-review">
-                    <p class="live-review-text">
-                      Oggi {{ leftToday().length === 1 ? 'è rimasta 1 tappa' : 'sono rimaste ' + leftToday().length + ' tappe' }}:
-                      <strong>{{ leftTodayNames() }}</strong>. Vuoi spostarle?
-                    </p>
-                    <ul class="live-review-list">
-                      @for (s of leftToday(); track s.id) {
-                        <li>
-                          <span>{{ s.item.name }}</span>
-                          <button type="button" class="btn btn-secondary btn-sm" (click)="openMove(s.item)">Sposta</button>
-                        </li>
-                      }
-                    </ul>
-                  </div>
-                }
-
-                @if (t.accommodation?.name) {
-                  <div class="live-home">
-                    <span class="material-symbols-outlined" aria-hidden="true">hotel</span>
-                    <div class="live-home-text">
-                      <strong>Rientro all'alloggio</strong>
-                      <span>{{ t.accommodation!.name }}@if (t.accommodation!.address) { · {{ t.accommodation!.address }} }</span>
-                    </div>
-                    <a class="btn btn-secondary btn-sm" target="_blank" rel="noopener" data-cy="live-home-directions"
-                      [href]="homeDirections()">Indicazioni</a>
-                  </div>
-                }
-
-                @if (dayInfo()!.isLastDay) {
-                  <p class="live-tomorrow">Era l'ultimo giorno del viaggio. Buon rientro!</p>
-                } @else if (tomorrowStops().length) {
-                  <p class="live-tomorrow" data-cy="live-tomorrow">
-                    <strong>Domani</strong> ({{ tomorrowLabel() }}):
-                    @for (s of tomorrowStops(); track s.type + s.id; let last = $last) {
-                      {{ s.timeLabel ? s.timeLabel + ' ' : '' }}{{ s.name }}{{ last ? '' : ', ' }}
-                    }
-                  </p>
-                } @else {
-                  <p class="live-tomorrow">Domani ({{ tomorrowLabel() }}) non c'è ancora niente in programma.</p>
-                }
-              </section>
-            }
-
-            @default {
-              @if (live().focus; as stop) {
-                <section class="live-card live-now" data-cy="live-now" [class.live-now--next]="live().focusKind === 'next'"
-                  aria-labelledby="live-now-name">
-                  <p class="live-now-label">{{ focusTiming() }}</p>
-                  <h2 id="live-now-name" class="live-now-name">{{ stop.item.name }}</h2>
-                  <p class="live-now-meta">
-                    <span class="material-symbols-outlined" aria-hidden="true">{{ stop.item.type === 'food' ? 'restaurant' : 'schedule' }}</span>
-                    {{ stop.item.timeLabel || 'Senza orario' }}
-                    @if (stop.item.isDefaultTime) { <span class="live-hint">(orario indicativo)</span> }
-                  </p>
-                  @if (stop.item.address) {
-                    <p class="live-now-meta">
-                      <span class="material-symbols-outlined" aria-hidden="true">location_on</span>
-                      {{ stop.item.address }}
-                    </p>
-                  }
-                  @if (leg(stop)?.walk; as walk) {
-                    <p class="live-now-meta live-walk" data-cy="live-walk">
-                      <span class="material-symbols-outlined" aria-hidden="true">directions_walk</span>
-                      {{ walk }} {{ (leg(stop)!.fromHere ? 'live.directions.from_here' : leg(stop)!.fromStart ? 'live.directions.from_start' : leg(stop)!.fromHome ? 'live.directions.from_home' : 'live.directions.from_previous') | translate }}
-                    </p>
-                  }
-                  @if (leg(stop)?.fromStart && leg(stop)!.mode !== 'walking') {
-                    <!-- #181 Dalla partenza della giornata con il mezzo scelto (in auto la stima a piedi non serve) -->
-                    <p class="live-now-meta" data-cy="live-start-leg">
-                      <span class="material-symbols-outlined" aria-hidden="true">{{ leg(stop)!.mode === 'driving' ? 'directions_car' : 'directions_transit' }}</span>
-                      {{ ('live.directions.mode_' + leg(stop)!.mode) | translate }} {{ 'live.directions.from_start' | translate }}
-                    </p>
-                  }
-                  @if (stop.item.notes) {
-                    <p class="live-now-notes">{{ stop.item.notes }}</p>
-                  }
-                  <p class="live-now-chips">
-                    @if (stop.item.priceInfo) { <span class="live-chip">{{ stop.item.priceInfo }}</span> }
-                    @if (stop.item.bookingInfo) { <span class="live-chip live-chip--warn">{{ stop.item.bookingInfo }}</span> }
-                    @if (stop.item.type === 'activity' && $any(stop.item.raw).bookingUrl; as url) {
-                      <a class="live-chip" [href]="url" target="_blank" rel="noopener">Biglietti / prenotazione</a>
-                    }
-                  </p>
-
-                  <div class="live-actions">
-                    <button type="button" class="live-action live-action--done" (click)="markDone(stop)">
-                      <span class="material-symbols-outlined" aria-hidden="true">check_circle</span>
-                      Fatto
-                    </button>
-                    <button type="button" class="live-action" (click)="skip(stop)">
-                      <span class="material-symbols-outlined" aria-hidden="true">redo</span>
-                      Salta
-                    </button>
-                    <a class="live-action" target="_blank" rel="noopener" data-cy="live-directions" [href]="stopDirections(stop)">
-                      <span class="material-symbols-outlined" aria-hidden="true">directions</span>
-                      Indicazioni
-                    </a>
-                  </div>
-                  <div class="live-maps" role="group" data-cy="live-maps" [attr.aria-label]="'live.directions.app_label' | translate">
-                    <span class="live-maps-label">{{ 'live.directions.with' | translate }}</span>
-                    @for (app of maps.apps; track app) {
-                      <button type="button" class="live-maps-app" [class.live-maps-app--active]="maps.app() === app"
-                        [attr.aria-pressed]="maps.app() === app" [attr.data-app]="app" (click)="chooseMapsApp(app)">{{ mapsLabels[app] }}</button>
-                    }
-                  </div>
-                  <button type="button" class="live-move-link" (click)="openMove(stop.item)">
-                    <span class="material-symbols-outlined" aria-hidden="true">event_repeat</span>
-                    Sposta a un altro giorno
-                  </button>
-                </section>
-              }
-
-              @if (live().upNext.length) {
-                <section class="live-card live-after" data-cy="live-after" aria-labelledby="live-after-title">
-                  <h3 id="live-after-title" class="live-section-title">Dopo</h3>
-                  <ul class="live-after-list">
-                    @for (next of live().upNext; track next.id) {
-                      <li class="live-after-item">
-                        <span class="live-after-time">{{ next.item.timeLabel || '—' }}</span>
-                        <span class="live-after-name">{{ next.item.name }}</span>
-                      </li>
-                    }
-                  </ul>
-                </section>
-              }
-            }
-          }
-
-          @if (stops().length) {
-            @if (hasMapStops()) {
-              <!-- #228 Mappa delle tappe di oggi, subito sopra la giornata -->
-              @defer (on viewport) {
-                <app-trip-stops-map [stops]="mapStops()" [center]="mapCenter()" />
-              } @placeholder {
-                <div class="live-map-placeholder" aria-hidden="true"></div>
-              }
-            }
-            <section class="live-card live-day" data-cy="live-day" aria-labelledby="live-day-title">
-              <h3 id="live-day-title" class="live-section-title">Giornata</h3>
-              <ol class="live-timeline">
-                @for (stop of stops(); track stop.id) {
-                  <li class="live-timeline-item" [attr.data-status]="statusOf(stop)">
-                    <span class="live-dot" aria-hidden="true"></span>
-                    <span class="live-timeline-time">{{ stop.item.timeLabel || '—' }}</span>
-                    <span class="live-timeline-name">{{ stop.item.name }}</span>
-                    <span class="live-status">{{ statusLabels[statusOf(stop)] }}</span>
-                    @if (leg(stop)?.walk; as walk) {
-                      <span class="live-timeline-walk" data-cy="live-timeline-walk">
-                        <span class="material-symbols-outlined" aria-hidden="true">directions_walk</span>
-                        {{ walk }} {{ (leg(stop)!.fromHere ? 'live.directions.from_here' : leg(stop)!.fromStart ? 'live.directions.from_start' : leg(stop)!.fromHome ? 'live.directions.from_home' : 'live.directions.from_previous') | translate }}
+            @if (toRecover().length) {
+              <section class="live-card live-recover" data-cy="live-recover" aria-labelledby="live-recover-title">
+                <h3 id="live-recover-title" class="live-section-title">{{ 'live.guide.recover' | translate }}</h3>
+                <ul class="live-recover-list">
+                  @for (r of toRecover(); track r.type + r.id) {
+                    <li class="live-recover-item">
+                      <span class="live-recover-text">
+                        <span class="live-recover-name">{{ r.name }}</span>
+                        <span class="live-recover-meta">{{ (r.skipped ? 'live.guide.recover_skipped' : 'live.guide.recover_missed') | translate: { day: r.assignedDay } }}</span>
                       </span>
-                    }
-                    <span class="live-item-actions">
-                      @if (statusOf(stop) === 'done' || statusOf(stop) === 'skipped') {
-                        <button type="button" class="live-undo" [attr.aria-label]="'Segna di nuovo da fare: ' + stop.item.name"
-                          (click)="restore(stop)">Annulla</button>
-                      }
-                      @if (statusOf(stop) === 'missed') {
-                        <button type="button" class="live-undo" [attr.aria-label]="'Segna come fatta: ' + stop.item.name"
-                          (click)="markDone(stop)">Fatta</button>
-                      }
-                      @if (statusOf(stop) !== 'done' && statusOf(stop) !== 'skipped') {
-                        <a class="live-undo live-directions" target="_blank" rel="noopener" data-cy="live-stop-directions"
-                          [attr.aria-label]="'Indicazioni per ' + stop.item.name" [href]="stopDirections(stop)">Indicazioni</a>
-                      }
-                      @if (statusOf(stop) !== 'done') {
-                        <button type="button" class="live-undo live-move" [attr.aria-label]="'Sposta a un altro giorno: ' + stop.item.name"
-                          (click)="openMove(stop.item)">Sposta</button>
-                      }
-                    </span>
-                  </li>
-                }
-              </ol>
-            </section>
-          }
-
-          @if (toRecover().length) {
-            <section class="live-card live-recover" data-cy="live-recover" aria-labelledby="live-recover-title">
-              <h3 id="live-recover-title" class="live-section-title">Da recuperare</h3>
-              <ul class="live-recover-list">
-                @for (r of toRecover(); track r.type + r.id) {
-                  <li class="live-recover-item">
-                    <span class="live-recover-name">{{ r.name }}</span>
-                    <span class="live-recover-meta">Giorno {{ r.assignedDay }} · {{ r.skipped ? 'saltata' : 'non fatta' }}</span>
-                    <button type="button" class="btn btn-secondary btn-sm" (click)="openMove(r)">Sposta</button>
-                  </li>
-                }
-              </ul>
-            </section>
-          }
+                      <button type="button" class="live-pill" (click)="openMove(r)">{{ 'live.guide.move' | translate }}</button>
+                    </li>
+                  }
+                </ul>
+              </section>
+            }
+          </div>
         }
       }
 
@@ -289,9 +370,9 @@
       <app-move-undo-bar />
     } @else {
       <section class="live-card live-message">
-        <h2>Viaggio non trovato</h2>
-        <p>Il viaggio non esiste o non fai parte del suo gruppo.</p>
-        <a class="btn btn-primary btn-lg live-wide" routerLink="/trips">Tutti i viaggi</a>
+        <h2>{{ 'live.guide.not_found_title' | translate }}</h2>
+        <p>{{ 'live.guide.not_found_text' | translate }}</p>
+        <a app-button variant="primary" size="s" routerLink="/trips">{{ 'live.guide.all_trips' | translate }}</a>
       </section>
     }
 </div>

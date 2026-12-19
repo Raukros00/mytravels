@@ -1,0 +1,50 @@
+/* Tappa «da decidere» in stile Mercato: cerchio e pillola tratteggiati, proposte sotto la riga. */
+:host { display: block; list-style: none; font-family: var(--font-sans); color: var(--ink); }
+
+.tps__row {
+  position: relative; display: flex; align-items: center; width: 100%; min-height: 60px;
+  padding: 0; border: 0; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer;
+}
+.tps__row:focus-visible { outline: var(--ring-focus) solid var(--focus); outline-offset: 2px; border-radius: var(--radius-controllo); }
+
+.tps__circle {
+  position: relative; z-index: 1; flex-shrink: 0; width: 52px; height: 52px;
+  display: flex; align-items: center; justify-content: center;
+  border-radius: var(--radius-icona); border: var(--ring-tratteggio) dashed var(--dash);
+  background: var(--bg); color: var(--ink); font: 700 12px var(--font-sans);
+  box-shadow: 0 0 0 3px var(--tps-ring, var(--bg));
+}
+.tps__circle .material-symbols-outlined { font-size: 20px; }
+
+.tps__body {
+  flex: 1; min-width: 0; min-height: 60px; margin-left: -20px; padding: 8px 12px 8px 30px;
+  display: flex; flex-direction: column; justify-content: center; gap: 2px;
+  border-radius: var(--radius-controllo); border: var(--ring-tratteggio) dashed var(--dash);
+}
+.tps__name { font: 600 15px/1.3 var(--font-sans); overflow-wrap: anywhere; }
+.tps__meta { font: var(--type-didascalia); color: var(--ink-muted); }
+.tps__chevron { position: absolute; right: 12px; color: var(--ink-muted); }
+.tps__body { padding-right: 40px; }
+
+.tps__panel {
+  margin: var(--space-2) 0 0 32px; padding: var(--space-3) var(--space-4);
+  border-radius: var(--radius-contenitore); background: var(--card); box-shadow: var(--shadow-0);
+  display: flex; flex-direction: column; gap: var(--space-2);
+}
+.tps__count, .tps__empty { margin: 0; font: var(--type-didascalia); color: var(--ink-muted); }
+.tps__options { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: var(--space-2); }
+.tps__option { display: flex; align-items: center; gap: var(--space-3); min-height: 44px; }
+.tps__option-text { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.tps__option-name { font: 600 15px/1.3 var(--font-sans); overflow-wrap: anywhere; }
+.tps__option-meta { font: var(--type-didascalia); color: var(--ink-muted); }
+.tps__option--leading .tps__option-meta { color: var(--accent-strong); font-weight: 700; }
+
+.tps__vote {
+  flex-shrink: 0; display: inline-flex; align-items: center; gap: var(--space-1); min-height: 44px; padding: 0 16px;
+  border-radius: var(--radius-controllo); border: 0; background: var(--crema); color: var(--ink);
+  font: var(--type-etichetta); cursor: pointer;
+}
+.tps__vote .material-symbols-outlined { font-size: 18px; }
+.tps__vote--mine { background: var(--confirm); color: var(--on-confirm); }
+.tps__vote:disabled { opacity: .6; cursor: progress; }
+.tps__vote:focus-visible { outline: var(--ring-focus) solid var(--focus); outline-offset: 2px; }

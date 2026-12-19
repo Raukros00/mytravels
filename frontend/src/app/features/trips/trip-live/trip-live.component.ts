@@ -10,7 +10,7 @@ import { MapsPreferenceService } from '../../../core/services/maps-preference.se
 import { I18nService } from '../../../core/services/i18n.service';
 import { TripActivity, TripPlaceToEat } from '../../../core/models/trip.model';
 import { todayIso } from '../../../core/utils/date.utils';
-import { TimeRange, effectiveTimes } from '../../../core/utils/day-schedule.utils';
+import { TimeRange, effectiveTimes, toMinutes } from '../../../core/utils/day-schedule.utils';
 import {
   LiveStopInput,
   LiveStopStatus,
@@ -41,6 +41,15 @@ import { ArrivalStop } from '../../../core/utils/location.utils';
 import { LiveSuggestionsComponent, SuggestionActionEvent, SuggestionPickEvent } from './live-suggestions.component';
 import { TripStopsMapComponent } from '../trip-detail/components/trip-stops-map/trip-stops-map.component';
 import { dayMapLabels, dayMapPoints, pinStateFromLive } from '../trip-detail/trip-map.utils';
+import { TagComponent } from '../../../shared/components/tag/tag.component';
+import { TileComponent } from '../../../shared/components/tile/tile.component';
+import { ButtonComponent } from '../../../shared/components/button/button.component';
+import { ProgressBarComponent } from '../../../shared/components/progress-bar/progress-bar.component';
+import { TripPollStopComponent } from '../trip-polls/trip-poll-stop/trip-poll-stop.component';
+import { TripPollsStore } from '../trip-polls/data-access/trip-polls.store';
+import { TripPoll } from '../../../core/models/trip-poll.model';
+import { insertionIndex, isWaitingForMe, pendingMealPolls } from '../trip-polls/trip-poll.utils';
+import { daysToReturn, doneProgress, formatAmount, joinMeta, todaySpending } from './today-summary.utils';
 
 const DISMISSED_KEY = 'wb_live_dismissed';
 
@@ -64,14 +73,12 @@ interface LiveStop extends LiveStopInput {
   item: TimelineItem;
 }
 
-const STATUS_LABELS: Record<LiveStopStatus, string> = {
-  done: 'Fatta',
-  skipped: 'Saltata',
-  current: 'In corso',
-  next: 'Prossima',
-  todo: 'Da fare',
-  missed: 'Non segnata'
-};
+/** Una riga delle tappe di oggi: una tappa della giornata o un voto del pasto «da decidere» (#230). */
+interface DayRow {
+  key: string;
+  stop?: LiveStop;
+  poll?: TripPoll;
+}
 
 /**
  * Modalità "In viaggio" (#103): guida della giornata da usare in giro col telefono. Dal #227 è il contenuto della
@@ -83,12 +90,15 @@ const STATUS_LABELS: Record<LiveStopStatus, string> = {
  * #106: indicazioni con i mezzi pubblici nell'app di mappe del dispositivo e stima a piedi tra le tappe.
  * #111: meteo della giornata nell'intestazione (LiveWeatherComponent).
  * #109: uso offline (dati salvati, banner e modifiche in coda: OfflineBannerComponent, OfflineQueueService).
+ * #230: stile Mercato. «Adesso» nell'hero, «Le tappe di oggi» con le fatte spuntate e le tappe «da decidere» dei
+ * voti del pasto (#235), riepilogo con spesi oggi, voti che aspettano l'utente e giorni al ritorno.
  */
 @Component({
   selector: 'app-trip-live',
   standalone: true,
   imports: [RouterLink, TranslatePipe, TripMovePanelComponent, MoveUndoBarComponent, LiveSuggestionsComponent, LiveWeatherComponent,
-    OfflineBannerComponent, LiveLocationComponent, TripStopsMapComponent],
+    OfflineBannerComponent, LiveLocationComponent, TripStopsMapComponent, TagComponent, TileComponent, ButtonComponent,
+    ProgressBarComponent, TripPollStopComponent],
   // #108: posizione solo mentre la guida è aperta (il servizio si ferma con la pagina).
   providers: [LiveLocationService],
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -106,8 +116,7 @@ export class TripLiveComponent {
   private readonly location = inject(LiveLocationService);
   protected readonly maps = inject(MapsPreferenceService);
   protected readonly mapsLabels = MAPS_APP_LABELS;
-
-  protected readonly statusLabels = STATUS_LABELS;
+  protected readonly polls = inject(TripPollsStore);
 
   private readonly tripId = toSignal(
     this.route.paramMap.pipe(map(params => params.get('id'))),
@@ -125,7 +134,10 @@ export class TripLiveComponent {
    */
   private readonly loadTrip = effect(() => {
     const id = this.tripId();
-    if (id) this.tripService.prefetchForOffline(id);
+    if (id) {
+      this.tripService.prefetchForOffline(id);
+      this.polls.load(id);
+    }
   });
 
   protected readonly today = computed(() => todayIso(this.clock.now()));
@@ -252,14 +264,9 @@ export class TripLiveComponent {
 
   protected readonly leftTodayNames = computed(() => this.leftToday().map(s => s.item.name).join(', '));
 
-  protected readonly dayTitle = computed(() => {
-    const t = this.trip();
-    const info = this.dayInfo();
-    if (!t || !info) return '';
-    return `Giorno ${info.dayNumber} di ${info.totalDays} · ${t.destination}`;
-  });
+  private readonly locale = computed(() => (this.i18n.currentLang() === 'en' ? 'en-GB' : 'it-IT'));
 
-  protected readonly todayLabel = computed(() => longDate(this.today()));
+  protected readonly todayLabel = computed(() => longDate(this.today(), this.locale()));
 
   protected readonly clockLabel = computed(() => {
     const now = this.clock.now();
@@ -288,16 +295,111 @@ export class TripLiveComponent {
   protected readonly tomorrowLabel = computed(() => {
     const t = this.trip();
     const info = this.dayInfo();
-    return t && info ? longDate(tripDayDate(t.startDate, info.dayNumber + 1)) : '';
+    return t && info ? longDate(tripDayDate(t.startDate, info.dayNumber + 1), this.locale()) : '';
   });
 
-  protected focusTiming(): string {
+  /** «In corso», «La giornata inizia alle 09:00», «Prossima tappa tra 25 min». */
+  protected readonly focusTiming = computed(() => {
+    const lang = this.i18n.currentLang();
     const live = this.live();
     const stop = live.focus;
     if (!stop) return '';
-    if (live.focusKind === 'current') return stop.times ? 'Adesso' : 'Adesso · senza orario';
-    if (live.phase === 'before') return `La giornata inizia alle ${stop.times!.start}`;
-    return `Prossima tappa · ${formatWait(live.minutesToFocus ?? 0)}`;
+    if (live.focusKind === 'current') return this.translate.instant(stop.times ? 'live.guide.timing_current' : 'live.guide.timing_current_no_time');
+    if (live.phase === 'before' && stop.times) return this.translate.instant('live.guide.timing_starts', { time: stop.times.start });
+    return this.translate.instant('live.guide.timing_next', { wait: formatWait(live.minutesToFocus ?? 0, lang) });
+  });
+
+  /** «2 tappe fatte · 1 saltata · 1 rimasta da fare». */
+  protected readonly finishedCounts = computed(() => {
+    this.i18n.currentLang();
+    const live = this.live();
+    const count = (key: string, n: number) => this.translate.instant(`live.guide.${key}_${n === 1 ? 'one' : 'other'}`, { count: n });
+    return joinMeta([
+      count('count_done', live.doneCount),
+      live.skippedCount ? count('count_skipped', live.skippedCount) : null,
+      live.remaining.length ? count('count_remaining', live.remaining.length) : null
+    ]);
+  });
+
+  /** «2 di 5 fatte» e la barra (#230). */
+  protected readonly progress = computed(() => doneProgress(this.stops()));
+
+  /** Voti del pasto di oggi ancora da decidere (#235): tappe «da decidere» tra le tappe di oggi. */
+  protected readonly todayPolls = computed(() => {
+    const info = this.dayInfo();
+    return info?.state === 'during' ? pendingMealPolls(this.polls.polls(this.tripId()), info.dayNumber) : [];
+  });
+
+  /** Le tappe di oggi con i voti «da decidere» al loro orario. */
+  protected readonly dayRows = computed<DayRow[]>(() => {
+    const stops = this.stops();
+    const rows: DayRow[] = stops.map(stop => ({ key: stop.id, stop }));
+    const minutes = stops.map(s => (s.times ? toMinutes(s.times.start) : null));
+    // Dal più tardi, così gli indici delle tappe restano validi.
+    for (const poll of [...this.todayPolls()].reverse()) {
+      rows.splice(insertionIndex(minutes, poll), 0, { key: `poll:${poll.id}`, poll });
+    }
+    return rows;
+  });
+
+  /** Voti aperti del viaggio in cui l'utente non ha ancora votato («2 voti che aspettano te»). */
+  protected readonly waitingPolls = computed(() => this.polls.polls(this.tripId()).filter(isWaitingForMe));
+  protected readonly showWaiting = signal(false);
+
+  protected toggleWaiting(): void {
+    this.showWaiting.update(v => !v);
+  }
+
+  protected votePoll(pollId: string, optionId: string | null): void {
+    const id = this.tripId();
+    if (id) this.polls.vote(id, pollId, optionId);
+  }
+
+  /** Spesi oggi e quota a testa (#230), dalle spese del viaggio con la data di oggi. */
+  private readonly spending = computed(() => todaySpending(this.trip()?.expenses ?? [], this.today()));
+  private readonly currency = computed(() => this.trip()?.currency || 'EUR');
+  protected readonly spentLabel = computed(() => formatAmount(this.spending().total, this.currency(), this.locale()));
+  protected readonly spentText = computed(() => {
+    this.i18n.currentLang();
+    const s = this.spending();
+    return s.total
+      ? this.translate.instant('live.guide.spent_each', { amount: formatAmount(s.perPerson, this.currency(), this.locale()) })
+      : this.translate.instant('live.guide.spent');
+  });
+
+  /** Giorni al ritorno (riepilogo su desktop). */
+  protected readonly returnDays = computed(() => daysToReturn(this.dayInfo()));
+
+  /** Il sottotitolo di una tappa: orario, pasto, posti prenotati (#236) e note dell'attività. */
+  protected stopMeta(stop: LiveStop): string {
+    const raw = stop.item.raw;
+    const meal = stop.item.type === 'food' ? mealOf(raw as TripPlaceToEat) : null;
+    const people = this.bookedFor(stop);
+    return joinMeta([
+      stop.item.timeLabel,
+      meal ? this.translate.instant(`trip.polls.meals.${meal}`) : null,
+      people ? this.translate.instant('live.guide.booked_for', { count: people }) : null,
+      stop.item.type === 'activity' ? raw.notes : null
+    ]);
+  }
+
+  /** «prenotato per 4» (#236): posti prenotati del ristorante. */
+  protected bookedFor(stop: LiveStop): number | null {
+    return stop.item.type === 'food' ? (stop.item.raw as TripPlaceToEat).bookedFor ?? null : null;
+  }
+
+  /** Da dove parte la stima a piedi: posizione, partenza della giornata, alloggio o tappa precedente. */
+  protected legFromKey(stop: LiveStop): string {
+    const leg = this.leg(stop);
+    if (leg?.fromHere) return 'live.directions.from_here';
+    if (leg?.fromStart) return 'live.directions.from_start';
+    if (leg?.fromHome) return 'live.directions.from_home';
+    return 'live.directions.from_previous';
+  }
+
+  /** Link a biglietti o prenotazione di un'attività. */
+  protected bookingUrl(stop: LiveStop): string | null {
+    return stop.item.type === 'activity' ? (stop.item.raw as TripActivity).bookingUrl || null : null;
   }
 
   protected statusOf(stop: LiveStop): LiveStopStatus {
@@ -517,6 +619,7 @@ export class TripLiveComponent {
     const id = this.tripId();
     if (id) this.tripService.ensureTripLoaded(id);
     this.liveTrips.refresh().subscribe();
+    if (id) this.polls.load(id);
   }
 
   /** Fatto / saltato con l'endpoint della singola tappa: gli altri membri lo vedono al prossimo caricamento. */
@@ -595,15 +698,16 @@ function writeList(key: string, list: string[]): void {
 }
 
 /** "venerdì 3 luglio" da una data `yyyy-MM-dd`. */
-function longDate(iso: string): string {
+function longDate(iso: string, locale = 'it-IT'): string {
   const [y, m, d] = iso.split('-').map(Number);
-  return new Date(y, m - 1, d).toLocaleDateString('it-IT', { weekday: 'long', day: 'numeric', month: 'long' });
+  return new Date(y, m - 1, d).toLocaleDateString(locale, { weekday: 'long', day: 'numeric', month: 'long' });
 }
 
-/** "tra 45 min", "tra 1 h 30 min". */
-export function formatWait(minutes: number): string {
-  if (minutes < 60) return `tra ${minutes} min`;
+/** "tra 45 min", "tra 1 h 30 min" (in inglese "in 45 min"). */
+export function formatWait(minutes: number, lang = 'it'): string {
+  const prefix = lang === 'en' ? 'in' : 'tra';
+  if (minutes < 60) return `${prefix} ${minutes} min`;
   const h = Math.floor(minutes / 60);
   const m = minutes % 60;
-  return m ? `tra ${h} h ${m} min` : `tra ${h} h`;
+  return m ? `${prefix} ${h} h ${m} min` : `${prefix} ${h} h`;
 }
