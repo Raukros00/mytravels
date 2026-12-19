@@ -99,12 +99,12 @@
         }
 
         @case ('food') {
-          <app-trip-food-tab
-            [places]="t.placesToEat"
-            [activities]="t.activities"
-            [mapCenter]="mapCenter()"
-            [(searchQuery)]="foodSearchQuery"
-            [(filter)]="selectedFoodFilter"
+          <!-- Food (#232): voti del pasto, prenotati e provati, lista per distanza o per pasto -->
+          <app-trip-food-section
+            [trip]="t"
+            [members]="groupMembers()"
+            [currentUserId]="currentUserId()"
+            [days]="tripDaysNumbers()"
             (addPlace)="openPlaceModal()"
             (assignPlace)="openAssignDayModal($event, 'food')"
             (editPlace)="openPlaceModal($event)"
@@ -112,7 +112,8 @@
         }
 
         @case ('spese') {
-          <app-trip-expenses-tab
+          <!-- Spese (#233): saldo personale, Chiedi i soldi, chi deve a chi con Ricorda, tutte le spese -->
+          <app-trip-expenses-section
             [trip]="t"
             [members]="expenseMembers()"
             [currentUserId]="currentUserId()"

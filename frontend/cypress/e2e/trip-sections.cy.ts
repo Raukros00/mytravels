@@ -31,7 +31,8 @@ describe('Viaggio – sezioni e testata (#227)', () => {
     cy.get('app-tab-bar').should('not.be.visible');
 
     openSection('Food');
-    cy.contains('.section-title', 'Posti Dove Mangiare').should('be.visible');
+    cy.contains('[data-cy="trip-food"] h2', 'Food').should('be.visible');
+    cy.get('[data-cy="food-count"]').should('contain.text', '0 posti in lista');
     openSection('Spese');
     cy.contains('Nessuna spesa registrata').should('be.visible');
     openSection('Gruppo');

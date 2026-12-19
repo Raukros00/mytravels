@@ -1,6 +1,7 @@
 import { uniq } from '../support/e2e';
 import { GROUPS, TRIPS } from '../support/users';
 import { openSection, shouldBeInSection } from '../support/trip-sections';
+import { foodFilter, foodNames, foodRow, openFoodRow } from '../support/trip-food';
 
 /** Apre il dettaglio di un viaggio cercandolo per titolo tra quelli del gruppo. */
 function visitTripByTitle(groupName: string, title: string) {
@@ -38,7 +39,7 @@ describe('Dettaglio viaggio – dati demo (sola lettura)', () => {
     cy.get('.hero-cover-title').should('have.text', TRIPS.barcellona);
     cy.get('[data-cy="live-ended"]').should('be.visible');
     openSection('Food');
-    cy.get('.item-feed-title').should('have.length', 5);
+    foodNames().should('have.length', 5);
     openSection('Piano');
     cy.get('.item-feed-title').should('have.length', 6);
   });
@@ -59,11 +60,20 @@ describe('Dettaglio viaggio – dati demo (sola lettura)', () => {
 
   it('Food & Drink: elenco, ricerca e filtro per categoria', () => {
     openSection('Food');
-    cy.get('.item-feed-title').should('have.length', 5);
-    cy.get('.search-input').type('vermouth'); // specialità di Bar Mut
-    cy.get('.item-feed-title').should('have.length', 1).and('have.text', 'Bar Mut');
-    cy.get('.clear-search-btn').click();
-    cy.get('.item-feed-title').should('have.length', 5);
+    cy.get('[data-cy="food-count"]').should('contain.text', '5 posti in lista');
+    foodNames().should('have.length', 5);
+    foodFilter('all').should('have.attr', 'aria-pressed', 'true').and('contain.text', 'Tutto · 5');
+    cy.get('[data-cy="food-search"]').type('vermouth'); // specialità di Bar Mut
+    foodNames().should('have.length', 1).and('have.text', 'Bar Mut');
+    cy.get('button[aria-label="Cancella la ricerca"]').click();
+    foodNames().should('have.length', 5);
+    // Senza posizione del telefono l'ordine è per pasto e poi per nome.
+    cy.get('[data-cy="food-order"]').should('contain.text', 'Per pasto');
+    // Nessun posto prenotato: il filtro svuota la lista.
+    foodFilter('booked').click().should('have.attr', 'aria-pressed', 'true');
+    cy.get('[data-cy="food-empty"]').should('contain.text', 'Nessun posto corrisponde');
+    foodFilter('all').click();
+    foodNames().should('have.length', 5);
   });
 
   it('Attività: elenco e ricerca', () => {
@@ -167,10 +177,10 @@ describe('Dettaglio viaggio – modifiche', () => {
     savedTrip(tripId, t => expect(t.activities).to.have.length(0));
   });
 
-  it('aggiunge un locale, lo filtra per categoria e lo rimuove', () => {
+  it('aggiunge un locale, lo cerca, lo segna prenotato e provato e lo rimuove', () => {
     openSection('Food');
-    cy.contains('Nessun locale trovato').should('be.visible');
-    cy.get('.new-trip-btn').click();
+    cy.get('[data-cy="food-empty"]').should('contain.text', 'Nessun posto in lista');
+    cy.get('[data-cy="food-add"]').click();
 
     cy.dialog('Aggiungi Posto Dove Mangiare').within(() => {
       cy.get('#food_name').type('Del Cambio');
@@ -181,21 +191,41 @@ describe('Dettaglio viaggio – modifiche', () => {
       cy.contains('button', 'Salva Locale').click();
     });
     cy.toast('Posto "Del Cambio" aggiunto ai ristoranti!').should('be.visible');
-    cy.get('.item-feed-title').should('have.length', 1);
-    cy.contains('.item-feed-title', 'Del Cambio').should('be.visible');
+    foodNames().should('have.length', 1);
+    cy.contains('[data-cy="food-name"]', 'Del Cambio').should('be.visible');
+    foodRow('Del Cambio').should('contain.text', 'Cena').and('contain.text', 'Piazza Carignano');
     savedTrip(tripId, t => {
       expect(t.placesToEat).to.have.length(1);
       expect(t.placesToEat[0]).to.include({ name: 'Del Cambio', category: 'dinner', priceRange: '€€€€' });
     });
 
-    cy.get('.search-input').type('plin');
-    cy.get('.item-feed-title').should('have.length', 1);
-    cy.get('.clear-search-btn').click();
+    cy.get('[data-cy="food-search"]').type('plin');
+    foodNames().should('have.length', 1);
+    cy.get('[data-cy="food-search"]').clear().type('nessuno');
+    foodNames().should('have.length', 0);
+    cy.get('button[aria-label="Cancella la ricerca"]').click();
+
+    // Prenotato per 3 e provato (#236): si salvano con i loro endpoint e i filtri li contano.
+    openFoodRow('Del Cambio').within(() => {
+      cy.contains('Specialità').parent().should('contain.text', 'Agnolotti del plin');
+      cy.get('input[type="number"]').clear().type('3');
+      cy.contains('button', 'Segna prenotato').click();
+    });
+    cy.toast('Prenotazione salvata').should('be.visible');
+    foodRow('Del Cambio').should('contain.text', 'Prenotato per 3');
+    foodFilter('booked').should('contain.text', 'Prenotati · 1');
+    cy.apiUntil('admin', `/api/v1/trips/${tripId}/places-to-eat/status`, st => expect(st.places[0]).to.include({ booked: true, bookedFor: 3 }));
+    foodRow('Del Cambio').contains('button', 'Segna provato').click();
+    cy.toast('Segnato come provato').should('be.visible');
+    foodFilter('tried').should('contain.text', 'Provati · 1').click();
+    foodNames().should('have.length', 1);
+    foodFilter('all').click();
+    cy.apiUntil('admin', `/api/v1/trips/${tripId}/places-to-eat/status`, st => expect(st.places[0]).to.include({ tried: true, triedManually: true }));
 
     cy.on('window:confirm', () => true);
-    cy.contains('.item-feed-card', 'Del Cambio').find('button[title="Elimina locale"]').click();
+    openFoodRow('Del Cambio').find('button[aria-label="Elimina: Del Cambio"]').click();
     cy.toast('Locale rimosso.').should('be.visible');
-    cy.contains('.item-feed-title', 'Del Cambio').should('not.exist');
+    cy.contains('[data-cy="food-name"]', 'Del Cambio').should('not.exist');
     savedTrip(tripId, t => expect(t.placesToEat).to.have.length(0));
   });
 
@@ -254,12 +284,18 @@ describe('Dettaglio viaggio – modifiche', () => {
       cy.contains('button', 'Aggiungi spesa').click();
     });
     cy.toast('Spesa "Cena al Cambio" aggiunta!').should('be.visible');
-    cy.get('.exp-item-title').should('have.length', 1);
-    cy.contains('.exp-item-title', 'Cena al Cambio').should('be.visible');
-    cy.contains('.section-title', 'Saldi').should('be.visible');
+    cy.get('[data-cy="expense-title"]').should('have.length', 1);
+    cy.contains('[data-cy="expense-title"]', 'Cena al Cambio').should('be.visible');
+    cy.contains('[data-cy="expense-row"]', 'Cena al Cambio').should('contain.text', 'pagato da te').and('contain.text', 'Food');
+    cy.get('[data-cy="expenses-count"]').should('contain.text', '1 spesa · divise in parti uguali');
     // admin, sofia e marco: 90 € in tre, admin ha anticipato tutto → gli altri devono 30 € a testa
-    cy.contains('.section-title', 'Salda i conti').should('be.visible');
-    cy.get('.exp-transfer-amount').should('have.length', 2).each($a => expect($a.text()).to.match(/30[.,]00/));
+    cy.contains('h3', 'Chi deve a chi').should('be.visible');
+    cy.contains('[data-cy="debt-row"]', /Sofia ti deve 30\s€/).should('be.visible');
+    cy.contains('[data-cy="debt-row"]', /Marco ti deve 30\s€/).should('be.visible');
+    cy.get('[data-cy="expenses-hero"]').invoke('text').should('match', /Ti devono\s+60\s€\s+da 2 persone/);
+    cy.get('[data-cy="tile-total"]').invoke('text').should('match', /90\s€\s*spesi in tutto/);
+    cy.get('[data-cy="tile-per-person"]').invoke('text').should('match', /30\s€\s*a testa finora/);
+    cy.get('[data-cy="tile-food"]').should('contain.text', 'il 100%');
     savedExpenses(tripId, e => {
       expect(e).to.have.length(1);
       expect(e[0]).to.include({ title: 'Cena al Cambio', amount: 90 });
@@ -272,7 +308,7 @@ describe('Dettaglio viaggio – modifiche', () => {
       cy.contains('button', 'Salva modifiche').click();
     });
     cy.toast('Spesa aggiornata!').should('be.visible');
-    cy.contains('.exp-item', 'Cena al Cambio').find('.exp-item-sub').invoke('text').should('match', /120[.,]00/);
+    cy.contains('[data-cy="expense-row"]', 'Cena al Cambio').find('[data-cy="expense-amount"]').invoke('text').should('match', /^120\s€$/);
     savedExpenses(tripId, e => expect(e[0].amount).to.eq(120));
 
     // Eliminazione, dopo conferma

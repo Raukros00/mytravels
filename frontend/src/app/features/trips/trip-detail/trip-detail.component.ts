@@ -11,7 +11,6 @@ import { ClockService } from '../../../core/services/clock.service';
 import {
   AirportTransfer,
   FlightDetails,
-  FoodCategory,
   GeoPoint,
   TripActivity,
   TripDayStart,
@@ -28,11 +27,11 @@ import {
   buildDayTimeline,
   mealOf
 } from './trip-detail.utils';
-import { TripExpensesTabComponent } from './components/trip-expenses-tab/trip-expenses-tab.component';
+import { TripExpensesSectionComponent } from './sections/trip-expenses-section/trip-expenses-section.component';
 import { ExpenseFormValue, TripExpenseModalComponent } from './components/trip-expense-modal/trip-expense-modal.component';
 import { Transfer, buildExpenseMembers } from './components/trip-expenses-tab/trip-expenses.utils';
 import { TripItineraryComponent } from './components/trip-itinerary/trip-itinerary.component';
-import { TripFoodTabComponent } from './components/trip-food-tab/trip-food-tab.component';
+import { TripFoodSectionComponent } from './sections/trip-food-section/trip-food-section.component';
 import { TripActivitiesTabComponent } from './components/trip-activities-tab/trip-activities-tab.component';
 import { LogisticsSubTab, TripLogisticsTabComponent } from './components/trip-logistics-tab/trip-logistics-tab.component';
 import { NewActivityValue, TripActivityModalComponent } from './components/trip-activity-modal/trip-activity-modal.component';
@@ -84,10 +83,10 @@ import {
   standalone: true,
   imports: [
     RouterLink,
-    TripExpensesTabComponent,
+    TripExpensesSectionComponent,
     TripExpenseModalComponent,
     TripItineraryComponent,
-    TripFoodTabComponent,
+    TripFoodSectionComponent,
     TripActivitiesTabComponent,
     TripLogisticsTabComponent,
     TripActivityModalComponent,

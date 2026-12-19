@@ -1,6 +1,7 @@
 import { uniq } from '../support/e2e';
 import { GROUPS } from '../support/users';
 import { openSection } from '../support/trip-sections';
+import { openFoodRow } from '../support/trip-food';
 
 /**
  * #179 Modifica del viaggio (nome e dettagli), delle attività e dei ristoranti dopo la creazione.
@@ -162,7 +163,7 @@ describe('Modifica di attività e ristoranti', () => {
       });
       cy.reload();
       openSection('Food');
-      cy.get('button[aria-label="Modifica locale: Cervecería Catalana"]').click();
+      openFoodRow('Cervecería Catalana').find('button[aria-label="Modifica: Cervecería Catalana"]').click();
       cy.dialog('Modifica Locale').within(() => {
         cy.get('#food_name').should('have.value', 'Cervecería Catalana');
         cy.contains('Posizione sulla mappa').should('be.visible');
