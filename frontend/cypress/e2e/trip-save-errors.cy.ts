@@ -1,6 +1,7 @@
 import { uniq } from '../support/e2e';
 import { GROUPS } from '../support/users';
 import { flowAddTextMeta, flowDay, flowMeta, flowNext, flowPickDates, flowPickGroup, flowStep } from '../support/trip-flow';
+import { openSection } from '../support/trip-sections';
 
 /**
  * Salvataggi dei viaggi quando il backend risponde con un errore (simulato con cy.intercept):
@@ -8,10 +9,6 @@ import { flowAddTextMeta, flowDay, flowMeta, flowNext, flowPickDates, flowPickGr
  */
 
 const SERVER_ERROR = { statusCode: 500, body: { message: 'Errore simulato' } };
-
-function openTab(label: string) {
-  cy.contains('.trip-tab-btn', label).click().should('have.class', 'trip-tab-btn--active');
-}
 
 function savedTrip(id: string, assert: (trip: any) => void) {
   return cy.apiUntil('admin', `/api/v1/trips/${id}`, assert);
@@ -83,16 +80,17 @@ describe('Viaggi – creazione con errori del server', () => {
     cy.wait('@create').its('response.statusCode').should('eq', 201);
     cy.toast(`Viaggio "${title}" creato con successo!`).should('be.visible');
     cy.contains('a', 'Apri il viaggio').click();
-    cy.location('pathname').should('match', /^\/trips\/[0-9a-f-]{36}$/);
+    // Prima della partenza il viaggio si apre sull'Itinerario (#227).
+    cy.location('pathname').should('match', /^\/trips\/[0-9a-f-]{36}\/itinerario$/);
     cy.contains('h1', title).should('be.visible');
 
     // Una modifica subito dopo la creazione arriva al viaggio giusto.
     cy.intercept('POST', '/api/v1/trips/*/activities').as('addActivity');
-    openTab('Attività');
+    openSection('Piano');
     addActivity('Teatro Regio');
     cy.wait('@addActivity').its('response.statusCode').should('eq', 201);
     cy.location('pathname').then(path => {
-      savedTrip(path.split('/').pop()!, t => expect(t.activities.map((a: any) => a.name)).to.deep.eq(['Teatro Regio']));
+      savedTrip(path.split('/')[2], t => expect(t.activities.map((a: any) => a.name)).to.deep.eq(['Teatro Regio']));
     });
   });
 
@@ -126,7 +124,7 @@ describe('Viaggi – modifiche con errori del server', () => {
 
   it('un\'attività non salvata sparisce di nuovo e l\'utente viene avvisato', () => {
     cy.intercept('POST', '/api/v1/trips/*/activities', SERVER_ERROR).as('addActivity');
-    openTab('Attività');
+    openSection('Piano');
     addActivity('Mole Antonelliana');
     cy.wait('@addActivity');
     cy.toast('Non è stato possibile aggiungere l\'attrazione "Mole Antonelliana"').should('be.visible');
@@ -138,7 +136,7 @@ describe('Viaggi – modifiche con errori del server', () => {
   it('un\'eliminazione fallita rimette l\'attività al suo posto', () => {
     cy.api('admin', 'POST', `/api/v1/trips/${tripId}/activities`, { name: 'Museo del Cinema', category: 'museum' });
     cy.reload();
-    openTab('Attività');
+    openSection('Piano');
     cy.contains('.item-feed-title', 'Museo del Cinema').should('be.visible');
 
     cy.intercept('DELETE', '/api/v1/trips/*/activities/*', SERVER_ERROR).as('delete');
@@ -158,7 +156,7 @@ describe('Viaggi – modifiche con errori del server', () => {
       });
     });
     cy.reload();
-    openTab('Spese');
+    openSection('Spese');
     cy.contains('.exp-item', 'Bicerin').find('.exp-item-sub').invoke('text').should('match', /12[.,]00/);
 
     cy.intercept('PUT', '/api/v1/trips/*/expenses/*', SERVER_ERROR).as('update');
@@ -174,7 +172,7 @@ describe('Viaggi – modifiche con errori del server', () => {
 
   it('l\'alloggio non salvato torna ai dati precedenti', () => {
     cy.intercept('PUT', '/api/v1/trips/*/accommodation', SERVER_ERROR).as('save');
-    openTab('Logistica');
+    openSection('Piano');
     cy.contains('.filter-pill-btn', 'Alloggio').click();
     cy.contains('.sub-section-title', 'Struttura & Prenotazione').parent().find('button').click();
     cy.dialog('Dettagli Alloggio & Hotel').within(() => {
@@ -194,7 +192,7 @@ describe('Viaggi – modifiche con errori del server', () => {
       req.on('response', res => { res.setDelay(1500); });
     }).as('addActivity');
     cy.intercept('PUT', '/api/v1/trips/*/activities/*').as('updateActivity');
-    openTab('Attività');
+    openSection('Piano');
     addActivity('Parco del Valentino');
     cy.contains('.item-feed-card', 'Parco del Valentino').contains('button', 'Pianifica').click();
     cy.dialog('Pianifica nel Giorno').within(() => {

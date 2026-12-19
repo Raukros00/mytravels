@@ -1,17 +1,19 @@
-<div class="page-wrapper">
+<div class="page-wrapper trip-page">
   <div class="app-container detail-container">
 
-    <a routerLink="/trips" class="back-link">
-      <span class="material-symbols-outlined">arrow_back</span>
-      Tutti i viaggi
-    </a>
-
     @if (trip(); as t) {
-      <app-trip-hero
-        [trip]="t"
-        [status]="currentTripStatus()"
-        (share)="shareTrip()"
-        (edit)="isEditTripModalOpen.set(true)" />
+      <!-- Testata del viaggio (#227): nome, giorno, gruppo, mappa e menu; su desktop le schede delle sezioni -->
+      <app-trip-header
+        [title]="t.title"
+        [meta]="headerMeta() ? (headerMeta()!.key | translate: headerMeta()!.params) : ''"
+        [members]="groupMembers()"
+        [groupLink]="sectionLink('gruppo')"
+        [menuOpen]="isMenuOpen()"
+        (openMap)="openMap()"
+        (openMenu)="isMenuOpen.set(true)"
+        (add)="isAddSheetOpen.set(true)">
+        <app-trip-section-tabs tripTabs [tabs]="desktopTabs()" [label]="'trip.sections.label' | translate" />
+      </app-trip-header>
 
       @if (isProposalTrip()) {
         <!-- #203: è ancora una proposta, il gruppo vota meta e date. -->
@@ -20,84 +22,36 @@
           <span class="live-banner-text"><strong>È una proposta</strong> Il gruppo sta votando meta e date: apri la votazione</span>
           <span class="material-symbols-outlined" aria-hidden="true">chevron_right</span>
         </a>
-      } @else if (currentTripStatus() === 'ongoing') {
-        <!-- Viaggio in corso: la guida della giornata (#103) -->
-        <a class="live-banner" [routerLink]="['/trips', t.id, 'live']">
-          <span class="material-symbols-outlined" aria-hidden="true">near_me</span>
-          <span class="live-banner-text"><strong>Il viaggio è in corso</strong> Apri la guida di oggi</span>
-          <span class="material-symbols-outlined" aria-hidden="true">chevron_right</span>
-        </a>
       }
 
-      <!-- #109: offline e spese in attesa di sincronizzazione -->
-      <app-offline-banner [tripId]="t.id" />
-
-      <!-- #207: codice per far entrare altre persone (gli admin lo generano, i membri lo condividono) -->
-      @defer (on idle) {
-        <app-trip-join-code [tripId]="t.id" [isAdmin]="isGroupAdmin()" />
-      } @placeholder {
-        <div aria-hidden="true"></div>
+      @if (!showLiveGuide()) {
+        <!-- #109: offline e spese in attesa di sincronizzazione (la guida di Oggi ha il suo) -->
+        <app-offline-banner [tripId]="t.id" />
       }
 
-      <!-- Navigation Tabs Bar -->
-      <nav class="trip-tabs-nav" aria-label="Sezioni viaggio">
-        <button
-          type="button"
-          class="trip-tab-btn"
-          [class.trip-tab-btn--active]="activeTab() === 'itinerary'"
-          (click)="activeTab.set('itinerary')">
-          <span class="material-symbols-outlined">calendar_month</span>
-          <span>Itinerario</span>
-        </button>
-
-        <button
-          type="button"
-          class="trip-tab-btn"
-          [class.trip-tab-btn--active]="activeTab() === 'food'"
-          (click)="activeTab.set('food')">
-          <span class="material-symbols-outlined">restaurant</span>
-          <span>Food & Drink</span>
-          @if (t.placesToEat?.length) {
-            <span class="trip-tab-counter">{{ t.placesToEat?.length }}</span>
+      <!-- Ogni sezione monta per ora il contenuto di prima: le ridisegnano #230–#234 e #238. -->
+      @switch (section()) {
+        @case ('oggi') {
+          @if (showLiveGuide()) {
+            <!-- Durante il viaggio: la guida della giornata (#103) -->
+            @defer (on immediate) {
+              <app-trip-live />
+            } @placeholder {
+              <div class="section-placeholder" aria-hidden="true"></div>
+            }
+          } @else {
+            <!-- Prima della partenza e dopo il ritorno: nome del viaggio e foto di copertina -->
+            <app-trip-today-cover
+              [trip]="t"
+              [status]="currentTripStatus()"
+              [info]="dayInfo()"
+              [itineraryLink]="sectionLink('itinerario')"
+              (share)="shareTrip()"
+              (edit)="isEditTripModalOpen.set(true)" />
           }
-        </button>
+        }
 
-        <button
-          type="button"
-          class="trip-tab-btn"
-          [class.trip-tab-btn--active]="activeTab() === 'flights'"
-          (click)="activeTab.set('flights')">
-          <span class="material-symbols-outlined">flight_takeoff</span>
-          <span>Logistica</span>
-        </button>
-
-        <button
-          type="button"
-          class="trip-tab-btn"
-          [class.trip-tab-btn--active]="activeTab() === 'expenses'"
-          (click)="activeTab.set('expenses')">
-          <span class="material-symbols-outlined">payments</span>
-          <span>Spese</span>
-          @if (expensesCount()) {
-            <span class="trip-tab-counter">{{ expensesCount() }}</span>
-          }
-        </button>
-
-        <button
-          type="button"
-          class="trip-tab-btn"
-          [class.trip-tab-btn--active]="activeTab() === 'activities'"
-          (click)="activeTab.set('activities')">
-          <span class="material-symbols-outlined">explore</span>
-          <span>Attività</span>
-          @if (t.activities?.length) {
-            <span class="trip-tab-counter">{{ t.activities?.length }}</span>
-          }
-        </button>
-      </nav>
-
-      @switch (activeTab()) {
-        @case ('itinerary') {
+        @case ('itinerario') {
           @if (toRecover().length) {
             <!-- Tappe saltate o non fatte nei giorni passati (#112) -->
             <section class="recover-box" data-cy="planner-recover" aria-labelledby="recover-title">
@@ -153,16 +107,7 @@
             (deletePlace)="deletePlaceToEat($event)" />
         }
 
-        @case ('flights') {
-          <app-trip-logistics-tab
-            [trip]="t"
-            [(subTab)]="activeLogisticsTab"
-            (editFlights)="isFlightsModalOpen.set(true)"
-            (editHotel)="isAccommodationModalOpen.set(true)"
-            (editTransfers)="isTransfersModalOpen.set(true)" />
-        }
-
-        @case ('expenses') {
+        @case ('spese') {
           <app-trip-expenses-tab
             [trip]="t"
             [members]="expenseMembers()"
@@ -173,17 +118,45 @@
             (settle)="settleTransfer($event)" />
         }
 
-        @case ('activities') {
-          <app-trip-activities-tab
-            [activities]="t.activities"
-            [(searchQuery)]="activitySearchQuery"
-            (addActivity)="openActivityModal()"
-            (suggest)="openSuggestions()"
-            (editActivity)="openActivityModal($event)"
-            (assignActivity)="openAssignDayModal($event, 'activity')"
-            (deleteActivity)="deleteActivity($event)" />
+        @case ('gruppo') {
+          <app-trip-group-section
+            [tripId]="t.id"
+            [members]="groupMembers()"
+            [groupId]="group()?.id ?? null"
+            [groupName]="group()?.name ?? ''"
+            [currentUserId]="currentUserId()"
+            [isAdmin]="isGroupAdmin()" />
+        }
+
+        @case ('piano') {
+          <!-- Piano (#238): logistica e cose da vedere non ancora pianificate -->
+          <section class="plan-block" aria-labelledby="plan-logistics-title">
+            <h2 id="plan-logistics-title" class="plan-title">{{ 'trip.plan.logistics' | translate }}</h2>
+            <app-trip-logistics-tab
+              [trip]="t"
+              [(subTab)]="activeLogisticsTab"
+              (editFlights)="isFlightsModalOpen.set(true)"
+              (editHotel)="isAccommodationModalOpen.set(true)"
+              (editTransfers)="isTransfersModalOpen.set(true)" />
+          </section>
+
+          <section class="plan-block" aria-labelledby="plan-activities-title">
+            <h2 id="plan-activities-title" class="plan-title">{{ 'trip.plan.activities' | translate }}</h2>
+            <app-trip-activities-tab
+              [activities]="t.activities"
+              [(searchQuery)]="activitySearchQuery"
+              (addActivity)="openActivityModal()"
+              (suggest)="openSuggestions()"
+              (editActivity)="openActivityModal($event)"
+              (assignActivity)="openAssignDayModal($event, 'activity')"
+              (deleteActivity)="deleteActivity($event)" />
+          </section>
         }
       }
+
+      <!-- Telefono: la barra del viaggio al posto di quella dell'app (Oggi · Itinerario · + · Food · Spese) -->
+      <app-tab-bar [label]="'trip.sections.label' | translate" [items]="mobileBarItems()" [fab]="mobileBarFab()"
+        (fabClick)="isAddSheetOpen.set(true)" />
 
     } @else {
       <!-- Trip Not Found Card -->
@@ -199,6 +172,15 @@
 
   </div>
 </div>
+
+<!-- Foglio «+» e menu della testata (#227) -->
+@defer (when isAddSheetOpen()) {
+  <app-trip-add-sheet [isOpen]="isAddSheetOpen()" (close)="isAddSheetOpen.set(false)" (picked)="addFromSheet($event)" />
+}
+@defer (when isMenuOpen()) {
+  <app-trip-menu-sheet [isOpen]="isMenuOpen()" [groupLink]="sectionLink('gruppo')" [planLink]="sectionLink('piano')"
+    (close)="isMenuOpen.set(false)" (edit)="editFromMenu()" (share)="shareFromMenu()" />
+}
 
 <!-- Modals -->
 <app-trip-activity-modal
@@ -254,7 +236,10 @@
   <!-- Spostare le tappe tra i giorni (#112) -->
   <app-trip-move-panel [trip]="t" [stop]="movingStop()" (closed)="movingStop.set(null)" />
 }
-<app-move-undo-bar />
+@if (!showLiveGuide()) {
+  <!-- La guida di Oggi ha il suo -->
+  <app-move-undo-bar />
+}
 
 <app-trip-assign-modal
   [isOpen]="isAssignModalOpen()"

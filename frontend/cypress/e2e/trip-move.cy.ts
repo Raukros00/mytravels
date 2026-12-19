@@ -61,7 +61,7 @@ describe('Spostare le tappe tra i giorni', () => {
 
   it('ripasso di fine giornata: le tappe rimaste, il pannello con il giorno consigliato, lo spostamento e Annulla', () => {
     at(DAY1, '22:00');
-    cy.visit(`/trips/${trip.id}/live`);
+    cy.visit(`/trips/${trip.id}/oggi`);
     cy.get('[data-cy="live-review"]').within(() => {
       cy.contains('Oggi sono rimaste 2 tappe');
       cy.contains('strong', 'Colosseo, Fori Imperiali');
@@ -95,7 +95,7 @@ describe('Spostare le tappe tra i giorni', () => {
 
   it('Salta e "Da recuperare": nella guida e nel pianificatore; lo spostamento è visibile al gruppo', () => {
     at(DAY2, '10:00');
-    cy.visit(`/trips/${trip.id}/live`);
+    cy.visit(`/trips/${trip.id}/oggi`);
     // Le tappe non fatte di ieri sono da recuperare.
     cy.get('[data-cy="live-recover"]').within(() => {
       cy.contains('.live-recover-item', 'Colosseo').should('contain.text', 'Giorno 1 · non fatta');
@@ -108,8 +108,9 @@ describe('Spostare le tappe tra i giorni', () => {
 
     activityOf(trip.id, 'Vaticano', a => expect(a).to.include({ isSkipped: true }));
 
-    // Nel pianificatore: la lista "Da recuperare" con le saltate e le non fatte dei giorni passati.
-    cy.visit(`/trips/${trip.id}`);
+    // Nell'Itinerario (durante il viaggio /trips/:id apre Oggi, #227): la lista "Da recuperare" con le saltate
+    // e le non fatte dei giorni passati.
+    cy.visit(`/trips/${trip.id}/itinerario`);
     cy.get('[data-cy="planner-recover"]').within(() => {
       cy.contains('.recover-item', 'Vaticano').should('contain.text', 'Giorno 2 · saltata');
       cy.contains('.recover-item', 'Colosseo');
@@ -128,7 +129,7 @@ describe('Spostare le tappe tra i giorni', () => {
     // Un altro membro del gruppo lo vede al caricamento.
     cy.login('sofia');
     at(DAY2, '10:00');
-    cy.visit(`/trips/${trip.id}`);
+    cy.visit(`/trips/${trip.id}/itinerario`);
     cy.contains('button', 'Giorno 4').click();
     cy.contains('.timeline-entry', 'Fori Imperiali').find('.timeline-time').should('have.text', '16:00–18:00');
   });

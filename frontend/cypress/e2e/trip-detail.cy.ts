@@ -1,5 +1,6 @@
 import { uniq } from '../support/e2e';
 import { GROUPS, TRIPS } from '../support/users';
+import { openSection, shouldBeInSection } from '../support/trip-sections';
 
 /** Apre il dettaglio di un viaggio cercandolo per titolo tra quelli del gruppo. */
 function visitTripByTitle(groupName: string, title: string) {
@@ -12,10 +13,6 @@ function visitTripByTitle(groupName: string, title: string) {
       return cy.wrap(trip);
     }),
   );
-}
-
-function openTab(label: string) {
-  cy.contains('.trip-tab-btn', label).click().should('have.class', 'trip-tab-btn--active');
 }
 
 /** Attende che il viaggio salvato sul backend soddisfi `assert`. */
@@ -34,10 +31,16 @@ describe('Dettaglio viaggio – dati demo (sola lettura)', () => {
     visitTripByTitle(GROUPS.esploratori, TRIPS.barcellona);
   });
 
-  it('mostra l\'hero e i contatori delle tab', () => {
+  it('dopo il ritorno si apre l\'itinerario; Oggi mostra nome e foto, Food e Piano i loro elenchi', () => {
+    // Viaggio finito (settembre): /trips/:id porta all'Itinerario.
+    shouldBeInSection('Itinerario');
+    openSection('Oggi');
     cy.get('.hero-cover-title').should('have.text', TRIPS.barcellona);
-    cy.contains('.trip-tab-btn', 'Food & Drink').find('.trip-tab-counter').should('have.text', '5');
-    cy.contains('.trip-tab-btn', 'Attività').find('.trip-tab-counter').should('have.text', '6');
+    cy.get('[data-cy="live-ended"]').should('be.visible');
+    openSection('Food');
+    cy.get('.item-feed-title').should('have.length', 5);
+    openSection('Piano');
+    cy.get('.item-feed-title').should('have.length', 6);
   });
 
   it('l\'itinerario mostra un giorno per ogni data e le tappe del giorno', () => {
@@ -54,7 +57,7 @@ describe('Dettaglio viaggio – dati demo (sola lettura)', () => {
   });
 
   it('Food & Drink: elenco, ricerca e filtro per categoria', () => {
-    openTab('Food & Drink');
+    openSection('Food');
     cy.get('.item-feed-title').should('have.length', 5);
     cy.get('.search-input').type('vermouth'); // specialità di Bar Mut
     cy.get('.item-feed-title').should('have.length', 1).and('have.text', 'Bar Mut');
@@ -63,7 +66,7 @@ describe('Dettaglio viaggio – dati demo (sola lettura)', () => {
   });
 
   it('Attività: elenco e ricerca', () => {
-    openTab('Attività');
+    openSection('Piano');
     cy.contains('.section-title', 'Cose da Vedere & Fare').should('be.visible');
     cy.get('.item-feed-title').should('have.length', 6);
     cy.get('.search-input').type('picasso');
@@ -71,7 +74,7 @@ describe('Dettaglio viaggio – dati demo (sola lettura)', () => {
   });
 
   it('Logistica: voli, alloggio e trasporti', () => {
-    openTab('Logistica');
+    openSection('Piano');
     cy.contains('.flight-airline-name', 'Vueling').should('be.visible');
     cy.contains('VY6140').should('be.visible');
 
@@ -85,12 +88,12 @@ describe('Dettaglio viaggio – dati demo (sola lettura)', () => {
   });
 
   it('Spese: senza spese mostra lo stato vuoto', () => {
-    openTab('Spese');
+    openSection('Spese');
     cy.contains('Nessuna spesa registrata').should('be.visible');
   });
 
-  it('il link "Tutti i viaggi" torna alla lista', () => {
-    cy.contains('a', 'Tutti i viaggi').click();
+  it('«Torna ai viaggi» nella testata torna alla lista', () => {
+    cy.get('a[aria-label="Torna ai viaggi"]').click();
     cy.location('pathname').should('eq', '/trips');
   });
 });
@@ -109,7 +112,7 @@ describe('Dettaglio viaggio – modifiche', () => {
   });
 
   it('aggiunge un\'attività, la pianifica in un giorno e la rimuove', () => {
-    openTab('Attività');
+    openSection('Piano');
     cy.contains('Nessuna attrazione trovata').should('be.visible');
     cy.contains('button', 'Aggiungi Attrazione o Esperienza').click();
 
@@ -150,12 +153,12 @@ describe('Dettaglio viaggio – modifiche', () => {
     savedTrip(tripId, t => expect(t.activities[0]).to.include({ assignedDay: 2, startTime: '10:00', endTime: '12:00', timeSlot: '10:00 - 12:00' }));
 
     // Compare nell'itinerario del giorno 2
-    openTab('Itinerario');
+    openSection('Itinerario');
     cy.contains('.day-chip-btn', 'Giorno 2').click();
     cy.contains('.timeline-name', 'Museo Egizio').should('be.visible');
 
     // Rimozione, dopo conferma
-    openTab('Attività');
+    openSection('Piano');
     cy.on('window:confirm', () => true);
     cy.contains('.item-feed-card', 'Museo Egizio').find('button[title="Elimina attività"]').click();
     cy.toast('Attrazione rimossa dal viaggio.').should('be.visible');
@@ -164,7 +167,7 @@ describe('Dettaglio viaggio – modifiche', () => {
   });
 
   it('aggiunge un locale, lo filtra per categoria e lo rimuove', () => {
-    openTab('Food & Drink');
+    openSection('Food');
     cy.contains('Nessun locale trovato').should('be.visible');
     cy.get('.new-trip-btn').click();
 
@@ -177,7 +180,7 @@ describe('Dettaglio viaggio – modifiche', () => {
       cy.contains('button', 'Salva Locale').click();
     });
     cy.toast('Posto "Del Cambio" aggiunto ai ristoranti!').should('be.visible');
-    cy.contains('.trip-tab-btn', 'Food & Drink').find('.trip-tab-counter').should('have.text', '1');
+    cy.get('.item-feed-title').should('have.length', 1);
     cy.contains('.item-feed-title', 'Del Cambio').should('be.visible');
     savedTrip(tripId, t => {
       expect(t.placesToEat).to.have.length(1);
@@ -196,7 +199,7 @@ describe('Dettaglio viaggio – modifiche', () => {
   });
 
   it('salva i dettagli dell\'alloggio', () => {
-    openTab('Logistica');
+    openSection('Piano');
     cy.contains('.filter-pill-btn', 'Alloggio').click();
     cy.contains('.sub-section-title', 'Struttura & Prenotazione').parent().find('button').click();
 
@@ -212,7 +215,7 @@ describe('Dettaglio viaggio – modifiche', () => {
   });
 
   it('salva i voli di andata', () => {
-    openTab('Logistica');
+    openSection('Piano');
     cy.contains('.sub-section-title', 'Biglietti e Voli').parent().find('button').click();
     cy.dialog('Dettagli Voli A/R').within(() => {
       cy.get('input[formControlName="outAirline"]').clear().type('ITA Airways');
@@ -225,7 +228,7 @@ describe('Dettaglio viaggio – modifiche', () => {
   });
 
   it('salva le informazioni sui trasporti', () => {
-    openTab('Logistica');
+    openSection('Piano');
     cy.contains('.filter-pill-btn', 'Trasporti').click();
     cy.contains('.sub-section-title', 'Spostamenti Aeroporto').parent().find('button').click();
     cy.dialog('Spostamenti Aeroporto → Hotel').within(() => {
@@ -238,7 +241,7 @@ describe('Dettaglio viaggio – modifiche', () => {
   });
 
   it('registra una spesa divisa tra i membri, la modifica e la elimina', () => {
-    openTab('Spese');
+    openSection('Spese');
     cy.contains('Nessuna spesa registrata').should('be.visible');
     cy.contains('button', 'Aggiungi spesa').first().click();
 
@@ -250,7 +253,7 @@ describe('Dettaglio viaggio – modifiche', () => {
       cy.contains('button', 'Aggiungi spesa').click();
     });
     cy.toast('Spesa "Cena al Cambio" aggiunta!').should('be.visible');
-    cy.contains('.trip-tab-btn', 'Spese').find('.trip-tab-counter').should('have.text', '1');
+    cy.get('.exp-item-title').should('have.length', 1);
     cy.contains('.exp-item-title', 'Cena al Cambio').should('be.visible');
     cy.contains('.section-title', 'Saldi').should('be.visible');
     // admin, sofia e marco: 90 € in tre, admin ha anticipato tutto → gli altri devono 30 € a testa
@@ -282,13 +285,20 @@ describe('Dettaglio viaggio – modifiche', () => {
     savedExpenses(tripId, e => expect(e).to.have.length(0));
   });
 
-  it('il pulsante condividi copia il link del viaggio', () => {
+  it('condividi (menu della testata e foto di Oggi) copia il link del viaggio', () => {
     cy.window().then(win => {
       cy.stub(win.navigator.clipboard, 'writeText').as('copy').resolves();
     });
-    cy.get('.hero-share-btn').click();
+    cy.get('button[aria-label="Menu del viaggio"]').should('have.attr', 'aria-expanded', 'false').click();
+    cy.get('[role="dialog"]').contains('button', 'Condividi il link').click();
     cy.get('@copy').should('have.been.calledWithMatch', `/trips/${tripId}`);
     cy.toast('Link del viaggio copiato negli appunti!').should('be.visible');
+
+    // Prima della partenza Oggi mostra la foto di copertina con condividi.
+    openSection('Oggi');
+    cy.get('[data-cy="live-not-started"]').should('be.visible');
+    cy.get('.hero-share-btn').click();
+    cy.get('@copy').should('have.been.calledTwice');
   });
 });
 

@@ -113,7 +113,7 @@ export class LiveTripService {
       catchError(() => of([])),
       map(() => {
         const trip = this.preferredTrip();
-        return trip ? `/trips/${trip.id}/live` : fallback;
+        return trip ? `/trips/${trip.id}/oggi` : fallback;
       })
     );
   }

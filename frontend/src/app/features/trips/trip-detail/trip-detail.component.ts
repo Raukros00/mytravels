@@ -1,7 +1,8 @@
-import { ChangeDetectionStrategy, Component, computed, effect, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, Injector, afterNextRender, computed, effect, inject, signal, untracked } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
-import { ActivatedRoute, Router, RouterLink } from '@angular/router';
-import { Subscription, map } from 'rxjs';
+import { ActivatedRoute, NavigationEnd, Router, RouterLink } from '@angular/router';
+import { TranslatePipe, TranslateService } from '@ngx-translate/core';
+import { Subscription, filter, map } from 'rxjs';
 import { TripService } from '../../../core/services/trip.service';
 import { ToastService } from '../../../core/services/toast.service';
 import { GroupService } from '../../../core/services/group.service';
@@ -23,13 +24,10 @@ import {
 import { MapStopPoint } from '../../../shared/components/map/interactive-map.component';
 import {
   AssignDayResult,
-  DetailTab,
-  parseDetailTab,
   TimelineItem,
   buildDayTimeline,
   mealOf
 } from './trip-detail.utils';
-import { TripHeroComponent } from './components/trip-hero/trip-hero.component';
 import { TripExpensesTabComponent } from './components/trip-expenses-tab/trip-expenses-tab.component';
 import { ExpenseFormValue, TripExpenseModalComponent } from './components/trip-expense-modal/trip-expense-modal.component';
 import { Transfer, buildExpenseMembers } from './components/trip-expenses-tab/trip-expenses.utils';
@@ -59,14 +57,33 @@ import { TripMovePanelComponent } from '../trip-move/trip-move-panel.component';
 import { MoveUndoBarComponent } from '../trip-move/move-undo-bar.component';
 import { StopRef, recoverStops } from '../trip-move/stop-move.service';
 import { OfflineBannerComponent } from '../../../shared/components/offline-banner/offline-banner.component';
-import { TripJoinCodeComponent } from './components/trip-join-code/trip-join-code.component';
+import { I18nService } from '../../../core/services/i18n.service';
+import { TabBarComponent, TabBarFab, TabBarItem } from '../../../shared/components/tab-bar/tab-bar.component';
+import { TripLiveComponent } from '../trip-live/trip-live.component';
+import { TripHeaderComponent } from './components/trip-header/trip-header.component';
+import { TripSectionTab, TripSectionTabsComponent } from './components/trip-section-tabs/trip-section-tabs.component';
+import { TripAddKind, TripAddSheetComponent } from './components/trip-add-sheet/trip-add-sheet.component';
+import { TripMenuSheetComponent } from './components/trip-menu-sheet/trip-menu-sheet.component';
+import { TripTodayCoverComponent } from './components/trip-today-cover/trip-today-cover.component';
+import { TripGroupSectionComponent } from './components/trip-group-section/trip-group-section.component';
+import {
+  MOBILE_BAR_SECTIONS,
+  SECTION_ICONS,
+  TRIP_SECTIONS,
+  TripSection,
+  defaultTripSection,
+  formatDateRange,
+  formatLongDate,
+  parseTripSection,
+  sectionForTab,
+  tripHeaderMeta
+} from './trip-sections.utils';
 
 @Component({
   selector: 'app-trip-detail',
   standalone: true,
   imports: [
     RouterLink,
-    TripHeroComponent,
     TripExpensesTabComponent,
     TripExpenseModalComponent,
     TripItineraryComponent,
@@ -85,7 +102,15 @@ import { TripJoinCodeComponent } from './components/trip-join-code/trip-join-cod
     TripMovePanelComponent,
     OfflineBannerComponent,
     MoveUndoBarComponent,
-    TripJoinCodeComponent
+    TranslatePipe,
+    TabBarComponent,
+    TripLiveComponent,
+    TripHeaderComponent,
+    TripSectionTabsComponent,
+    TripAddSheetComponent,
+    TripMenuSheetComponent,
+    TripTodayCoverComponent,
+    TripGroupSectionComponent
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './trip-detail.component.html',
@@ -100,6 +125,9 @@ export class TripDetailComponent {
   private readonly authService = inject(AuthService);
   private readonly clock = inject(ClockService);
   private readonly maps = inject(MapsPreferenceService);
+  private readonly translate = inject(TranslateService);
+  private readonly i18n = inject(I18nService);
+  private readonly injector = inject(Injector);
 
   private readonly tripId = toSignal(
     this.route.paramMap.pipe(map(params => params.get('id'))),
@@ -131,7 +159,88 @@ export class TripDetailComponent {
     if (id) this.tripService.ensureTripLoaded(id);
   });
 
-  protected readonly activeTab = signal<DetailTab>(parseDetailTab(this.route.snapshot.queryParamMap.get('tab')) ?? 'itinerary');
+  /**
+   * Sezione aperta (#227): la rotta figlia `/trips/:id/<sezione>`; null su `/trips/:id`, che porta subito alla
+   * sezione predefinita (vedi `openDefaultSection`).
+   */
+  protected readonly section = toSignal(
+    this.router.events.pipe(
+      filter((e): e is NavigationEnd => e instanceof NavigationEnd),
+      map(() => this.childSection())
+    ),
+    { initialValue: this.childSection() }
+  );
+
+  /** Giorno del viaggio secondo l'orologio dell'app: prima, durante o dopo. */
+  protected readonly dayInfo = computed(() => {
+    const t = this.trip();
+    return t ? tripDayInfo(t.startDate, t.endDate, todayIso(this.clock.now())) : null;
+  });
+
+  /** Oggi durante il viaggio (non per le proposte): la guida della giornata (#103) al posto di nome e foto. */
+  protected readonly showLiveGuide = computed(() =>
+    this.section() === 'oggi' && this.dayInfo()?.state === 'during' && !this.isProposalTrip()
+  );
+
+  /**
+   * `/trips/:id` (link vecchi, notifiche, «Si parte per…» #198 con `?tab=`): la sezione del `?tab=` o quella
+   * predefinita, Oggi durante il viaggio e Itinerario prima e dopo. Senza lasciare la tappa nella cronologia.
+   */
+  private readonly openDefaultSection = effect(() => {
+    const t = this.trip();
+    const info = this.dayInfo();
+    if (!t || !info || this.section() !== null) return;
+    const tab = this.route.snapshot.queryParamMap.get('tab');
+    const target = isProposal(t) ? (sectionForTab(tab) ?? 'itinerario') : defaultTripSection(tab, info.state);
+    untracked(() => this.router.navigate([target], {
+      relativeTo: this.route,
+      replaceUrl: true,
+      queryParams: { tab: null },
+      queryParamsHandling: 'merge',
+      preserveFragment: true
+    }));
+  });
+
+  /** Fogli della testata e del «+» (#227). */
+  protected readonly isMenuOpen = signal(false);
+  protected readonly isAddSheetOpen = signal(false);
+
+  protected readonly sectionLink = (section: TripSection): readonly unknown[] => ['/trips', this.tripId(), section];
+
+  /** Schede su desktop: Oggi · Itinerario · Food · Spese · Gruppo · Piano. */
+  protected readonly desktopTabs = computed<TripSectionTab[]>(() => {
+    this.i18n.currentLang();
+    return TRIP_SECTIONS.map(s => ({ id: s, label: this.translate.instant(`trip.sections.${s}`), link: this.sectionLink(s) }));
+  });
+
+  /** Barra in basso su telefono: Oggi · Itinerario · [+] · Food · Spese. */
+  protected readonly mobileBarItems = computed<TabBarItem[]>(() => {
+    this.i18n.currentLang();
+    return MOBILE_BAR_SECTIONS.map(s => ({
+      id: s, label: this.translate.instant(`trip.sections.${s}`), icon: SECTION_ICONS[s], link: this.sectionLink(s)
+    }));
+  });
+
+  protected readonly mobileBarFab = computed<TabBarFab>(() => {
+    this.i18n.currentLang();
+    return { label: this.translate.instant('trip.add.fab') };
+  });
+
+  /** Riga sotto il nome: «Giorno 3 di 5 · sabato 14 novembre», o i giorni alla partenza e le date. */
+  protected readonly headerMeta = computed(() => {
+    const t = this.trip();
+    const info = this.dayInfo();
+    if (!t || !info) return null;
+    const locale = this.i18n.currentLang() === 'en' ? 'en-GB' : 'it-IT';
+    return tripHeaderMeta(info, formatLongDate(todayIso(this.clock.now()), locale), formatDateRange(t.startDate, t.endDate, locale));
+  });
+
+  /** Membri del gruppo del viaggio: avatar della testata e sezione Gruppo. */
+  protected readonly group = computed(() => {
+    const t = this.trip();
+    return t ? this.groupService.getGroupById(t.groupId) ?? null : null;
+  });
+  protected readonly groupMembers = computed(() => this.group()?.members ?? []);
   protected readonly activeLogisticsTab = signal<LogisticsSubTab>('flights');
   protected readonly selectedDay = signal(1);
   protected readonly selectedFoodFilter = signal<FoodCategory | 'all'>('all');
@@ -163,10 +272,8 @@ export class TripDetailComponent {
   protected readonly currentUserId = computed(() => this.authService.currentUser()?.id);
   /** Admin del gruppo del viaggio: genera e revoca il codice per unirsi (#207). */
   protected readonly isGroupAdmin = computed(() => {
-    const t = this.trip();
     const me = this.currentUserId();
-    if (!t || !me) return false;
-    return this.groupService.getGroupById(t.groupId)?.members.find(m => m.id === me)?.role === 'admin';
+    return !!me && this.groupMembers().find(m => m.id === me)?.role === 'admin';
   });
   protected readonly expenseMembers = computed(() => {
     const t = this.trip();
@@ -368,6 +475,39 @@ export class TripDetailComponent {
     this.router.navigate(['/trips']);
   }
 
+  private childSection(): TripSection | null {
+    return parseTripSection(this.route.snapshot.firstChild?.routeConfig?.path);
+  }
+
+  /** Foglio «+» del viaggio: apre la modale esistente della voce scelta. */
+  protected addFromSheet(kind: TripAddKind): void {
+    this.isAddSheetOpen.set(false);
+    switch (kind) {
+      case 'expense': this.openExpenseModal(); break;
+      case 'stop': this.openActivityModal(); break;
+      case 'place': this.openPlaceModal(); break;
+    }
+  }
+
+  protected editFromMenu(): void {
+    this.isMenuOpen.set(false);
+    this.isEditTripModalOpen.set(true);
+  }
+
+  protected shareFromMenu(): void {
+    this.isMenuOpen.set(false);
+    this.shareTrip();
+  }
+
+  /** «Apri la mappa»: la mappa del giorno nell'itinerario (durante il viaggio, quello di oggi). */
+  protected openMap(): void {
+    const info = this.dayInfo();
+    if (info?.state === 'during') this.selectedDay.set(info.dayNumber);
+    this.router.navigate(this.sectionLink('itinerario')).then(() =>
+      afterNextRender(() => document.getElementById('trip-map')?.scrollIntoView({ behavior: 'smooth', block: 'start' }),
+        { injector: this.injector }));
+  }
+
   /** Nome e dettagli del viaggio (#179): il toast di conferma arriva dopo la risposta del server. */
   protected saveTripDetails(val: TripEditValue): void {
     const t = this.trip();
@@ -486,8 +626,9 @@ export class TripDetailComponent {
     this.isAssignModalOpen.set(true);
   }
 
+  /** «Aggiungi una tappa» dall'itinerario: le cose da vedere da pianificare sono in Piano. */
   protected openPlanFromBacklogModal(): void {
-    this.activeTab.set('activities');
+    this.router.navigate(this.sectionLink('piano'));
   }
 
   protected confirmAssignDay(result: AssignDayResult): void {

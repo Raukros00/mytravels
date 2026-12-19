@@ -1,15 +1,6 @@
 import { TripActivity, TripPlaceToEat } from '../../../core/models/trip.model';
 import { ScheduleStop, effectiveTimes, findOverlaps, formatTimeRange, sortDayStops } from '../../../core/utils/day-schedule.utils';
 
-export type DetailTab = 'itinerary' | 'expenses' | 'activities' | 'food' | 'flights' | 'hotel';
-
-const DETAIL_TABS: readonly DetailTab[] = ['itinerary', 'expenses', 'activities', 'food', 'flights', 'hotel'];
-
-/** Scheda richiesta nel link (`/trips/:id?tab=food`, es. dai «primi passi» dopo la creazione, #198); null se non valida. */
-export function parseDetailTab(value: string | null | undefined): DetailTab | null {
-  return DETAIL_TABS.find(t => t === value) ?? null;
-}
-
 export interface TimelineItem {
   id: string;
   type: 'activity' | 'food';

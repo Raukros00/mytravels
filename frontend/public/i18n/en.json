@@ -452,5 +452,66 @@
       "code_placeholder": "E.g. AB12CD34",
       "code_submit": "Continue"
     }
+  },
+  "trip": {
+    "header": {
+      "back": "Back to trips",
+      "during": "Day {{day}} of {{total}} · {{date}}",
+      "before": "In {{days}} days · {{range}}",
+      "tomorrow": "Leaving tomorrow · {{range}}",
+      "after": "Ended · {{range}}",
+      "group_label": "The group: {{names}}",
+      "add": "Add",
+      "open_map": "Open the map",
+      "menu": "Trip menu"
+    },
+    "sections": {
+      "label": "Trip sections",
+      "oggi": "Today",
+      "itinerario": "Itinerary",
+      "food": "Food",
+      "spese": "Expenses",
+      "gruppo": "Group",
+      "piano": "Plan"
+    },
+    "add": {
+      "title": "Add to the trip",
+      "fab": "Add an expense, stop or place",
+      "close": "Close",
+      "expense": "Expense",
+      "expense_meta": "Who paid and for whom",
+      "stop": "Stop",
+      "stop_meta": "A sight or an experience",
+      "place": "Place to eat",
+      "place_meta": "Restaurant, bar or market"
+    },
+    "menu": {
+      "title": "The trip",
+      "group_meta": "Who's coming and the join code",
+      "plan_meta": "Flights, stay and things to see",
+      "edit": "Edit the trip",
+      "share": "Share the link"
+    },
+    "today": {
+      "before_title": "The trip hasn't started yet",
+      "tomorrow": "You leave tomorrow!",
+      "days_to_start": "{{days}} days to go.",
+      "before_hint": "The day guide will be available during the trip.",
+      "after_title": "The trip is over",
+      "after_hint": "We hope it all went well! Itinerary, expenses and memories stay in the trip sections.",
+      "open_itinerary": "Open the itinerary"
+    },
+    "group": {
+      "title": "Who's coming",
+      "count": "{{count}} in the group",
+      "you": "you",
+      "admin": "Group admin",
+      "member": "Member",
+      "open": "Open the group {{name}}"
+    },
+    "plan": {
+      "logistics": "Logistics",
+      "activities": "Things to see"
+    }
   }
 }

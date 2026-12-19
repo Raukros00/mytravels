@@ -1,6 +1,7 @@
 import { uniq } from '../support/e2e';
 import { GROUPS, USERS } from '../support/users';
 import { flowAddTextMeta, flowNext, flowPickDates, flowPickGroup } from '../support/trip-flow';
+import { openSectionFromMenu, shouldBeInSection } from '../support/trip-sections';
 
 const bottomNav = () => cy.get('nav[aria-label="Navigazione"]');
 
@@ -221,7 +222,7 @@ describe('Mobile – schede del viaggio senza scorrimento orizzontale (#180)', (
   beforeEach(() => cy.login('admin'));
 
   for (const [width, height] of [[375, 812], [360, 740]] as const) {
-    it(`Food & Drink e Attività restano nello schermo a ${width}px, anche con testi lunghi`, () => {
+    it(`Food e Piano (attività) restano nello schermo a ${width}px, anche con testi lunghi`, () => {
       cy.viewport(width, height);
       cy.createTrip('admin', GROUPS.esploratori, { title: uniq('E2E Mobile Food'), destination: 'Marsala', country: 'Italia' }).then(trip => {
         cy.api('admin', 'POST', `/api/v1/trips/${trip.id}/places-to-eat`, {
@@ -229,9 +230,10 @@ describe('Mobile – schede del viaggio senza scorrimento orizzontale (#180)', (
           address: 'Via Giuseppe Garibaldi 21, 91025 Marsala TP, Italia',
           specialties: 'Cous cous di pesce, busiate al pesto trapanese', notes: 'Prenotare', bookingRequired: false,
         });
-        cy.visit(`/trips/${trip.id}`);
-        for (const tab of ['Food & Drink', 'Attività']) {
-          cy.contains('.trip-tab-btn', tab).click().should('have.class', 'trip-tab-btn--active');
+        // Food dalla barra del viaggio, le attività (Piano) dal menu della testata (#227).
+        cy.visit(`/trips/${trip.id}/food`);
+        for (const tab of ['Food', 'Piano'] as const) {
+          if (tab === 'Piano') openSectionFromMenu('Piano');
           cy.get('.section-card').first().should('be.visible');
           cy.document().then(doc => {
             expect(doc.documentElement.scrollWidth, `${tab}: nessuno scorrimento orizzontale`)
@@ -241,6 +243,89 @@ describe('Mobile – schede del viaggio senza scorrimento orizzontale (#180)', (
       });
     });
   }
+});
+
+describe('Mobile – sezioni del viaggio (#227)', () => {
+  const tripNav = () => cy.get('nav[aria-label="Sezioni del viaggio"]:visible');
+  let tripId: string;
+  let title: string;
+
+  beforeEach(() => {
+    cy.viewport('iphone-x');
+    cy.login('admin');
+    title = uniq('E2E Sezioni');
+    cy.createTrip('admin', GROUPS.esploratori, { title, startDate: '2027-06-10', endDate: '2027-06-12' })
+      .then(t => { tripId = t.id; });
+  });
+
+  it('la barra del viaggio sostituisce quella dell\'app: Oggi, Itinerario, il + al centro, Food e Spese', () => {
+    cy.visit(`/trips/${tripId}`);
+    // Prima della partenza si apre l'Itinerario.
+    shouldBeInSection('Itinerario');
+    cy.contains('h1', title).should('be.visible');
+    cy.get('[data-cy="trip-header-meta"]').should('contain.text', 'Tra').and('contain.text', '10 – 12 giu');
+    cy.get('nav[aria-label="Navigazione"]').should('not.exist');
+    tripNav().within(() => {
+      cy.get('.mtb__item').then($items => {
+        expect([...$items].map(i => i.querySelector('.mtb__label')!.textContent!.trim()))
+          .to.deep.eq(['Oggi', 'Itinerario', 'Food', 'Spese']);
+      });
+      cy.get('.mtb__fab').then($fab => {
+        const fab = $fab[0].getBoundingClientRect();
+        const itinerario = Cypress.$('.mtb__item:contains("Itinerario")')[0].getBoundingClientRect();
+        const food = Cypress.$('.mtb__item:contains("Food")')[0].getBoundingClientRect();
+        expect(fab.left).to.be.gte(itinerario.right);
+        expect(fab.right).to.be.lte(food.left);
+      });
+    });
+    // La barra lascia spazio sotto di sé (aree sicure).
+    tripNav().should($nav => {
+      const win = $nav[0].ownerDocument.defaultView!;
+      expect(win.innerHeight - $nav[0].getBoundingClientRect().bottom).to.be.gte(12);
+    });
+
+    for (const label of ['Food', 'Spese', 'Oggi', 'Itinerario'] as const) {
+      tripNav().contains('a.mtb__item', label).click();
+      shouldBeInSection(label);
+      cy.document().then(doc => {
+        expect(doc.documentElement.scrollWidth, `${label}: nessuno scorrimento orizzontale`)
+          .to.be.at.most(doc.documentElement.clientWidth);
+      });
+    }
+
+    // Gruppo e Piano dal menu della testata.
+    openSectionFromMenu('Gruppo');
+    cy.get('[data-cy="trip-group"]').should('be.visible').and('contain.text', USERS.admin.name);
+    tripNav().find('a[aria-current="page"]').should('not.exist');
+    openSectionFromMenu('Piano');
+    cy.contains('h2', 'Logistica').should('be.visible');
+    cy.contains('h2', 'Cose da vedere').should('be.visible');
+
+    // Fuori dal viaggio torna la barra dell'app.
+    cy.get('a[aria-label="Torna ai viaggi"]').click();
+    cy.location('pathname').should('eq', '/trips');
+    bottomNav().should('be.visible');
+  });
+
+  it('il + apre «Aggiungi al viaggio»: spesa, tappa e posto aprono le modali di sempre', () => {
+    cy.visit(`/trips/${tripId}/oggi`);
+    shouldBeInSection('Oggi');
+    // Prima della partenza Oggi mostra nome e foto del viaggio.
+    cy.contains('.hero-cover-title', title).should('be.visible');
+    cy.get('[data-cy="live-not-started"]').should('be.visible');
+
+    const pick = (row: string, modal: string) => {
+      tripNav().find('button[aria-label="Aggiungi spesa, tappa o posto"]').click();
+      cy.dialog('Aggiungi al viaggio').contains('button', row).click();
+      cy.dialog(modal).should('be.visible').find('button[aria-label="Chiudi modale"]').click();
+      cy.get('[role="dialog"]').should('not.exist');
+    };
+    pick('Spesa', 'Aggiungi spesa');
+    pick('Tappa', 'Aggiungi Attrazione');
+    pick('Posto da mangiare', 'Aggiungi Posto Dove Mangiare');
+    // Si resta nella sezione da cui si è partiti.
+    shouldBeInSection('Oggi');
+  });
 });
 
 describe('Desktop – l\'header resta fisso', () => {

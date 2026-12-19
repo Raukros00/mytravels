@@ -1,8 +1,10 @@
 import { uniq } from '../support/e2e';
 import { GROUPS } from '../support/users';
+import { openSection, shouldBeInSection } from '../support/trip-sections';
 
 /**
- * #103 Modalità "In viaggio": guida della giornata (/trips/:id/live).
+ * #103 Modalità "In viaggio": guida della giornata, dal #227 la sezione Oggi del viaggio (/trips/:id/oggi;
+ * il vecchio /trips/:id/live porta lì).
  * L'ora è simulata con cy.clock (solo `Date`: i timer restano reali). La logica adesso / dopo / giornata ha anche
  * i test unitari in src/app/core/utils/live-day.utils.spec.ts.
  *
@@ -47,8 +49,10 @@ function openAt(trip: LiveTrip, localDateTime: string) {
   const [y, m, d] = date.split('-').map(Number);
   const [h, mi] = time.split(':').map(Number);
   cy.clock(new Date(y, m - 1, d, h, mi), ['Date']);
+  // Il vecchio indirizzo della guida (notifiche, homepage) porta alla sezione Oggi.
   cy.visit(`/trips/${trip.id}/live`);
-  cy.contains('.live-trip-title', trip.title).should('be.visible');
+  cy.location('pathname').should('eq', `/trips/${trip.id}/oggi`);
+  cy.contains('h1', trip.title).should('be.visible');
 }
 
 const nowCard = () => cy.get('[data-cy="live-now"]');
@@ -65,8 +69,10 @@ describe('In viaggio – guida della giornata', () => {
 
   it('durante una tappa: adesso, dopo e la giornata completa', () => {
     openAt(trip, `${DAY2}T10:30`);
-    cy.contains('h1', 'Giorno 2 di 3 · Torino').should('be.visible');
+    cy.contains('h2', 'Giorno 2 di 3 · Torino').should('be.visible');
     cy.get('.live-date').should('contain.text', '3 luglio').and('contain.text', '10:30');
+    // Testata del viaggio (#227): giorno e data dall'orologio dell'app.
+    cy.get('[data-cy="trip-header-meta"]').should('have.text', 'Giorno 2 di 3 · mercoledì 3 luglio');
 
     nowCard().within(() => {
       cy.get('.live-now-label').should('have.text', 'Adesso');
@@ -112,28 +118,36 @@ describe('In viaggio – guida della giornata', () => {
     nowCard().find('.live-now-label').should('have.text', 'Adesso · senza orario');
   });
 
-  it('prima del viaggio: messaggio e link al pianificatore', () => {
+  it('prima del viaggio: Oggi mostra nome e foto, il messaggio e il link all\'itinerario', () => {
     openAt(trip, '2030-06-30T10:00');
+    cy.contains('.hero-cover-title', trip.title).should('be.visible');
+    cy.get('[data-cy="trip-header-meta"]').should('have.text', 'Tra 2 giorni · 2 – 4 lug');
     cy.get('[data-cy="live-not-started"]').within(() => {
       cy.contains('Il viaggio non è ancora iniziato');
       cy.contains('Mancano 2 giorni alla partenza');
-      cy.contains('a', 'Apri il pianificatore').should('have.attr', 'href', `/trips/${trip.id}`);
+      cy.contains('a', 'Apri l\'itinerario').should('have.attr', 'href', `/trips/${trip.id}/itinerario`);
     });
+    cy.get('[data-cy="live-now"]').should('not.exist');
   });
 
   // Test separato: `cy.clock` si installa una sola volta per test, un secondo `openAt` non sposterebbe l'ora.
-  it('dopo il viaggio: messaggio e link al pianificatore', () => {
+  it('dopo il viaggio: Oggi mostra nome e foto, il messaggio e il link all\'itinerario', () => {
     openAt(trip, '2030-07-06T10:00');
+    cy.contains('.hero-cover-title', trip.title).should('be.visible');
+    cy.get('[data-cy="trip-header-meta"]').should('have.text', 'Concluso · 2 – 4 lug');
     cy.get('[data-cy="live-ended"]').should('contain.text', 'Il viaggio è finito')
-      .find('a').should('have.attr', 'href', `/trips/${trip.id}`);
+      .find('a').should('have.attr', 'href', `/trips/${trip.id}/itinerario`);
   });
 
-  it('dalla guida si torna al pianificatore, e dal pianificatore si apre la guida durante il viaggio', () => {
+  it('durante il viaggio /trips/:id apre Oggi; si passa all\'itinerario e si torna alla guida', () => {
     openAt(trip, `${DAY2}T10:30`);
-    cy.contains('a', 'Vai al pianificatore').click();
-    cy.location('pathname').should('eq', `/trips/${trip.id}`);
-    cy.contains('a.live-banner', 'Apri la guida di oggi').click();
-    cy.location('pathname').should('eq', `/trips/${trip.id}/live`);
+    cy.visit(`/trips/${trip.id}`);
+    shouldBeInSection('Oggi');
+    nowCard().should('be.visible');
+    openSection('Itinerario');
+    cy.get('[data-cy="live-now"]').should('not.exist');
+    openSection('Oggi');
+    nowCard().find('.live-now-name').should('have.text', 'Duomo');
   });
 
   it('su mobile i pulsanti sono grandi e la pagina non scorre in orizzontale', () => {
@@ -191,8 +205,8 @@ describe('In viaggio – Fatto e Salta', () => {
       expect(t.placesToEat[0]).to.include({ isSkipped: true, isVisited: false });
     });
 
-    // Itinerario del pianificatore, giorno 2: badge "Saltata".
-    cy.visit(`/trips/${trip.id}`);
+    // Itinerario del viaggio, giorno 2: badge "Saltata".
+    cy.visit(`/trips/${trip.id}/itinerario`);
     cy.contains('button', 'Giorno 2').click();
     cy.contains('.timeline-entry', 'Trattoria').find('.badge-skipped').should('contain.text', 'Saltata');
   });
@@ -218,7 +232,7 @@ describe('In viaggio – Fatto e Salta', () => {
 
   it('ultimo giorno: dopo l\'ultima tappa il messaggio di fine viaggio', () => {
     openAt(trip, `${DAY3}T20:00`);
-    cy.contains('h1', 'Giorno 3 di 3 · Torino');
+    cy.contains('h2', 'Giorno 3 di 3 · Torino');
     cy.get('[data-cy="live-finished"]').should('contain.text', 'Era l\'ultimo giorno del viaggio');
   });
 
@@ -241,13 +255,15 @@ describe('In viaggio – orario simulato con ?now=', () => {
   it('fuori produzione ?now= simula data e ora (la scelta resta nella scheda finché non si usa ?now=off)', () => {
     createLiveTrip().then(trip => {
       cy.visit(`/trips/${trip.id}/live?now=${DAY2}T10:30`);
-      cy.contains('h1', 'Giorno 2 di 3 · Torino').should('be.visible');
+      // Il redirect a Oggi conserva ?now=.
+      cy.location('search').should('eq', `?now=${DAY2}T10:30`);
+      cy.contains('h2', 'Giorno 2 di 3 · Torino').should('be.visible');
       cy.contains('.live-simulated', 'orario simulato').should('be.visible');
       nowCard().find('.live-now-name').should('have.text', 'Duomo');
 
       // Ricaricando senza parametro la simulazione resta.
-      cy.visit(`/trips/${trip.id}/live`);
-      cy.contains('h1', 'Giorno 2 di 3 · Torino').should('be.visible');
+      cy.visit(`/trips/${trip.id}/oggi`);
+      cy.contains('h2', 'Giorno 2 di 3 · Torino').should('be.visible');
 
       cy.visit(`/trips/${trip.id}/live?now=off`);
       cy.get('.live-simulated').should('not.exist');

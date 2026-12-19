@@ -37,7 +37,7 @@ function createTrip(): Cypress.Chainable<StartTrip> {
 }
 
 function openItinerary(trip: StartTrip) {
-  cy.visit(`/trips/${trip.id}`);
+  cy.visit(`/trips/${trip.id}/itinerario`);
   cy.contains('h1', trip.title).should('be.visible');
 }
 
@@ -198,14 +198,14 @@ describe('Punto di partenza – In viaggio', () => {
       cy.api('admin', 'PUT', `/api/v1/trips/${trip.id}/days/1/start`, { name: 'Casa', address: 'Via Libertà 1, Palermo', coordinates: CASA, travelMode: 'driving' });
       const [y, m, d] = DAY1.split('-').map(Number);
       cy.clock(new Date(y, m - 1, d, 8, 30), ['Date']);
-      cy.visit(`/trips/${trip.id}/live`, {
+      cy.visit(`/trips/${trip.id}/oggi`, {
         onBeforeLoad(win) {
           if (win.navigator.permissions) {
             cy.stub(win.navigator.permissions, 'query').resolves({ state: 'prompt', onchange: null });
           }
         }
       });
-      cy.contains('.live-trip-title', trip.title).should('be.visible');
+      cy.contains('h1', trip.title).should('be.visible');
       cy.get('[data-cy="live-now"] [data-cy="live-directions"]').should('have.attr', 'href',
         `https://www.google.com/maps/dir/?api=1&origin=${coord(CASA)}&destination=${coord(CANTINE)}&travelmode=driving`);
       cy.get('[data-cy="live-now"] [data-cy="live-start-leg"]').should('contain.text', 'In auto dal punto di partenza');

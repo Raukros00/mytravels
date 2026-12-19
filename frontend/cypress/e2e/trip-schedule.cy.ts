@@ -1,5 +1,6 @@
 import { uniq } from '../support/e2e';
 import { GROUPS, TRIPS } from '../support/users';
+import { shouldBeInSection } from '../support/trip-sections';
 
 /**
  * #101 Orari strutturati (startTime/endTime) e ordine delle tappe nella giornata (dayOrder).
@@ -55,7 +56,8 @@ function createDayTrip() {
 function visitItinerary(trip: { id: string; title: string }) {
   cy.visit(`/trips/${trip.id}`);
   cy.contains('h1', trip.title).should('be.visible');
-  cy.contains('.trip-tab-btn', 'Itinerario').should('have.class', 'trip-tab-btn--active');
+  // Prima della partenza il viaggio si apre sull'Itinerario (#227).
+  shouldBeInSection('Itinerario');
 }
 
 describe('Orari delle tappe – API', () => {

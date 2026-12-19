@@ -1,19 +1,10 @@
 .not-found-title{font-family:var(--wb-font-display)}
-.back-link,.trip-tab-btn{transition:all 150ms var(--wb-ease)}
+/* Piano (#238): logistica e cose da vedere una sotto l'altra, finché la sezione non viene ridisegnata. */
+.plan-block{margin-bottom:2rem}
+.plan-title{margin:0 0 .75rem;font:var(--type-titolo-2);letter-spacing:var(--tracking-titolo);color:var(--ink)}
 
-/* Back link */
-.back-link{display:inline-flex;align-items:center;gap:.35rem;font-size:.85rem;font-weight:600;color:var(--wb-text-secondary);text-decoration:none;margin-bottom:1rem}
-.back-link:hover{color:var(--wb-primary)}
-.back-link .material-symbols-outlined{font-size:1.1rem}
-
-/* Tabs */
-.trip-tabs-nav{display:flex;gap:.5rem;overflow-x:auto;padding:.2rem 0 .9rem;margin-bottom:.35rem;-webkit-overflow-scrolling:touch}
-.trip-tab-btn{display:inline-flex;align-items:center;gap:.4rem;padding:.45rem 1.05rem;border-radius:var(--wb-radius-full);border:1.5px solid var(--wb-border);background:var(--wb-surface-0);color:var(--wb-text-secondary);font-family:var(--wb-font-body);font-size:.85rem;font-weight:600;cursor:pointer;white-space:nowrap;box-shadow:var(--wb-shadow-xs)}
-.trip-tab-btn:hover{background:var(--wb-surface-1);border-color:var(--wb-border-strong);color:var(--wb-text-primary)}
-.trip-tab-btn--active{background:var(--wb-primary);border-color:var(--wb-primary);color:#fff;box-shadow:var(--wb-shadow-primary)}
-.trip-tab-btn--active .material-symbols-outlined{color:#fff}
-.trip-tab-counter{font-size:.72rem;font-weight:700;padding:.1rem .4rem;border-radius:var(--wb-radius-full);background:var(--wb-surface-1);color:var(--wb-text-secondary)}
-.trip-tab-btn--active .trip-tab-counter{background:rgba(255,255,255,.25);color:#fff}
+/* Posto della guida di Oggi mentre si carica. */
+.section-placeholder{min-height:60vh}
 
 /* Not Found */
 .not-found{text-align:center;padding:3rem 1.25rem;max-width:440px;margin:2rem auto;display:flex;flex-direction:column;align-items:center;gap:.65rem}

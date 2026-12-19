@@ -1,5 +1,6 @@
 import { uniq } from '../support/e2e';
 import { GROUPS } from '../support/users';
+import { openSection } from '../support/trip-sections';
 
 /**
  * #109 Guida della giornata offline.
@@ -58,8 +59,8 @@ function setClock(localDateTime: string) {
 }
 
 function openGuide(trip: OfflineTrip) {
-  cy.visit(`/trips/${trip.id}/live`, { onBeforeLoad: stubOnLine });
-  cy.contains('.live-trip-title', trip.title).should('be.visible');
+  cy.visit(`/trips/${trip.id}/oggi`, { onBeforeLoad: stubOnLine });
+  cy.contains('h1', trip.title).should('be.visible');
 }
 
 /** Il telefono va offline (o torna online) con la pagina aperta. */
@@ -168,10 +169,10 @@ describe('In viaggio – guida offline', () => {
     });
   });
 
-  it('spesa aggiunta offline nel pianificatore: visibile subito e salvata al ritorno online', () => {
+  it('spesa aggiunta offline nella sezione Spese: visibile subito e salvata al ritorno online', () => {
     createTrip().then(trip => {
-      cy.visit(`/trips/${trip.id}`, { onBeforeLoad: stubOnLine });
-      cy.contains('.trip-tab-btn', 'Spese').click();
+      cy.visit(`/trips/${trip.id}/itinerario`, { onBeforeLoad: stubOnLine });
+      openSection('Spese');
       cy.contains('Nessuna spesa registrata').should('be.visible');
 
       goOffline();
