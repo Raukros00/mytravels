@@ -11,7 +11,6 @@ import { ClockService } from '../../../core/services/clock.service';
 import {
   AirportTransfer,
   FlightDetails,
-  FoodCategory,
   GeoPoint,
   TripActivity,
   TripDayStart,
@@ -32,7 +31,7 @@ import { TripExpensesTabComponent } from './components/trip-expenses-tab/trip-ex
 import { ExpenseFormValue, TripExpenseModalComponent } from './components/trip-expense-modal/trip-expense-modal.component';
 import { Transfer, buildExpenseMembers } from './components/trip-expenses-tab/trip-expenses.utils';
 import { TripItineraryComponent } from './components/trip-itinerary/trip-itinerary.component';
-import { TripFoodTabComponent } from './components/trip-food-tab/trip-food-tab.component';
+import { TripFoodSectionComponent } from './sections/trip-food-section/trip-food-section.component';
 import { TripActivitiesTabComponent } from './components/trip-activities-tab/trip-activities-tab.component';
 import { LogisticsSubTab, TripLogisticsTabComponent } from './components/trip-logistics-tab/trip-logistics-tab.component';
 import { NewActivityValue, TripActivityModalComponent } from './components/trip-activity-modal/trip-activity-modal.component';
@@ -86,7 +85,7 @@ import {
     TripExpensesTabComponent,
     TripExpenseModalComponent,
     TripItineraryComponent,
-    TripFoodTabComponent,
+    TripFoodSectionComponent,
     TripActivitiesTabComponent,
     TripLogisticsTabComponent,
     TripActivityModalComponent,
@@ -242,8 +241,6 @@ export class TripDetailComponent {
   protected readonly groupMembers = computed(() => this.group()?.members ?? []);
   protected readonly activeLogisticsTab = signal<LogisticsSubTab>('flights');
   protected readonly selectedDay = signal(1);
-  protected readonly selectedFoodFilter = signal<FoodCategory | 'all'>('all');
-  protected readonly foodSearchQuery = signal('');
   protected readonly activitySearchQuery = signal('');
 
   // Modal state

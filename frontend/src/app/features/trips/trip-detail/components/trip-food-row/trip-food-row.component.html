@@ -1,0 +1,117 @@
+<article class="tfr" [class.tfr--open]="expanded()" data-cy="food-row">
+  <button type="button" class="tfr__head" [attr.aria-expanded]="expanded()" [attr.aria-controls]="panelId()" (click)="toggle.emit()">
+    <span class="tfr__disc" aria-hidden="true"><span class="material-symbols-outlined">restaurant</span></span>
+    <span class="tfr__text">
+      <span class="tfr__name" data-cy="food-name">{{ place().name }}</span>
+      <span class="tfr__line">
+        <app-tag kind="food">{{ 'trip.food.meals.' + place().category | translate }}</app-tag>
+        <span class="tfr__meta">
+          @if (area()) { <span>{{ area() }}</span> }
+          @if (distance()) { <span>{{ distance() }}</span> }
+          @if (proposer()) { <span>{{ proposer() }}</span> }
+        </span>
+      </span>
+      @if (state().booked || state().tried || inVote() || place().assignedDay) {
+        <span class="tfr__badges">
+          @if (inVote()) {
+            <app-tag kind="now">{{ 'trip.food.status.in_vote' | translate }}</app-tag>
+          }
+          @if (state().booked) {
+            <app-tag kind="neutral"><span class="material-symbols-outlined tfr__badge-icon" aria-hidden="true">event_available</span>{{ 'trip.food.status.booked_for' | translate: { count: state().bookedFor } }}</app-tag>
+          }
+          @if (state().tried) {
+            <app-tag kind="neutral"><span class="material-symbols-outlined tfr__badge-icon" aria-hidden="true">check_circle</span>{{ 'trip.food.status.tried' | translate }}</app-tag>
+          }
+          @if (place().assignedDay) {
+            <app-tag kind="neutral"><span class="material-symbols-outlined tfr__badge-icon" aria-hidden="true">calendar_today</span>{{ 'trip.food.day' | translate: { day: place().assignedDay } }}</app-tag>
+          }
+        </span>
+      }
+    </span>
+    <span class="material-symbols-outlined tfr__chevron" aria-hidden="true">{{ expanded() ? 'expand_less' : 'expand_more' }}</span>
+  </button>
+
+  @if (expanded()) {
+    <div class="tfr__panel" [id]="panelId()">
+      @if (place().specialties) {
+        <p class="tfr__detail"><strong>{{ 'trip.food.specialties' | translate }}</strong> {{ place().specialties }}</p>
+      }
+      @if (place().address) {
+        <p class="tfr__detail"><span class="material-symbols-outlined" aria-hidden="true">location_on</span>{{ place().address }}</p>
+      }
+      @if (place().openingHours) {
+        <p class="tfr__detail"><span class="material-symbols-outlined" aria-hidden="true">schedule</span>{{ place().openingHours }}</p>
+      }
+      @if (place().notes) {
+        <p class="tfr__detail tfr__notes">{{ place().notes }}</p>
+      }
+      @if (nearby().length) {
+        <p class="tfr__detail" data-cy="food-nearby">
+          <span class="material-symbols-outlined" aria-hidden="true">explore</span>
+          {{ 'trip.food.nearby' | translate }}
+          @for (n of nearby(); track n.id; let last = $last) {
+            {{ n.name }} ({{ n.distance }}){{ last ? '' : ', ' }}
+          }
+        </p>
+      }
+
+      <!-- Prenotazione (#236) -->
+      <div class="tfr__booking">
+        @if (state().booked) {
+          <span class="tfr__booking-text">{{ 'trip.food.status.booked_for' | translate: { count: state().bookedFor } }}</span>
+          <button app-button variant="text" size="s" type="button" [disabled]="busy()" (click)="unbook.emit()">
+            {{ 'trip.food.status.unbook' | translate }}
+          </button>
+        } @else {
+          <label class="tfr__people-label" [for]="'tfr-people-' + place().id">{{ 'trip.food.status.people' | translate }}</label>
+          <input class="tfr__people" type="number" inputmode="numeric" min="1" max="99" [id]="'tfr-people-' + place().id"
+            [value]="people()" (change)="setPeople($event)">
+          <button app-button variant="secondary" size="s" type="button" [disabled]="busy()" (click)="book.emit(people())">
+            <span class="material-symbols-outlined" aria-hidden="true">event_available</span>
+            {{ 'trip.food.status.book' | translate }}
+          </button>
+        }
+      </div>
+
+      <div class="tfr__actions">
+        @if (state().tried) {
+          @if (!triedByVisit()) {
+            <button app-button variant="secondary" size="s" type="button" [disabled]="busy()" (click)="tried.emit(false)">
+              <span class="material-symbols-outlined" aria-hidden="true">undo</span>
+              {{ 'trip.food.status.untry' | translate }}
+            </button>
+          }
+        } @else {
+          <button app-button variant="secondary" size="s" type="button" [disabled]="busy()" (click)="tried.emit(true)">
+            <span class="material-symbols-outlined" aria-hidden="true">check_circle</span>
+            {{ 'trip.food.status.mark_tried' | translate }}
+          </button>
+        }
+        <button app-button variant="secondary" size="s" type="button" (click)="propose.emit()">
+          <span class="material-symbols-outlined" aria-hidden="true">how_to_vote</span>
+          {{ 'trip.food.propose.action' | translate }}
+        </button>
+        <button app-button variant="secondary" size="s" type="button" (click)="assign.emit()">
+          <span class="material-symbols-outlined" aria-hidden="true">calendar_add_on</span>
+          {{ place().assignedDay ? ('trip.food.day' | translate: { day: place().assignedDay }) : ('trip.food.plan' | translate) }}
+        </button>
+        @if (navigationUrl()) {
+          <a app-button variant="secondary" size="s" [href]="navigationUrl()" target="_blank" rel="noopener">
+            <span class="material-symbols-outlined" aria-hidden="true">directions</span>
+            {{ 'trip.food.directions' | translate }}
+          </a>
+        }
+        <button app-button variant="text" size="s" type="button" (click)="edit.emit()"
+          [attr.aria-label]="('trip.food.edit' | translate) + ': ' + place().name">
+          <span class="material-symbols-outlined" aria-hidden="true">edit</span>
+          {{ 'trip.food.edit' | translate }}
+        </button>
+        <button app-button variant="text" size="s" [danger]="true" type="button" (click)="remove.emit()"
+          [attr.aria-label]="('trip.food.delete' | translate) + ': ' + place().name">
+          <span class="material-symbols-outlined" aria-hidden="true">delete</span>
+          {{ 'trip.food.delete' | translate }}
+        </button>
+      </div>
+    </div>
+  }
+</article>

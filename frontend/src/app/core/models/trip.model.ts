@@ -63,8 +63,13 @@ export interface TripPlaceToEat {
   isVisited?: boolean;
   /** Saltato durante il viaggio (vedi TripActivity.isSkipped). */
   isSkipped?: boolean;
-  /** Posti prenotati («prenotato per 4», #236); null = non prenotato. Si cambia con l'endpoint `…/booking`. */
+  /** #236, solo lettura (li scrivono gli endpoint `…/booking` e `…/tried`): prenotato per N persone. */
   bookedFor?: number | null;
+  /** #236: provato (tappa fatta oppure segnato a mano) e se segnato a mano. */
+  tried?: boolean;
+  triedManually?: boolean;
+  /** #236: chi ha aggiunto il posto, deciso dal server. */
+  addedBy?: string | null;
 }
 
 export interface FlightInfo {
