@@ -69,13 +69,15 @@ describe('In viaggio – guida della giornata', () => {
 
   it('durante una tappa: adesso, dopo e la giornata completa', () => {
     openAt(trip, `${DAY2}T10:30`);
-    cy.contains('h2', 'Giorno 2 di 3 · Torino').should('be.visible');
-    cy.get('.live-date').should('contain.text', '3 luglio').and('contain.text', '10:30');
-    // Testata del viaggio (#227): giorno e data dall'orologio dell'app.
+    // Testata del viaggio (#227): giorno e data dall'orologio dell'app (la guida non la ripete, #230).
     cy.get('[data-cy="trip-header-meta"]').should('have.text', 'Giorno 2 di 3 · mercoledì 3 luglio');
+    cy.get('.live-date').should('contain.text', '3 luglio').and('contain.text', '10:30');
 
     nowCard().within(() => {
-      cy.get('.live-now-label').should('have.text', 'Adesso');
+      // #230 Hero «Adesso»: l'ora di inizio in grande e lo stato della tappa.
+      cy.contains('Adesso').should('be.visible');
+      cy.get('.live-now-label').should('have.text', 'In corso');
+      cy.contains('09:00').should('be.visible');
       cy.get('.live-now-name').should('have.text', 'Duomo');
       cy.contains('09:00–11:00');
       cy.contains('Piazza San Giovanni');
@@ -105,7 +107,7 @@ describe('In viaggio – guida della giornata', () => {
   it('tra due tappe: la prossima con il tempo che manca; quella passata è "non segnata"', () => {
     openAt(trip, `${DAY2}T11:30`);
     nowCard().within(() => {
-      cy.get('.live-now-label').should('have.text', 'Prossima tappa · tra 1 h');
+      cy.get('.live-now-label').should('have.text', 'Prossima tappa tra 1 h');
       cy.get('.live-now-name').should('have.text', 'Trattoria');
       cy.contains('orario indicativo');
     });
@@ -115,7 +117,7 @@ describe('In viaggio – guida della giornata', () => {
   it('dopo l\'ultima tappa con orario arriva il turno di quella senza orario', () => {
     openAt(trip, `${DAY2}T18:00`);
     nowCard().find('.live-now-name').should('have.text', 'Passeggiata in centro');
-    nowCard().find('.live-now-label').should('have.text', 'Adesso · senza orario');
+    nowCard().find('.live-now-label').should('have.text', 'In corso · senza orario');
   });
 
   it('prima del viaggio: Oggi mostra nome e foto, il messaggio e il link all\'itinerario', () => {
@@ -232,7 +234,7 @@ describe('In viaggio – Fatto e Salta', () => {
 
   it('ultimo giorno: dopo l\'ultima tappa il messaggio di fine viaggio', () => {
     openAt(trip, `${DAY3}T20:00`);
-    cy.contains('h2', 'Giorno 3 di 3 · Torino');
+    cy.get('[data-cy="trip-header-meta"]').should('contain.text', 'Giorno 3 di 3');
     cy.get('[data-cy="live-finished"]').should('contain.text', 'Era l\'ultimo giorno del viaggio');
   });
 
@@ -257,13 +259,13 @@ describe('In viaggio – orario simulato con ?now=', () => {
       cy.visit(`/trips/${trip.id}/live?now=${DAY2}T10:30`);
       // Il redirect a Oggi conserva ?now=.
       cy.location('search').should('eq', `?now=${DAY2}T10:30`);
-      cy.contains('h2', 'Giorno 2 di 3 · Torino').should('be.visible');
+      cy.get('[data-cy="trip-header-meta"]').should('contain.text', 'Giorno 2 di 3');
       cy.contains('.live-simulated', 'orario simulato').should('be.visible');
       nowCard().find('.live-now-name').should('have.text', 'Duomo');
 
       // Ricaricando senza parametro la simulazione resta.
       cy.visit(`/trips/${trip.id}/oggi`);
-      cy.contains('h2', 'Giorno 2 di 3 · Torino').should('be.visible');
+      cy.get('[data-cy="trip-header-meta"]').should('contain.text', 'Giorno 2 di 3');
 
       cy.visit(`/trips/${trip.id}/live?now=off`);
       cy.get('.live-simulated').should('not.exist');
