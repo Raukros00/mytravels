@@ -82,7 +82,9 @@ describe('Punto di partenza – itinerario', () => {
   it('si aggiunge "Casa" con le coordinate incollate e il mezzo; indicazioni in auto verso la prima tappa', () => {
     createTrip().then(trip => {
       openItinerary(trip);
-      cy.contains('.stops-count', '2 tappe sulla mappa');
+      // Mappa del giorno (#228): l'alloggio e la tappa, ancora senza partenza.
+      cy.get('[data-cy="stops-map"]').scrollIntoView().find('.mmap-pin--hotel').should('have.length', 1);
+      cy.get('[data-cy="stops-map"] .mmap-pin--start').should('have.length', 0);
       cy.contains('button', 'Aggiungi punto di partenza').click();
       cy.dialog('Aggiungi punto di partenza · Giorno 1').within(() => {
         cy.contains('button', 'Salva partenza').should('be.disabled');
@@ -108,7 +110,8 @@ describe('Punto di partenza – itinerario', () => {
           `https://www.google.com/maps/dir/?api=1&origin=${coord(CASA)}&destination=${coord(CANTINE)}&travelmode=driving`);
       });
       // Sulla mappa: partenza, alloggio e la tappa.
-      cy.contains('.stops-count', '3 tappe sulla mappa');
+      cy.get('[data-cy="stops-map"]').scrollIntoView().find('.mmap-pin--start').should('have.length', 1);
+      cy.get('[data-cy="stops-map"] .mmap-pin--hotel').should('have.length', 1);
       cy.apiUntil('admin', `/api/v1/trips/${trip.id}`, t => {
         expect(t.dayStarts).to.have.length(1);
         expect(t.dayStarts[0]).to.include({ day: 1, name: 'Casa', address: 'Via Libertà 1, Palermo', travelMode: 'driving' });
@@ -136,7 +139,7 @@ describe('Punto di partenza – itinerario', () => {
       cy.toast('Punto di partenza del giorno 2 salvato!').should('be.visible');
       cy.get('section[aria-label="Punto di partenza"]').should('contain', 'Baglio Marsala').and('contain', 'A piedi');
       // L'alloggio è anche la partenza: sulla mappa una volta sola.
-      cy.contains('.stops-count', '1 tappa sulla mappa');
+      cy.get('[data-cy="stops-map"]').scrollIntoView().find('.mmap-pin--start, .mmap-pin--hotel').should('have.length', 1);
 
       // Giorno 1: si passa ai mezzi pubblici.
       cy.contains('.day-chip-btn', 'Giorno 1').click();

@@ -52,7 +52,8 @@ describe('Dettaglio viaggio – dati demo (sola lettura)', () => {
     cy.contains('.timeline-name', 'El Xampanyet').should('be.visible');
 
     cy.contains('.day-chip-btn', 'Giorno 2').click().should('have.class', 'day-chip-btn--active');
-    cy.contains('.section-title', 'Mappa del Giorno 2').should('be.visible');
+    cy.get('[data-cy="stops-map"] .mmap').should('have.attr', 'aria-label').and('contain', 'Mappa delle tappe del giorno 2');
+    cy.contains('h2', /^\s*\S+ 16\s*$/).should('be.visible');
     cy.contains('.timeline-name', 'Museu Picasso').should('be.visible');
     cy.contains('.timeline-name', 'Sagrada Família').should('not.exist');
   });

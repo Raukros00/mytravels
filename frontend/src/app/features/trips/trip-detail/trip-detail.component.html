@@ -72,17 +72,21 @@
           }
 
           <app-trip-itinerary
+            [trip]="t"
             [tripDays]="tripDaysNumbers()"
             [selectedDay]="selectedDay()"
             [timelineItems]="selectedDayTimelineItems()"
             [mapStops]="selectedDayMapStops()"
             [mapCenter]="mapCenter()"
-            [dayFoodCount]="selectedDayFoodCount()"
-            [dayActivityCount]="selectedDayActivityCount()"
             [startDate]="t.startDate"
+            [today]="today()"
+            [polls]="polls.polls(t.id)"
+            [isPollSaving]="polls.isSaving()"
+            (vote)="polls.vote(t.id, $event.pollId, $event.optionId)"
             (daySelected)="selectedDay.set($event)"
             (addStep)="openPlanFromBacklogModal()"
             (unassignItem)="unassignFromDay($event)"
+            (editItem)="editStop($event)"
             (editTime)="editStopTime($event)"
             (moveItem)="movingStop.set({ type: $event.type, id: $event.id })"
             (reorder)="reorderDay($event)"

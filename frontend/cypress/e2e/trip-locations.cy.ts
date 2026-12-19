@@ -292,7 +292,7 @@ describe('Posizioni – itinerario', () => {
   it('segnala la tappa senza posizione, la trova sulla mappa e la mostra sulla mappa', () => {
     tripWithStops().then(tripId => {
       cy.contains('.timeline-entry', CERVECERIA.name).find('.timeline-no-location').should('not.exist');
-      cy.contains('.stops-count', '1 tappa sulla mappa');
+      cy.get('[data-cy="stops-map"] .mmap').should('have.attr', 'aria-label').and('contain', '1 luogo');
 
       stubPoi([MUSEO]);
       cy.contains('.timeline-entry', 'Museu Picasso').within(() => {
@@ -306,7 +306,7 @@ describe('Posizioni – itinerario', () => {
       });
       cy.toast('Attrazione aggiornata!').should('be.visible');
       cy.contains('.timeline-entry', 'Museu Picasso').find('.timeline-no-location').should('not.exist');
-      cy.contains('.stops-count', '2 tappe sulla mappa');
+      cy.get('[data-cy="stops-map"] .mmap').should('have.attr', 'aria-label').and('contain', '2 luoghi');
       cy.apiUntil('admin', `/api/v1/trips/${tripId}`, t => {
         const museo = t.activities[0];
         expect(museo.coordinates).to.deep.equal({ lat: MUSEO.lat, lng: MUSEO.lng });
@@ -329,7 +329,7 @@ describe('Posizioni – itinerario', () => {
       });
       cy.toast('Attrazione aggiornata!').should('be.visible');
       cy.contains('.timeline-entry', 'Museu Picasso').find('.timeline-no-location').should('not.exist');
-      cy.contains('.stops-count', '2 tappe sulla mappa');
+      cy.get('[data-cy="stops-map"] .mmap').should('have.attr', 'aria-label').and('contain', '2 luoghi');
       cy.apiUntil('admin', `/api/v1/trips/${tripId}`, t => {
         const museo = t.activities[0];
         expect(museo.coordinates.lat).to.be.closeTo(BARCELLONA.lat, 0.05);
