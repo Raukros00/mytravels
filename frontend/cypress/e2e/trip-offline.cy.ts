@@ -183,7 +183,7 @@ describe('In viaggio – guida offline', () => {
         cy.contains('button', 'Aggiungi spesa').click();
       });
       cy.toast(/Sei offline: salvato sul telefono/).should('be.visible');
-      cy.contains('.exp-item-title', 'Gelato offline').should('be.visible');
+      cy.contains('[data-cy="expense-title"]', 'Gelato offline').should('be.visible');
       cy.get('[data-cy="offline-pending"]').should('contain.text', '1 modifica in attesa');
 
       // Modificata ancora offline: al server arriva una sola creazione con l'ultimo importo.
@@ -200,7 +200,7 @@ describe('In viaggio – guida offline', () => {
         expect(e[0]).to.include({ title: 'Gelato offline', amount: 15 });
       });
       cy.get('[data-cy="offline-banner"]').should('not.exist');
-      cy.contains('.exp-item-title', 'Gelato offline').should('have.length', 1);
+      cy.contains('[data-cy="expense-title"]', 'Gelato offline').should('have.length', 1);
     });
   });
 });

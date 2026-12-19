@@ -1,0 +1,86 @@
+<section class="tes mercato" aria-labelledby="tes-title" data-cy="trip-expenses">
+  <h2 class="tes__sr" id="tes-title">{{ 'trip.sections.spese' | translate }}</h2>
+
+  <div class="tes__top">
+    <!-- Saldo personale -->
+    <section class="tes__hero" data-cy="expenses-hero" [attr.aria-label]="'trip.expenses.balance_label' | translate">
+      <span class="tes__plate tes__plate--out" aria-hidden="true"></span>
+      <span class="tes__plate tes__plate--in" aria-hidden="true"></span>
+      @switch (mine().kind) {
+        @case ('owed') {
+          <span class="tes__hero-meta">{{ 'trip.expenses.owed_title' | translate }}</span>
+          <span class="tes__hero-amount">{{ money(mine().amount) }}</span>
+          <span class="tes__hero-meta">{{ (mine().people === 1 ? 'trip.expenses.from_one' : 'trip.expenses.from_other') | translate: { count: mine().people } }}</span>
+          <button app-button variant="secondary" size="s" type="button" class="tes__hero-btn"
+            [disabled]="!canAsk() || busy().has('*')" (click)="askMoney()" data-cy="ask-money">
+            {{ 'trip.expenses.ask' | translate }}
+          </button>
+        }
+        @case ('owe') {
+          <span class="tes__hero-meta">{{ 'trip.expenses.owe_title' | translate }}</span>
+          <span class="tes__hero-amount">{{ money(mine().amount) }}</span>
+          <span class="tes__hero-meta">{{ (mine().people === 1 ? 'trip.expenses.to_one' : 'trip.expenses.to_other') | translate: { count: mine().people } }}</span>
+        }
+        @default {
+          <span class="tes__hero-meta">{{ 'trip.expenses.even_title' | translate }}</span>
+          <span class="tes__hero-amount tes__hero-amount--even">{{ 'trip.expenses.even_big' | translate }}</span>
+          <span class="tes__hero-meta">{{ 'trip.expenses.even_meta' | translate }}</span>
+        }
+      }
+    </section>
+
+    <!-- Totali -->
+    <ul class="tes__tiles">
+      <li app-tile tone="tint" badgeIcon="payments" [value]="money(spent())" [text]="'trip.expenses.total' | translate" data-cy="tile-total"></li>
+      <li app-tile [value]="money(perPerson())" [text]="'trip.expenses.per_person' | translate" data-cy="tile-per-person"></li>
+      <li app-tile [value]="money(food().amount)" [text]="'trip.expenses.food_share' | translate: { percent: food().percent }" data-cy="tile-food"></li>
+    </ul>
+    @if (budget() > 0) {
+      <div class="tes__budget" data-cy="expenses-budget">
+        <app-progress-bar [value]="budgetPercent()" [label]="'trip.expenses.budget_label' | translate" [tone]="spent() > budget() ? 'action' : 'confirm'" />
+        <span class="tes__meta">
+          @if (spent() > budget()) {
+            {{ 'trip.expenses.budget_over' | translate: { amount: money(spent() - budget()) } }}
+          } @else {
+            {{ 'trip.expenses.budget_left' | translate: { amount: money(budget() - spent()), budget: money(budget()) } }}
+          }
+        </span>
+      </div>
+    }
+  </div>
+
+  @if (showDebts()) {
+    <section class="tes__block" aria-labelledby="tes-debts">
+      <h3 class="tes__subtitle" id="tes-debts">{{ 'trip.expenses.who_owes' | translate }}</h3>
+      <app-trip-debt-list [items]="debts()" [busy]="busy()" (remind)="remind($event)" (settle)="settle.emit($event)" />
+    </section>
+  }
+
+  <section class="tes__block tes__block--wide" aria-labelledby="tes-all">
+    <div class="tes__head">
+      <h3 class="tes__subtitle" id="tes-all">{{ 'trip.expenses.all' | translate }}</h3>
+      @if (realCount()) {
+        <span class="tes__meta" data-cy="expenses-count">
+          {{ (realCount() === 1 ? 'trip.expenses.count_one' : 'trip.expenses.count_other') | translate: { count: realCount() } }}
+          @if (equalSplit()) { · {{ 'trip.expenses.equal' | translate }} }
+        </span>
+      }
+    </div>
+    @if (items().length) {
+      <app-trip-expense-list [items]="items()" (edit)="editExpense.emit($event)" (remove)="confirmDelete($event)" />
+    } @else {
+      <p class="tes__empty" data-cy="expenses-empty">{{ 'trip.expenses.empty' | translate }}</p>
+    }
+    <button app-list-row type="button" surface="dashed" icon="add" iconTone="dashed" class="tes__add"
+      [title]="'trip.expenses.add' | translate" (click)="addExpense.emit()" data-cy="expense-add"></button>
+  </section>
+
+  @if (spent() > 0) {
+    <!-- Ripartizione per categoria (sotto la piega) -->
+    @defer (on viewport) {
+      <app-trip-budget [expenses]="expenses()" [budget]="budget()" [currency]="currency()" />
+    } @placeholder {
+      <div class="tes__placeholder" aria-hidden="true"></div>
+    }
+  }
+</section>
