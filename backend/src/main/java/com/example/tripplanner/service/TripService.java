@@ -80,6 +80,7 @@ public class TripService {
                 .status("planning")
                 .decision(decision)
                 .proposedBy("proposal".equals(decision) ? currentUserId : null)
+                .createdBy(currentUserId) // #237: organizzatore; quello inviato dal client è ignorato
                 .votes(new ArrayList<>())
                 .budgetEstimate(request.getBudgetEstimate() != null ? request.getBudgetEstimate() : 0.0)
                 .currency(request.getCurrency() != null ? request.getCurrency() : "EUR")

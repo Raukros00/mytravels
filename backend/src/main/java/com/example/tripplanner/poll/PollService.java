@@ -21,6 +21,7 @@ import com.example.tripplanner.security.GroupAccess;
 import com.example.tripplanner.service.GroupPushNotifier;
 import com.example.tripplanner.service.GroupService;
 import com.example.tripplanner.service.TripService;
+import com.example.tripplanner.tripteam.TripTeamService;
 import com.example.tripplanner.util.AppDates;
 import jakarta.persistence.EntityManager;
 import org.springframework.stereotype.Service;
@@ -56,7 +57,8 @@ import java.util.stream.Collectors;
  *   vince l'opzione più votata; con un pareggio (anche a zero voti) o senza opzioni resta «chiuso» e sceglie chi l'ha
  *   creato (o lo riapre); push a tutti i membri;</li>
  *   <li>per il pasto il posto vincente diventa la tappa: giorno, pasto e orario del voto;</li>
- *   <li>senza una scadenza esplicita, il voto del pasto si chiude due ore prima dell'orario della tappa;</li>
+ *   <li>senza una scadenza esplicita, il voto del pasto si chiude prima dell'orario della tappa secondo le regole del
+ *   viaggio (#237: «Chiudi i voti in automatico», default due ore prima);</li>
  *   <li>chiudere prima, riaprire, scegliere in caso di pareggio ed eliminare spettano a chi ha creato il voto; se non
  *   è più nel gruppo, agli admin;</li>
  *   <li>concorrenza (#79): ogni modifica blocca la riga del voto ({@code SELECT … FOR UPDATE}); la creazione blocca la
@@ -75,8 +77,6 @@ public class PollService {
     static final Duration MAX_DEADLINE = Duration.ofDays(180);
     static final Duration REMINDER_INTERVAL = Duration.ofHours(1);
     static final Duration DUE_SOON = Duration.ofHours(1);
-    /** Chiusura automatica del voto del pasto, prima dell'orario della tappa. */
-    static final Duration CLOSE_BEFORE_STOP = Duration.ofHours(2);
     static final Set<String> MEALS = Set.of("breakfast", "lunch", "dinner", "aperitivo", "snack");
 
     private final TripPollRepository polls;
@@ -86,11 +86,12 @@ public class PollService {
     private final GroupService groupService;
     private final GroupPushNotifier notifier;
     private final ProposalClock clock;
+    private final TripTeamService team;
     private final EntityManager em;
 
     public PollService(TripPollRepository polls, PollOptionRepository options, PollVoteRepository votes,
                        TripService tripService, GroupService groupService, GroupPushNotifier notifier,
-                       ProposalClock clock, EntityManager em) {
+                       ProposalClock clock, TripTeamService team, EntityManager em) {
         this.polls = polls;
         this.options = options;
         this.votes = votes;
@@ -98,6 +99,7 @@ public class PollService {
         this.groupService = groupService;
         this.notifier = notifier;
         this.clock = clock;
+        this.team = team;
         this.em = em;
     }
 
@@ -184,7 +186,8 @@ public class PollService {
         }
         polls.save(poll);
         options.saveAll(c.options);
-        notifier.pollCreated(group, trip, poll.getId(), title, deadline, me);
+        // #237 «Avvisami quando qualcuno propone»: regola del viaggio.
+        if (team.rulesOf(trip.getId()).notifyOnProposals()) notifier.pollCreated(group, trip, poll.getId(), title, deadline, me);
         return view(c, group, me);
     }
 
@@ -271,7 +274,9 @@ public class PollService {
         if (built == null) throw new PollException(409, PollException.OPTION_DUPLICATE, "Questa opzione c'è già.");
         built.setPosition(c.options.stream().mapToInt(PollOption::getPosition).max().orElse(-1) + 1);
         c.options.add(options.save(built));
-        notifier.pollOptionAdded(group, trip, pollId, c.poll.getTitle(), optionName(c, built), me);
+        if (team.rulesOf(trip.getId()).notifyOnProposals()) {
+            notifier.pollOptionAdded(group, trip, pollId, c.poll.getTitle(), optionName(c, built), me);
+        }
         return view(c, group, me);
     }
 
@@ -596,15 +601,19 @@ public class PollService {
         return group.getMembers().stream().map(GroupMember::getId).filter(Objects::nonNull).collect(Collectors.toSet());
     }
 
-    /** Senza scadenza: per il pasto con l'orario della tappa, due ore prima; altrimenti va indicata. */
+    /**
+     * Senza scadenza: per il pasto con l'orario della tappa, se la regola del viaggio «Chiudi i voti in automatico» è
+     * attiva (#237, default due ore prima); altrimenti va indicata.
+     */
     private Instant defaultDeadline(Trip trip, boolean meal, Integer day, String startTime, Instant now) {
-        if (!meal || startTime == null || dateOf(trip, day) == null) {
+        TripTeamService.Rules rules = team.rulesOf(trip.getId());
+        if (!meal || startTime == null || dateOf(trip, day) == null || !rules.autoCloseVotes()) {
             throw PollException.invalid("deadline", "Indica fino a quando si vota.");
         }
         Instant stop = LocalDate.parse(dateOf(trip, day)).atTime(LocalTime.parse(startTime)).atZone(AppDates.ZONE).toInstant();
-        Instant deadline = stop.minus(CLOSE_BEFORE_STOP);
+        Instant deadline = stop.minus(Duration.ofHours(rules.autoCloseHours()));
         if (!deadline.isAfter(now)) {
-            throw PollException.invalid("deadline", "Mancano meno di due ore alla tappa: indica fino a quando si vota.");
+            throw PollException.invalid("deadline", "La tappa è troppo vicina per la chiusura automatica: indica fino a quando si vota.");
         }
         if (deadline.isAfter(now.plus(MAX_DEADLINE))) {
             throw PollException.invalid("deadline", "La scadenza può essere al massimo tra " + MAX_DEADLINE.toDays() + " giorni.");
