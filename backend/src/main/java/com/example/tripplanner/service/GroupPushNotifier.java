@@ -130,6 +130,74 @@ public class GroupPushNotifier {
         });
     }
 
+    // ── Voti del viaggio: posti del pasto e sondaggi (#235) ─────────────────────────────────
+    // Tag "poll:<id>": le notifiche dello stesso voto si sostituiscono. Si apre il viaggio.
+
+    /** Nuovo voto nel viaggio: a tutti i membri tranne chi l'ha creato. */
+    public void pollCreated(Group group, Trip trip, String pollId, String title, java.time.Instant deadline, User author) {
+        String url = "/trips/" + trip.getId();
+        String tag = "poll:" + pollId;
+        String name = nameOf(author);
+        send(group, author, memberIds(group), PushCategory.PROPOSALS, lang -> "en".equals(lang)
+                ? new PushMessage("New vote", name + " asks you to vote on «" + title + "» by " + deadlineText(deadline, true), url, tag)
+                : new PushMessage("Nuovo voto", name + " chiede di votare «" + title + "» entro " + deadlineText(deadline, false), url, tag));
+    }
+
+    /** Nuova opzione (es. un posto per la cena): a tutti i membri tranne chi l'ha proposta. */
+    public void pollOptionAdded(Group group, Trip trip, String pollId, String title, String option, User proposer) {
+        String url = "/trips/" + trip.getId();
+        String tag = "poll:" + pollId;
+        String name = nameOf(proposer);
+        send(group, proposer, memberIds(group), PushCategory.PROPOSALS, lang -> "en".equals(lang)
+                ? new PushMessage("New option", name + " suggests " + option + " for «" + title + "»", url, tag)
+                : new PushMessage("Nuova proposta", name + " propone " + option + " per «" + title + "»", url, tag));
+    }
+
+    /** Voto chiuso: a tutti i membri. Con un vincitore «ha vinto …»; con un pareggio ({@code winner} null) chi sceglie. */
+    public void pollClosed(Group group, Trip trip, String pollId, String title, String winner, String chooserName) {
+        String url = "/trips/" + trip.getId();
+        String tag = "poll:" + pollId;
+        send(group, Set.of(), memberIds(group), PushCategory.PROPOSALS, lang -> {
+            boolean en = "en".equals(lang);
+            if (winner != null) {
+                return en
+                        ? new PushMessage("Vote closed", "«" + title + "»: " + winner + " won 🎉", url, tag)
+                        : new PushMessage("Voto chiuso", "«" + title + "»: ha vinto " + winner + " 🎉", url, tag);
+            }
+            String who = chooserName == null || chooserName.isBlank() ? (en ? "whoever created it" : "chi l'ha creato") : chooserName;
+            return en
+                    ? new PushMessage("Vote closed", "«" + title + "»: it's a tie! " + who + " will choose.", url, tag)
+                    : new PushMessage("Voto chiuso", "«" + title + "»: pareggio! Sceglie " + who + ".", url, tag);
+        });
+    }
+
+    /**
+     * Promemoria di voto ai membri che non hanno ancora votato: chiesto da un membro ({@code actor}, «Ricordaglielo»)
+     * o automatico poco prima della scadenza ({@code actor} null).
+     */
+    public void pollReminder(Group group, Trip trip, String pollId, String title, User actor, List<String> recipients,
+                             java.time.Instant deadline) {
+        String url = "/trips/" + trip.getId();
+        String tag = "poll:" + pollId;
+        send(group, actor, recipients, PushCategory.PROPOSALS, lang -> {
+            boolean en = "en".equals(lang);
+            String until = deadlineText(deadline, en);
+            if (actor == null) {
+                return en
+                        ? new PushMessage("Your vote is missing", "«" + title + "» closes " + until + ": vote now", url, tag)
+                        : new PushMessage("Manca il tuo voto", "«" + title + "» si chiude " + until + ": vota adesso", url, tag);
+            }
+            String name = nameOf(actor);
+            return en
+                    ? new PushMessage("Your vote is missing", name + " reminds you to vote on «" + title + "» by " + until, url, tag)
+                    : new PushMessage("Manca il tuo voto", name + " ti ricorda di votare «" + title + "» entro " + until, url, tag);
+        });
+    }
+
+    private static String nameOf(User user) {
+        return user == null || user.getName() == null || user.getName().isBlank() ? "Traveler" : user.getName();
+    }
+
     /** "24–26 aprile", "30 aprile – 2 maggio" (o "24–26 April"); vuoto se le date mancano o non si leggono. */
     static String dateRange(String start, String end, boolean en) {
         try {
