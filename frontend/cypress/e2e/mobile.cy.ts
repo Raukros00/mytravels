@@ -234,7 +234,8 @@ describe('Mobile – schede del viaggio senza scorrimento orizzontale (#180)', (
         cy.visit(`/trips/${trip.id}/food`);
         for (const tab of ['Food', 'Piano'] as const) {
           if (tab === 'Piano') openSectionFromMenu('Piano');
-          cy.get('.section-card').first().should('be.visible');
+          if (tab === 'Food') cy.contains('[data-cy="food-row"]', 'Trattoria Garibaldi').should('be.visible').find('button[aria-expanded]').click();
+          else cy.get('.section-card').first().should('be.visible');
           cy.document().then(doc => {
             expect(doc.documentElement.scrollWidth, `${tab}: nessuno scorrimento orizzontale`)
               .to.be.at.most(doc.documentElement.clientWidth);

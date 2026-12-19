@@ -57,7 +57,7 @@ describe('Posizioni – ristoranti', () => {
     openTrip().then(tripId => {
       stubPoi([CERVECERIA]);
       openSection('Food');
-      cy.get('.new-trip-btn').click();
+      cy.get('[data-cy="food-add"]').click();
       cy.dialog('Aggiungi Posto Dove Mangiare').within(() => {
         cy.get('#food_name').type('Cerveceria');
         cy.wait('@poi').its('request.query').should('deep.include', {
@@ -84,7 +84,7 @@ describe('Posizioni – ristoranti', () => {
       cy.intercept({ method: 'GET', pathname: '/api/v1/places/poi', query: { q: 'Mallorca 236' } },
         { body: { enabled: true, results: [CERVECERIA, HOTEL] } }).as('locate');
       openSection('Food');
-      cy.get('.new-trip-btn').click();
+      cy.get('[data-cy="food-add"]').click();
       cy.dialog('Aggiungi Posto Dove Mangiare').within(() => {
         cy.get('#food_name').type('Da Mario').blur();
         cy.get('#food_address').type('Mallorca 236').blur();
@@ -111,7 +111,7 @@ describe('Posizioni – ristoranti', () => {
     openTrip().then(tripId => {
       stubPoi([]);
       openSection('Food');
-      cy.get('.new-trip-btn').click();
+      cy.get('[data-cy="food-add"]').click();
       cy.dialog('Aggiungi Posto Dove Mangiare').within(() => {
         cy.get('#food_name').type('Bar Sconosciuto').blur();
         cy.get('#food_address').type('Via Inesistente 1').blur();
@@ -143,7 +143,7 @@ describe('Posizioni – scelta sulla mappa (#178)', () => {
     openTrip().then(tripId => {
       stubPoi([]);
       openSection('Food');
-      cy.get('.new-trip-btn').click();
+      cy.get('[data-cy="food-add"]').click();
       cy.dialog('Aggiungi Posto Dove Mangiare').within(() => {
         cy.get('#food_name').type('Cantine Fina').blur();
         cy.get('#food_address').type('Contrada Bausa, Marsala').blur();
@@ -185,7 +185,7 @@ describe('Posizioni – scelta sulla mappa (#178)', () => {
     openTrip().then(tripId => {
       stubPoi([]);
       openSection('Food');
-      cy.get('.new-trip-btn').click();
+      cy.get('[data-cy="food-add"]').click();
       cy.dialog('Aggiungi Posto Dove Mangiare').within(() => {
         cy.get('#food_name').type('Bar del Porto').blur();
         cy.get('#food_address').type('Molo nord').blur();

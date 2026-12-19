@@ -1,0 +1,22 @@
+.tpm { display: flex; flex-direction: column; gap: var(--space-3); font-family: var(--font-sans); color: var(--ink); }
+.tpm__intro { margin: 0; font: var(--type-testo-m); color: var(--ink-body); }
+.tpm__row { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: var(--space-3); }
+.tpm__field { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+.tpm__label { font: var(--type-etichetta); }
+.tpm__input {
+  width: 100%;
+  height: 48px;
+  padding: 0 16px;
+  border: none;
+  border-radius: var(--radius-controllo);
+  background: var(--card);
+  box-shadow: inset 0 0 0 1.5px var(--dash);
+  color: var(--ink);
+  /* ≥16px: niente zoom di iOS */
+  font: 500 16px var(--font-sans);
+}
+.tpm__input:focus-visible { outline: var(--ring-focus) solid var(--focus); outline-offset: 2px; }
+.tpm__input[aria-invalid="true"] { box-shadow: inset 0 0 0 2px var(--danger); }
+.tpm__hint { margin: 0; display: flex; align-items: center; gap: 6px; font: var(--type-didascalia); color: var(--ink-muted); }
+.tpm__hint .material-symbols-outlined { font-size: 18px; }
+.tpm__error { margin: 0; font: var(--type-didascalia); color: var(--danger-ink); }

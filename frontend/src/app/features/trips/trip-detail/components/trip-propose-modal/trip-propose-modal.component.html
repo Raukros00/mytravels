@@ -1,0 +1,59 @@
+<app-modal variant="sheet" [isOpen]="isOpen()" [title]="'trip.food.propose.title' | translate"
+  [closeLabel]="'trip.add.close' | translate" maxWidth="520px" (close)="closed.emit()">
+  <div class="tpm">
+    <p class="tpm__intro">{{ 'trip.food.propose.intro' | translate: { name: placeName() } }}</p>
+
+    <div class="tpm__row">
+      <div class="tpm__field">
+        <label class="tpm__label" for="propose_day">{{ 'trip.food.propose.day' | translate }}</label>
+        <select id="propose_day" class="tpm__input" (change)="setDay(value($event))">
+          @for (d of days(); track d) {
+            <option [value]="d" [selected]="d === day()">{{ 'trip.food.day' | translate: { day: d } }} · {{ dayLabel(d) }}</option>
+          }
+        </select>
+      </div>
+      <div class="tpm__field">
+        <label class="tpm__label" for="propose_meal">{{ 'trip.food.propose.meal' | translate }}</label>
+        <select id="propose_meal" class="tpm__input" (change)="setMeal(value($event))">
+          @for (m of meals; track m) {
+            <option [value]="m" [selected]="m === meal()">{{ 'trip.food.meals.' + m | translate }}</option>
+          }
+        </select>
+      </div>
+    </div>
+
+    @if (joinsOpen()) {
+      <p class="tpm__hint" data-cy="propose-joins">
+        <span class="material-symbols-outlined" aria-hidden="true">how_to_vote</span>
+        {{ 'trip.food.propose.joins' | translate }}
+      </p>
+    } @else {
+      <div class="tpm__row">
+        <div class="tpm__field">
+          <label class="tpm__label" for="propose_time">{{ 'trip.food.propose.time' | translate }}</label>
+          <input id="propose_time" class="tpm__input" type="time" [value]="startTime()" (change)="startTime.set(value($event))"
+            aria-describedby="propose_time_hint">
+        </div>
+        <div class="tpm__field">
+          <label class="tpm__label" for="propose_deadline">{{ 'trip.food.propose.deadline' | translate }}</label>
+          <input id="propose_deadline" class="tpm__input" type="datetime-local" [value]="deadline()"
+            (change)="deadline.set(value($event))" [attr.aria-invalid]="deadlineMissing()"
+            aria-describedby="propose_deadline_hint">
+        </div>
+      </div>
+      <p id="propose_time_hint" class="tpm__hint">{{ 'trip.food.propose.time_hint' | translate }}</p>
+      @if (needDeadline()) {
+        <p id="propose_deadline_hint" class="tpm__error" role="alert">{{ 'trip.food.propose.deadline_needed' | translate }}</p>
+      } @else {
+        <p id="propose_deadline_hint" class="tpm__hint">{{ 'trip.food.propose.deadline_hint' | translate }}</p>
+      }
+    }
+  </div>
+
+  <button app-button modal-footer [block]="true" type="button" [disabled]="busy() || deadlineMissing()" (click)="confirm()">
+    {{ (joinsOpen() ? 'trip.food.propose.add' : 'trip.food.propose.create') | translate }}
+  </button>
+  <button app-button modal-footer [block]="true" variant="secondary" type="button" (click)="closed.emit()">
+    {{ 'trip.food.propose.cancel' | translate }}
+  </button>
+</app-modal>
