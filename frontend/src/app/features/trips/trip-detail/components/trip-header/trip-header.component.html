@@ -1,0 +1,27 @@
+<header class="mth">
+  <a app-icon-button class="mth__back" routerLink="/trips" icon="arrow_back" [label]="'trip.header.back' | translate"></a>
+
+  <div class="mth__text">
+    <h1 class="mth__title">{{ title() }}</h1>
+    @if (meta()) {
+      <span class="mth__meta" data-cy="trip-header-meta">{{ meta() }}</span>
+    }
+  </div>
+
+  <ng-content select="[tripTabs]" />
+
+  @if (members().length && groupLink(); as link) {
+    <a class="mth__group" [routerLink]="link" [attr.aria-label]="'trip.header.group_label' | translate: { names: memberNames() }">
+      <app-avatar-group [users]="members()" [max]="4" [size]="36" />
+    </a>
+  }
+
+  <button app-button type="button" size="s" class="mth__add" (click)="add.emit()">
+    <span class="material-symbols-outlined" aria-hidden="true">add</span>{{ 'trip.header.add' | translate }}
+  </button>
+
+  <button app-icon-button type="button" icon="map" [label]="'trip.header.open_map' | translate" [showTitle]="true"
+    (click)="openMap.emit()"></button>
+  <button app-icon-button type="button" icon="more_horiz" [label]="'trip.header.menu' | translate" [showTitle]="true"
+    aria-haspopup="dialog" [attr.aria-expanded]="menuOpen()" (click)="openMenu.emit()"></button>
+</header>

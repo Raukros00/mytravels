@@ -1,5 +1,6 @@
 import { uniq } from '../support/e2e';
 import { GROUPS } from '../support/users';
+import { openSection } from '../support/trip-sections';
 
 /**
  * #108 Posizione del telefono nella guida: permesso chiesto solo dopo un tocco, distanza reale dalla prossima tappa,
@@ -53,7 +54,7 @@ function openAt(trip: LocTrip, time: string) {
     backendRequests.push(`${req.method} ${req.url} ${JSON.stringify(req.body ?? '')}`);
   });
   cy.clock(new Date(y, m - 1, d, h, mi), ['Date']);
-  cy.visit(`/trips/${trip.id}/live`, {
+  cy.visit(`/trips/${trip.id}/oggi`, {
     onBeforeLoad(win) {
       let success: ((p: GeolocationPosition) => void) | null = null;
       let failure: ((e: GeolocationPositionError) => void) | null = null;
@@ -89,7 +90,7 @@ function openAt(trip: LocTrip, time: string) {
       (win as unknown as { fakeGeo: FakeGeo }).fakeGeo = fake;
     },
   });
-  cy.contains('.live-trip-title', trip.title).should('be.visible');
+  cy.contains('h1', trip.title).should('be.visible');
 }
 
 const fakeGeo = () => cy.window().its('fakeGeo') as unknown as Cypress.Chainable<FakeGeo>;
@@ -178,8 +179,8 @@ describe('In viaggio – posizione del telefono', () => {
     location().contains('button', 'Usa la mia posizione').click();
     fakeGeo().then(g => g.push(FAR));
     location().should('have.attr', 'data-status', 'on');
-    cy.contains('a', 'Vai al pianificatore').click();
-    cy.location('pathname').should('eq', `/trips/${trip.id}`);
+    // Un'altra sezione del viaggio (#227): la guida si chiude.
+    openSection('Itinerario');
     fakeGeo().its('cleared').should('be.gte', 1);
   });
 });

@@ -22,7 +22,7 @@
         </a>
         @if (liveTrips.preferredTrip(); as live) {
           <!-- Durante un viaggio: la guida della giornata (#104) -->
-          <a [routerLink]="['/trips', live.id, 'live']" routerLinkActive="desktop-nav-active" class="desktop-nav-link no-underline">
+          <a [routerLink]="['/trips', live.id, 'oggi']" routerLinkActive="desktop-nav-active" class="desktop-nav-link no-underline">
             Oggi
           </a>
         }

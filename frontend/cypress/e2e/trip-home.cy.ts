@@ -1,8 +1,10 @@
 import { uniq } from '../support/e2e';
+import { openSection } from '../support/trip-sections';
 
 /**
  * #104 Il viaggio in corso diventa la homepage: all'apertura dell'app (rotta '') e dopo l'accesso si apre la
- * guida della giornata (/trips/:id/live) se l'utente ha un viaggio confermato in corso oggi; voce "Oggi" nella
+ * guida della giornata (sezione Oggi del viaggio, /trips/:id/oggi, #227) se l'utente ha un viaggio confermato in
+ * corso oggi; voce "Oggi" nella
  * barra in basso solo durante il viaggio; riepilogo "Com'è andato il viaggio" dopo la fine.
  *
  * Ogni test usa un utente nuovo con un gruppo suo: così i viaggi degli altri spec (o di run precedenti) non
@@ -59,13 +61,12 @@ describe('In viaggio – homepage durante il viaggio', () => {
       cy.login(user);
       cy.clock(DURING, ['Date']);
       cy.visit('/');
-      cy.location('pathname').should('eq', `/trips/${trip.id}/live`);
-      cy.contains('h1', 'Giorno 2 di 3').should('be.visible');
+      cy.location('pathname').should('eq', `/trips/${trip.id}/oggi`);
+      cy.contains('h2', 'Giorno 2 di 3').should('be.visible');
       cy.get('[data-cy="live-now"]').should('contain.text', 'Colosseo');
 
       // La scelta non viene forzata alle navigazioni successive.
-      cy.contains('a', 'Vai al pianificatore').click();
-      cy.location('pathname').should('eq', `/trips/${trip.id}`);
+      openSection('Itinerario');
       cy.get('header nav').contains('a', 'Viaggi').click();
       cy.location('pathname').should('eq', '/trips');
       cy.get('header nav').contains('a', 'Gruppi').click();
@@ -99,7 +100,7 @@ describe('In viaggio – homepage durante il viaggio', () => {
       cy.clock(DURING, ['Date']);
       cy.visit('/trips');
       bottomNav().contains('a.mtb__item', 'Oggi').should('be.visible')
-        .and('have.attr', 'href', `/trips/${trip.id}/live`);
+        .and('have.attr', 'href', `/trips/${trip.id}/oggi`);
 
       bottomNav().then($nav => {
         const nav = $nav[0].getBoundingClientRect();
@@ -114,9 +115,13 @@ describe('In viaggio – homepage durante il viaggio', () => {
       });
 
       bottomNav().contains('a.mtb__item', 'Oggi').click();
-      cy.location('pathname').should('eq', `/trips/${trip.id}/live`);
-      bottomNav().contains('a.mtb__item', 'Oggi').should('have.attr', 'aria-current', 'page');
-      bottomNav().contains('a.mtb__item', 'Viaggi').should('not.have.attr', 'aria-current');
+      cy.location('pathname').should('eq', `/trips/${trip.id}/oggi`);
+      // Dentro il viaggio la barra dell'app lascia il posto a quella del viaggio (#227), con Oggi attiva.
+      bottomNav().should('not.exist');
+      cy.contains('nav[aria-label="Sezioni del viaggio"] a.mtb__item', 'Oggi').should('have.attr', 'aria-current', 'page');
+      cy.get('a[aria-label="Torna ai viaggi"]').click();
+      bottomNav().contains('a.mtb__item', 'Viaggi').should('have.attr', 'aria-current', 'page');
+      bottomNav().contains('a.mtb__item', 'Oggi').should('not.have.attr', 'aria-current');
     });
   });
 
@@ -138,19 +143,20 @@ describe('In viaggio – homepage durante il viaggio', () => {
         cy.login(user);
         cy.clock(DURING, ['Date']);
         cy.visit(`/trips/${b.id}/live`);
-        cy.contains('.live-trip-title', titleB).should('be.visible');
+        cy.location('pathname').should('eq', `/trips/${b.id}/oggi`);
+        cy.contains('h1', titleB).should('be.visible');
 
         cy.visit('/');
-        cy.location('pathname').should('eq', `/trips/${b.id}/live`);
+        cy.location('pathname').should('eq', `/trips/${b.id}/oggi`);
         cy.get('nav[aria-label="Viaggi in corso"]').within(() => {
           cy.contains('a', titleB).should('have.attr', 'aria-current', 'page');
           cy.contains('a', titleA).click();
         });
-        cy.location('pathname').should('eq', `/trips/${a.id}/live`);
-        cy.contains('.live-trip-title', titleA).should('be.visible');
+        cy.location('pathname').should('eq', `/trips/${a.id}/oggi`);
+        cy.contains('h1', titleA).should('be.visible');
 
         cy.visit('/');
-        cy.location('pathname').should('eq', `/trips/${a.id}/live`);
+        cy.location('pathname').should('eq', `/trips/${a.id}/oggi`);
       });
     });
   });
@@ -165,7 +171,7 @@ describe('In viaggio – homepage durante il viaggio', () => {
         cy.get('#auth-login-password').type(user.password, { log: false });
         cy.contains('button[type="submit"]', 'Continua').click();
       });
-      cy.location('pathname').should('eq', `/trips/${trip.id}/live`);
+      cy.location('pathname').should('eq', `/trips/${trip.id}/oggi`);
     });
   });
 

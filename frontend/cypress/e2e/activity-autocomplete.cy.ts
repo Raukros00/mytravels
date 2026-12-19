@@ -1,5 +1,6 @@
 import { uniq } from '../support/e2e';
 import { GROUPS } from '../support/users';
+import { openSection } from '../support/trip-sections';
 
 /**
  * Autocompletamento di nome e indirizzo delle attrazioni (Wikidata e Photon/OpenStreetMap tramite il backend).
@@ -44,7 +45,7 @@ function openActivityModal(where: keyof typeof DESTINATIONS | null = 'barcellona
   return cy.createTrip('admin', GROUPS.esploratori, { title, ...place }).then(trip => {
     cy.visit(`/trips/${trip.id}`);
     cy.contains('h1', title).should('be.visible');
-    cy.contains('.trip-tab-btn', 'Attività').click().should('have.class', 'trip-tab-btn--active');
+    openSection('Piano');
     cy.contains('button', 'Aggiungi Attrazione o Esperienza').click();
     cy.dialog('Aggiungi Attrazione').should('be.visible');
     return cy.wrap(trip.id as string);

@@ -452,5 +452,66 @@
       "code_placeholder": "Es. AB12CD34",
       "code_submit": "Continua"
     }
+  },
+  "trip": {
+    "header": {
+      "back": "Torna ai viaggi",
+      "during": "Giorno {{day}} di {{total}} · {{date}}",
+      "before": "Tra {{days}} giorni · {{range}}",
+      "tomorrow": "Si parte domani · {{range}}",
+      "after": "Concluso · {{range}}",
+      "group_label": "Il gruppo: {{names}}",
+      "add": "Aggiungi",
+      "open_map": "Apri la mappa",
+      "menu": "Menu del viaggio"
+    },
+    "sections": {
+      "label": "Sezioni del viaggio",
+      "oggi": "Oggi",
+      "itinerario": "Itinerario",
+      "food": "Food",
+      "spese": "Spese",
+      "gruppo": "Gruppo",
+      "piano": "Piano"
+    },
+    "add": {
+      "title": "Aggiungi al viaggio",
+      "fab": "Aggiungi spesa, tappa o posto",
+      "close": "Chiudi",
+      "expense": "Spesa",
+      "expense_meta": "Chi ha pagato e per chi",
+      "stop": "Tappa",
+      "stop_meta": "Un posto da vedere o un'esperienza",
+      "place": "Posto da mangiare",
+      "place_meta": "Ristorante, bar o mercato"
+    },
+    "menu": {
+      "title": "Il viaggio",
+      "group_meta": "Chi c'è e il codice per unirsi",
+      "plan_meta": "Voli, alloggio e cose da vedere",
+      "edit": "Modifica il viaggio",
+      "share": "Condividi il link"
+    },
+    "today": {
+      "before_title": "Il viaggio non è ancora iniziato",
+      "tomorrow": "Si parte domani!",
+      "days_to_start": "Mancano {{days}} giorni alla partenza.",
+      "before_hint": "La guida della giornata sarà disponibile durante il viaggio.",
+      "after_title": "Il viaggio è finito",
+      "after_hint": "Speriamo sia andato tutto bene! Itinerario, spese e ricordi restano nelle sezioni del viaggio.",
+      "open_itinerary": "Apri l'itinerario"
+    },
+    "group": {
+      "title": "Chi c'è",
+      "count": "{{count}} nel gruppo",
+      "you": "tu",
+      "admin": "Amministra il gruppo",
+      "member": "Nel gruppo",
+      "open": "Apri il gruppo {{name}}"
+    },
+    "plan": {
+      "logistics": "Logistica",
+      "activities": "Cose da vedere"
+    }
   }
 }

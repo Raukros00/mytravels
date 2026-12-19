@@ -1,5 +1,6 @@
 import i18n from '../../public/i18n/it.json';
 import { uniq } from '../support/e2e';
+import { openSection } from '../support/trip-sections';
 
 /**
  * «Unisciti con un codice» (#207): inserimento, anteprima, richiesta, errori, link /join/<codice> e gestione del codice.
@@ -230,13 +231,15 @@ describe('Unisciti con un codice (#207)', () => {
     });
   });
 
-  it('nel dettaglio del viaggio l\'admin genera, copia, rigenera e disattiva il codice; i membri lo vedono e basta', () => {
+  it('nella sezione Gruppo del viaggio l\'admin genera, copia, rigenera e disattiva il codice; i membri lo vedono e basta', () => {
     const name = uniq('E2E Gestione codice');
     cy.createGroup('admin', name).then(group =>
       cy.joinGroup('sofia', group.inviteCode).then(() =>
         cy.createTrip('admin', name, { title: uniq('Viaggio da condividere') }).then(trip => {
           cy.login('admin');
+          // Il codice sta nella sezione Gruppo del viaggio (#227).
           cy.visit(`/trips/${trip.id}`);
+          openSection('Gruppo');
           cy.contains('h2', t.manage.title).scrollIntoView().should('be.visible');
           cy.contains(t.manage.none).should('be.visible');
 
@@ -263,7 +266,7 @@ describe('Unisciti con un codice (#207)', () => {
 
           // Un membro non admin vede il codice ma non i comandi dell'admin.
           cy.login('sofia');
-          cy.visit(`/trips/${trip.id}`);
+          cy.visit(`/trips/${trip.id}/gruppo`);
           cy.contains('h2', t.manage.title).scrollIntoView().should('be.visible');
           cy.get('.jc-code__value').should('be.visible');
           cy.contains('button', t.manage.regenerate).should('not.exist');
@@ -271,15 +274,15 @@ describe('Unisciti con un codice (#207)', () => {
 
           // L'admin lo disattiva: per i membri la sezione sparisce.
           cy.login('admin');
-          cy.visit(`/trips/${trip.id}`);
+          cy.visit(`/trips/${trip.id}/gruppo`);
           cy.contains('h2', t.manage.title).scrollIntoView();
           cy.contains('button', t.manage.revoke).click();
           cy.get('.jc-confirm').contains('button', t.manage.revoke).click();
           cy.toast(t.manage.revoked).should('be.visible');
           cy.contains(t.manage.none).should('be.visible');
           cy.login('sofia');
-          cy.visit(`/trips/${trip.id}`);
-          cy.get('.trip-tabs-nav').scrollIntoView();
+          cy.visit(`/trips/${trip.id}/gruppo`);
+          cy.get('[data-cy="trip-group"]').should('be.visible');
           cy.contains('h2', t.manage.title).should('not.exist');
         }),
       ),

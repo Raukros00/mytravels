@@ -117,7 +117,7 @@ describe('Viaggi – home «I tuoi viaggi»', () => {
     cy.visit('/trips');
     cy.contains('h1', 'I tuoi viaggi').should('be.visible');
     cy.get('.th-hero').should('be.visible').and('contain.text', 'In viaggio · giorno');
-    cy.contains('.th-hero a', 'Apri oggi').should('have.attr', 'href').and('match', /^\/trips\/[\w-]+\/live$/);
+    cy.contains('.th-hero a', 'Apri oggi').should('have.attr', 'href').and('match', /^\/trips\/[\w-]+\/oggi$/);
     // Prossimi: una riga per viaggio, col conto alla rovescia.
     cy.contains('.th-only-mobile [app-list-row]', TRIPS.barcellona).should('be.visible').and('contain.text', 'giorni');
     cy.contains('.th-only-mobile [app-list-row]', TRIPS.dolomiti).should('not.exist');

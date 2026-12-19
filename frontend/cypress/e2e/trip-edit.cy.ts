@@ -1,5 +1,6 @@
 import { uniq } from '../support/e2e';
 import { GROUPS } from '../support/users';
+import { openSection } from '../support/trip-sections';
 
 /**
  * #179 Modifica del viaggio (nome e dettagli), delle attività e dei ristoranti dopo la creazione.
@@ -19,14 +20,11 @@ const BASE = {
 function openTrip() {
   const title = uniq('E2E Modifica');
   return cy.createTrip('admin', GROUPS.esploratori, { title, ...BASE }).then(trip => {
-    cy.visit(`/trips/${trip.id}`);
+    // Oggi prima della partenza: nome e foto del viaggio, con «Modifica viaggio» (#227).
+    cy.visit(`/trips/${trip.id}/oggi`);
     cy.contains('h1', title).should('be.visible');
     return cy.wrap({ id: trip.id as string, title });
   });
-}
-
-function openTab(label: string) {
-  cy.contains('.trip-tab-btn', label).click().should('have.class', 'trip-tab-btn--active');
 }
 
 describe('Modifica del viaggio', () => {
@@ -34,7 +32,9 @@ describe('Modifica del viaggio', () => {
 
   it('nome, date, budget e note si modificano; la destinazione invariata mantiene il luogo', () => {
     openTrip().then(({ id, title }) => {
-      cy.get('button[aria-label="Modifica viaggio"]').click();
+      // Dal menu della testata (lo stesso modale della foto di Oggi).
+      cy.get('button[aria-label="Menu del viaggio"]').click();
+      cy.get('[role="dialog"]').contains('button', 'Modifica il viaggio').click();
       cy.dialog('Modifica viaggio').within(() => {
         cy.get('#edit_title').should('have.value', title).clear().type(`${title} bis`);
         cy.get('#edit_destination').should('have.value', 'Barcellona');
@@ -125,7 +125,7 @@ describe('Modifica di attività e ristoranti', () => {
         coordinates: { lat: 41.38522, lng: 2.18089 },
       });
       cy.reload();
-      openTab('Attività');
+      openSection('Piano');
       cy.get('button[aria-label="Modifica attività: Museu Picasso"]').click();
       cy.dialog('Modifica Attrazione').within(() => {
         cy.get('#act_name').should('have.value', 'Museu Picasso').clear().type('Museo Picasso');
@@ -161,7 +161,7 @@ describe('Modifica di attività e ristoranti', () => {
         bookingRequired: true, assignedDay: 1, coordinates: { lat: 41.39237, lng: 2.16216 },
       });
       cy.reload();
-      openTab('Food & Drink');
+      openSection('Food');
       cy.get('button[aria-label="Modifica locale: Cervecería Catalana"]').click();
       cy.dialog('Modifica Locale').within(() => {
         cy.get('#food_name').should('have.value', 'Cervecería Catalana');

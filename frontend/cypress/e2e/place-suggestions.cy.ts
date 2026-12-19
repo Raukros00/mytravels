@@ -1,5 +1,6 @@
 import { uniq } from '../support/e2e';
 import { GROUPS } from '../support/users';
+import { openSection } from '../support/trip-sections';
 
 /**
  * #183 "Suggerisci cosa visitare": luoghi reali attorno alla destinazione (Wikipedia finta in e2e/api-stubs.py,
@@ -101,7 +102,7 @@ describe('Suggerimenti – interfaccia', () => {
     createTrip({ destinationLat: 37.83, destinationLng: 12.44 }).then(trip => {
       cy.visit(`/trips/${trip.id}`);
       cy.contains('h1', trip.title).should('be.visible');
-      cy.contains('.trip-tab-btn', 'Attività').click();
+      openSection('Piano');
       cy.contains('button', 'Suggerisci cosa visitare').click();
       cy.dialog('Cosa visitare a Marsala').within(() => {
         cy.contains('Scelti con l\'intelligenza artificiale').should('be.visible');
@@ -144,14 +145,14 @@ describe('Suggerimenti – interfaccia', () => {
     cy.viewport('iphone-x');
     createTrip({ destinationLat: null, destinationLng: null }).then(trip => {
       cy.visit(`/trips/${trip.id}`);
-      cy.contains('.trip-tab-btn', 'Attività').click();
+      openSection('Piano');
       cy.contains('button', 'Suggerisci cosa visitare').click();
       cy.contains('[role="status"]', 'serve una destinazione scelta dall\'elenco delle città').should('be.visible');
       cy.contains('button', 'Annulla').click();
     });
     createTrip({ destinationLat: 37.84, destinationLng: 12.44 }).then(trip => {
       cy.visit(`/trips/${trip.id}`);
-      cy.contains('.trip-tab-btn', 'Attività').click();
+      openSection('Piano');
       cy.contains('button', 'Suggerisci cosa visitare').click();
       cy.get('.sugg-item').should('have.length.greaterThan', 0);
       cy.document().then(doc => {
@@ -165,7 +166,7 @@ describe('Suggerimenti – interfaccia', () => {
       // Solo la prima chiamata fallisce.
       cy.intercept({ method: 'GET', url: `/api/v1/trips/${trip.id}/suggestions`, times: 1 }, { statusCode: 503, body: {} }).as('fail');
       cy.visit(`/trips/${trip.id}`);
-      cy.contains('.trip-tab-btn', 'Attività').click();
+      openSection('Piano');
       cy.contains('button', 'Suggerisci cosa visitare').click();
       cy.wait('@fail');
       cy.contains('[role="alert"]', 'Non sono riuscito a recuperare i suggerimenti').should('be.visible');

@@ -37,7 +37,7 @@ export class NavbarComponent {
   /** Sulla guida della giornata è attiva la voce "Oggi", non "Viaggi". */
   public readonly isLivePage = toSignal(this.router.events.pipe(
     filter((e): e is NavigationEnd => e instanceof NavigationEnd),
-    map(e => /^\/trips\/[^/?#]+\/live(?:[?#]|$)/.test(e.urlAfterRedirects))
+    map(e => /^\/trips\/[^/?#]+\/oggi(?:[?#]|$)/.test(e.urlAfterRedirects))
   ), { initialValue: false });
 
   /** Nei flussi di creazione la barra in basso sparisce (#193). */
@@ -65,7 +65,7 @@ export class NavbarComponent {
     const live = this.liveTrips.preferredTrip();
     return [
       explore,
-      ...(live ? [{ id: 'today', label: 'Oggi', icon: 'near_me', link: ['/trips', live.id, 'live'] } satisfies TabBarItem] : []),
+      ...(live ? [{ id: 'today', label: 'Oggi', icon: 'near_me', link: ['/trips', live.id, 'oggi'] } satisfies TabBarItem] : []),
       // Sulla guida della giornata è attiva «Oggi», non «Viaggi».
       { id: 'trips', label: 'Viaggi', icon: 'luggage', link: '/trips', current: this.isLivePage() ? false : undefined },
       { id: 'groups', label: 'Gruppi', icon: 'group', link: '/groups' },

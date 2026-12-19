@@ -2,7 +2,7 @@ import { uniq } from '../support/e2e';
 import { GROUPS } from '../support/users';
 
 /**
- * #111 Meteo della giornata nella guida "In viaggio" (/trips/:id/live).
+ * #111 Meteo della giornata nella guida "In viaggio" (sezione Oggi, /trips/:id/oggi).
  * Open-Meteo è finto (e2e/api-stubs.py): sereno fino alle 15 e pioggia dalle 16:00 (24° di massima);
  * con latitudine >= 50 sereno tutto il giorno; /__fail?service=open-meteo lo mette fuori uso.
  * L'ora è simulata con cy.clock (solo `Date`). La logica (pioggia, tappe all'aperto) ha anche i test unitari
@@ -39,8 +39,8 @@ function openAt(trip: WeatherTrip, localDateTime: string) {
   const [y, m, d] = date.split('-').map(Number);
   const [h, mi] = time.split(':').map(Number);
   cy.clock(new Date(y, m - 1, d, h, mi), ['Date']);
-  cy.visit(`/trips/${trip.id}/live`);
-  cy.contains('.live-trip-title', trip.title).should('be.visible');
+  cy.visit(`/trips/${trip.id}/oggi`);
+  cy.contains('h1', trip.title).should('be.visible');
 }
 
 describe('In viaggio – meteo della giornata', () => {

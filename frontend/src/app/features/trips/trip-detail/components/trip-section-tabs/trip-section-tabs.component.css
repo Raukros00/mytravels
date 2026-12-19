@@ -1,0 +1,49 @@
+:host { display: none; }
+
+/* Desktop: una riga tutta per sé sotto il nome del viaggio (i nomi lunghi non spingono fuori le schede). */
+@media (min-width: 768px) {
+  :host { display: block; min-width: 0; order: 10; flex-basis: 100%; }
+}
+
+.mts {
+  display: flex;
+  gap: var(--space-1);
+  width: max-content;
+  max-width: 100%;
+  padding: var(--space-1);
+  border-radius: var(--radius-controllo);
+  background: var(--bg);
+  box-shadow: var(--shadow-0);
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.mts__tab {
+  flex-shrink: 0;
+  height: var(--touch-min);
+  padding: 0 18px;
+  border-radius: var(--radius-controllo);
+  display: flex;
+  align-items: center;
+  font: 600 14px var(--font-sans);
+  color: var(--ink);
+  text-decoration: none;
+  white-space: nowrap;
+  transition: background-color var(--motion-stato) var(--ease-uscita);
+}
+
+@media (hover: hover) {
+  .mts__tab:hover { background: var(--lino-100); color: var(--ink); }
+}
+
+.mts__tab:focus-visible {
+  outline: var(--ring-focus) solid var(--focus);
+  outline-offset: 2px;
+}
+
+.mts__tab[aria-current="page"],
+.mts__tab[aria-current="page"]:hover {
+  background: var(--action);
+  color: var(--on-action);
+  font-weight: 700;
+}

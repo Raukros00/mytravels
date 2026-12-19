@@ -1,5 +1,4 @@
-<div class="page-wrapper">
-  <div class="app-container live-container">
+<div class="live-container">
 
     @if (trip(); as t) {
       @if (ongoingTrips().length) {
@@ -7,21 +6,17 @@
           @for (other of ongoingTrips(); track other.id) {
             <a class="live-switch-item" [class.live-switch-item--active]="other.id === t.id"
               [attr.aria-current]="other.id === t.id ? 'page' : null"
-              [routerLink]="['/trips', other.id, 'live']">{{ other.title }}</a>
+              [routerLink]="['/trips', other.id, 'oggi']">{{ other.title }}</a>
           }
         </nav>
       }
 
       <header class="live-header">
-        <a class="live-back" [routerLink]="['/trips', t.id]">
-          <span class="material-symbols-outlined" aria-hidden="true">arrow_back</span>
-          Vai al pianificatore
-        </a>
-        <p class="live-trip-title">{{ t.title }}</p>
+        <!-- Nome del viaggio e «torna ai viaggi» sono nella testata del viaggio (#227). -->
         @if (dayInfo()?.state === 'during') {
-          <h1 class="live-day-title">{{ dayTitle() }}</h1>
+          <h2 class="live-day-title">{{ dayTitle() }}</h2>
         } @else {
-          <h1 class="live-day-title">{{ t.destination }}</h1>
+          <h2 class="live-day-title">{{ t.destination }}</h2>
         }
         <p class="live-date">
           <span>{{ todayLabel() }}</span>
@@ -46,7 +41,7 @@
               @if (dayInfo()!.daysToStart === 1) { Si parte domani! } @else { Mancano {{ dayInfo()!.daysToStart }} giorni alla partenza. }
               La guida della giornata sarà disponibile durante il viaggio.
             </p>
-            <a class="btn btn-primary btn-lg live-wide" [routerLink]="['/trips', t.id]">Apri il pianificatore</a>
+            <a class="btn btn-primary btn-lg live-wide" [routerLink]="['/trips', t.id, 'itinerario']">Apri l'itinerario</a>
           </section>
         }
 
@@ -54,8 +49,8 @@
           <section class="live-card live-message" data-cy="live-ended">
             <span class="material-symbols-outlined live-message-icon" aria-hidden="true">flag</span>
             <h2>Il viaggio è finito</h2>
-            <p>Speriamo sia andato tutto bene! Itinerario, spese e ricordi restano nel pianificatore.</p>
-            <a class="btn btn-primary btn-lg live-wide" [routerLink]="['/trips', t.id]">Apri il pianificatore</a>
+            <p>Speriamo sia andato tutto bene! Itinerario, spese e ricordi restano nelle sezioni del viaggio.</p>
+            <a class="btn btn-primary btn-lg live-wide" [routerLink]="['/trips', t.id, 'itinerario']">Apri l'itinerario</a>
           </section>
         }
 
@@ -82,7 +77,7 @@
                     }
                   </ul>
                 }
-                <a class="btn btn-outline btn-lg live-wide" [routerLink]="['/trips', t.id]">Apri il pianificatore</a>
+                <a class="btn btn-outline btn-lg live-wide" [routerLink]="['/trips', t.id, 'itinerario']">Apri l'itinerario</a>
               </section>
             }
 
@@ -291,5 +286,4 @@
         <a class="btn btn-primary btn-lg live-wide" routerLink="/trips">Tutti i viaggi</a>
       </section>
     }
-  </div>
 </div>

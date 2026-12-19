@@ -72,14 +72,14 @@ describe('Crea viaggio – riepilogo e «Si parte per…» (#198)', () => {
     cy.contains('article', /\d+ invitati · 1 in attesa/).should('be.visible');
     cy.get('nav[aria-label="Navigazione"]').should('not.exist');
 
-    // Primi passi: aprono il viaggio sulla scheda giusta.
+    // Primi passi: aprono il viaggio nella sezione giusta (#227; le cose da vedere sono in Piano).
     cy.get('@tripId').then(id => {
-      cy.contains('a', 'Aggiungi la prima tappa').should('have.attr', 'href', `/trips/${id}?tab=activities`);
-      cy.contains('a', 'Decidete il budget').should('have.attr', 'href', `/trips/${id}?tab=expenses`);
-      cy.contains('a', 'Chiedi dove mangiare').should('have.attr', 'href', `/trips/${id}?tab=food`).click();
-      cy.location('pathname').should('eq', `/trips/${id}`);
-      cy.location('search').should('eq', '?tab=food');
-      cy.contains('button', 'Food & Drink').should('have.class', 'trip-tab-btn--active');
+      cy.contains('a', 'Aggiungi la prima tappa').should('have.attr', 'href', `/trips/${id}/piano`);
+      cy.contains('a', 'Decidete il budget').should('have.attr', 'href', `/trips/${id}/spese`);
+      cy.contains('a', 'Chiedi dove mangiare').should('have.attr', 'href', `/trips/${id}/food`).click();
+      cy.location('pathname').should('eq', `/trips/${id}/food`);
+      cy.location('search').should('eq', '');
+      cy.get('nav[aria-label="Sezioni del viaggio"] a[aria-current="page"]:visible').should('contain.text', 'Food');
     });
   });
 

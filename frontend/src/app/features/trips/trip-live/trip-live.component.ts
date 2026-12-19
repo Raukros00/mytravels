@@ -72,7 +72,8 @@ const STATUS_LABELS: Record<LiveStopStatus, string> = {
 };
 
 /**
- * Modalità "In viaggio" (#103): guida della giornata da usare in giro col telefono.
+ * Modalità "In viaggio" (#103): guida della giornata da usare in giro col telefono. Dal #227 è il contenuto della
+ * sezione Oggi del viaggio durante il viaggio (montata dal dettaglio; `/trips/:id/live` porta lì).
  * Adesso (tappa in corso o prossima, con Fatto / Salta / Indicazioni), Dopo (le 1–2 successive) e la
  * Giornata con lo stato di ogni tappa. La logica è in core/utils/live-day.utils.ts (funzioni pure).
  * #112: "Sposta" sulle tappe, lista "Da recuperare" dei giorni passati e ripasso di fine giornata.

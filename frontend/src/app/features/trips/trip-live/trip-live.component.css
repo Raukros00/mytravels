@@ -1,6 +1,7 @@
 /* Guida della giornata (#103): una colonna, testo grande e pulsanti ampi, da usare con una mano al sole. */
 .live-container {
   max-width: 640px;
+  margin: 0 auto;
   display: flex;
   flex-direction: column;
   gap: 1rem;
@@ -10,24 +11,6 @@
   display: flex;
   flex-direction: column;
   gap: 0.25rem;
-}
-
-.live-back {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.35rem;
-  align-self: flex-start;
-  min-height: 44px;
-  font-weight: 600;
-  color: var(--wb-text-secondary);
-  text-decoration: none;
-}
-
-.live-trip-title {
-  margin: 0;
-  font-size: 0.85rem;
-  font-weight: 600;
-  color: var(--wb-text-tertiary);
 }
 
 .live-day-title {
