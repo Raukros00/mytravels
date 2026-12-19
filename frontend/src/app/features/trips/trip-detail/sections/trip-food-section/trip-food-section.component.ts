@@ -13,9 +13,10 @@ import { ButtonComponent } from '../../../../../shared/components/button/button.
 import { ListRowComponent } from '../../../../../shared/components/list-row/list-row.component';
 import { LiveLocationService } from '../../../trip-live/live-location.service';
 import { TripFoodStore } from '../../data-access/trip-food.store';
-import { TripPollsStore } from '../../data-access/trip-polls.store';
+import { TripPollsStore } from '../../../trip-polls/data-access/trip-polls.store';
 import { PlaceStatus } from '../../models/place-status.model';
-import { TripPoll } from '../../models/trip-poll.model';
+import { TripPoll } from '../../../../../core/models/trip-poll.model';
+import { deadlineInfo } from '../../../trip-polls/trip-poll.utils';
 import { TripMealPollComponent, PollPerson } from '../../components/trip-meal-poll/trip-meal-poll.component';
 import { FoodNearby, TripFoodRowComponent } from '../../components/trip-food-row/trip-food-row.component';
 import { ProposeValue, TripProposeModalComponent } from '../../components/trip-propose-modal/trip-propose-modal.component';
@@ -24,11 +25,9 @@ import {
   FOOD_FILTERS,
   FoodFilter,
   FoodPlaceState,
-  clockTime,
   filterFoodPlaces,
   foodCounts,
   foodPlaceState,
-  isSameLocalDay,
   mealPollTitleKey,
   nearbyActivities,
   openMealPolls,
@@ -104,11 +103,12 @@ export class TripFoodSectionComponent {
     const statuses = this.food.statuses();
     return (p: TripPlaceToEat): FoodPlaceState => foodPlaceState(p, statuses.get(p.id));
   });
-  private readonly toVote = computed(() => placesToVote(this.polls.polls()));
+  private readonly tripPolls = computed(() => this.polls.polls(this.trip().id));
+  private readonly toVote = computed(() => placesToVote(this.tripPolls()));
   protected readonly counts = computed(() => foodCounts(this.places(), this.stateOf(), this.toVote()));
 
-  protected readonly openPolls = computed(() => openMealPolls(this.polls.polls()));
-  protected readonly pollsToChoose = computed(() => tiedMealPollsToDecide(this.polls.polls()));
+  protected readonly openPolls = computed(() => openMealPolls(this.tripPolls()));
+  protected readonly pollsToChoose = computed(() => tiedMealPollsToDecide(this.tripPolls()));
   protected readonly openSlots = computed(() =>
     this.openPolls().filter(p => p.day != null && p.meal).map(p => ({ day: p.day as number, meal: p.meal as string })));
 
@@ -150,29 +150,29 @@ export class TripFoodSectionComponent {
     return [...this.openPolls(), ...this.pollsToChoose()].map(poll => ({
       poll,
       heading: this.translate.instant(mealPollTitleKey(poll, todayIso(now)), { day: poll.day }),
-      meta: this.pollMeta(poll, now)
+      meta: this.pollMeta(poll, todayIso(now))
     }));
   });
 
   /** «Si chiude alle 18 · mancano 2 voti» (aperto) o «Pareggio: scegli tu». */
-  private pollMeta(poll: TripPoll, now: Date): string {
+  private pollMeta(poll: TripPoll, today: string): string {
     if (poll.status !== 'open') {
       return this.translate.instant(poll.options.length ? 'trip.food.poll.tied' : 'trip.food.poll.empty_closed');
     }
-    const time = clockTime(poll.deadline);
-    const sameDay = isSameLocalDay(poll.deadline, now);
-    const closes = sameDay
-      ? this.translate.instant('trip.food.poll.closes_at', { time })
+    const info = deadlineInfo(poll.deadline, today);
+    const closes = !info ? '' : info.when === 'today'
+      ? this.translate.instant('trip.food.poll.closes_at', { time: info.time })
       : this.translate.instant('trip.food.poll.closes_on', {
-        date: new Date(poll.deadline).toLocaleDateString(this.lang() === 'en' ? 'en-GB' : 'it-IT', { weekday: 'short', day: 'numeric' }),
-        time
+        date: new Date(info.date + 'T12:00:00').toLocaleDateString(this.locale(), { weekday: 'short', day: 'numeric' }),
+        time: info.time
       });
     const missing = poll.pendingVoters.length;
-    if (!missing) return `${closes} · ${this.translate.instant('trip.food.poll.all_voted')}`;
-    return `${closes} · ${this.translate.instant(missing === 1 ? 'trip.food.poll.missing_one' : 'trip.food.poll.missing_other', { count: missing })}`;
+    const votes = !missing ? this.translate.instant('trip.food.poll.all_voted')
+      : this.translate.instant(missing === 1 ? 'trip.food.poll.missing_one' : 'trip.food.poll.missing_other', { count: missing });
+    return closes ? `${closes} · ${votes}` : votes;
   }
 
-  protected readonly pollBusy = this.polls.busy;
+  protected readonly pollBusy = this.polls.isSaving;
 
   protected readonly filterItems = computed(() => {
     this.lang();
@@ -194,23 +194,23 @@ export class TripFoodSectionComponent {
   });
 
   protected vote(pollId: string, optionId: string | null): void {
-    this.polls.vote(pollId, optionId);
+    this.polls.vote(this.trip().id, pollId, optionId);
   }
 
   protected remind(pollId: string): void {
-    this.polls.remind(pollId);
+    this.polls.remind(this.trip().id, pollId);
   }
 
   protected closePoll(pollId: string): void {
-    if (confirm(this.translate.instant('trip.food.poll.close_confirm'))) this.polls.close(pollId);
+    if (confirm(this.translate.instant('trip.food.poll.close_confirm'))) this.polls.close(this.trip().id, pollId);
   }
 
   protected choose(pollId: string, optionId: string): void {
-    this.polls.choose(pollId, optionId);
+    this.polls.choose(this.trip().id, pollId, optionId);
   }
 
   protected removeOption(pollId: string, optionId: string): void {
-    this.polls.removeOption(pollId, optionId);
+    this.polls.removeOption(this.trip().id, pollId, optionId);
   }
 
   protected onQuery(event: Event): void {
@@ -246,7 +246,7 @@ export class TripFoodSectionComponent {
     const place = this.proposing();
     if (!place || this.proposeBusy()) return;
     this.proposeBusy.set(true);
-    const outcome = await this.polls.propose({ placeId: place.id, ...value });
+    const outcome = await this.polls.propose(this.trip().id, { placeId: place.id, ...value });
     this.proposeBusy.set(false);
     if (outcome === 'ok') this.proposing.set(null);
     else if (outcome === 'deadline') this.proposeNeedsDeadline.set(true);
