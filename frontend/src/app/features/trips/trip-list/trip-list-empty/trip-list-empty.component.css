@@ -1,0 +1,13 @@
+:host { display: block; }
+
+.tle { max-width: 640px; }
+.tle__create { margin-top: 6px; }
+
+.tle__start { margin-top: 22px; }
+.tle__title { margin: 0; padding: 0 0 10px; font: 800 20px/1.2 var(--font-display); letter-spacing: -0.03em; color: var(--ink); }
+.tle__rows { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: var(--space-2); }
+
+@media (min-width: 768px) {
+  .tle { margin: var(--space-6) auto 0; }
+  .tle__title { font-size: 22px; }
+}

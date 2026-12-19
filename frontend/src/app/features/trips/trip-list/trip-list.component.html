@@ -1,167 +1,171 @@
-<div class="page-wrapper">
-  <div class="app-container">
-    <!-- Header & Action Bar -->
-    <div class="page-header animate-fade-in">
-      <div class="header-left">
-        <div class="title-row">
-          <h1 class="page-title">Viaggi</h1>
-          @if (allTrips().length > 0) {
-            <span class="count-badge">{{ allTrips().length }}</span>
-          }
-        </div>
-        <p class="page-desc">
-          @if (allTrips().length > 0) {
-            Tutti i tuoi viaggi, in {{ groupsCount() }} {{ groupsCount() === 1 ? 'gruppo' : 'gruppi' }}
-          } @else {
-            Tutti i viaggi di tutti i tuoi gruppi
-          }
-        </p>
-      </div>
+<div class="th">
+  <!-- Offline (#109, #194): i viaggi salvati restano visibili; «Riprova» ricarica quando torna la rete. -->
+  @if (offline() && (view() === 'content' || view() === 'empty')) {
+    <app-banner class="th-banner" tone="info" icon="cloud_off" data-cy="trips-offline"
+      [actionLabel]="'trips.home.retry' | translate" (action)="retry()">
+      {{ savedAt() ? ('trips.home.offline_saved' | translate: { time: savedAt() }) : ('trips.home.offline_device' | translate) }}
+    </app-banner>
+  } @else if (refreshFailed()) {
+    <app-banner class="th-banner" tone="error" data-cy="trips-refresh-error"
+      [actionLabel]="'trips.home.retry' | translate" (action)="retry()">
+      {{ 'trips.home.refresh_error' | translate }}
+    </app-banner>
+  }
 
-      <div class="header-actions">
-        <a routerLink="/trips/new" class="btn btn-primary">
-          <span class="material-symbols-outlined">add</span> Nuovo viaggio
-        </a>
-      </div>
-    </div>
-
-    @if (currentTrip(); as cur) {
-      <a class="current-hero animate-fade-in" [routerLink]="['/trips', cur.trip.id]">
-        @if (cur.trip.coverUrl) {
-          <img class="current-hero-img" [src]="cur.trip.coverUrl" [alt]="cur.trip.title">
-        } @else {
-          <div class="current-hero-fallback"></div>
-        }
-        <div class="current-hero-veil"></div>
-
-        <div class="current-hero-content">
-          <span class="badge current-hero-status" [class]="cur.status.cls">
-            <span class="material-symbols-outlined">{{ cur.status.icon }}</span>
-            {{ cur.status.label }} · {{ cur.progress }}
-          </span>
-          <h2 class="current-hero-title">{{ cur.trip.title }}</h2>
-          <div class="current-hero-meta">
-            <span><span class="material-symbols-outlined">location_on</span>{{ cur.location }}</span>
-            <span><span class="material-symbols-outlined">calendar_today</span>{{ cur.dates }}</span>
-            @if (cur.groupName) {
-              <span><span class="material-symbols-outlined">group</span>{{ cur.groupName }}</span>
-            }
-          </div>
-        </div>
-
-        <span class="current-hero-cta">
-          Apri viaggio <span class="material-symbols-outlined">arrow_forward</span>
-        </span>
-      </a>
+  <header class="th-head">
+    <h1 class="th-title">I tuoi viaggi</h1>
+    @if (summary()) {
+      <span class="th-summary">{{ summary() }}</span>
     }
+    <!-- Su mobile si crea dal «+» della barra in basso. -->
+    <a app-button size="s" class="th-new" routerLink="/trips/new">
+      <span class="material-symbols-outlined" aria-hidden="true">add</span> Nuovo viaggio
+    </a>
+    <!-- La campanella è la porta delle notifiche su mobile; su desktop restano nell'intestazione dell'app. -->
+    <button app-icon-button class="th-bell" icon="notifications" tone="surface" type="button"
+      [label]="notifService.unreadCount() > 0 ? 'Notifiche, ci sono novità' : 'Notifiche'"
+      (click)="openNotifications()">
+      @if (notifService.unreadCount() > 0) {
+        <span class="th-bell__dot" aria-hidden="true"></span>
+      }
+    </button>
+  </header>
 
-    @if (allTrips().length > 0) {
-      <!-- Search & Filters -->
-      <div class="toolbar animate-fade-in">
-        <div class="search-box">
-          <span class="material-symbols-outlined">search</span>
-          <input
-            class="search-input"
-            placeholder="Cerca per titolo, destinazione o tag..."
-            type="text"
-            [ngModel]="searchQuery()"
-            (ngModelChange)="searchQuery.set($event)">
-          @if (searchQuery()) {
-            <button class="search-clear" type="button" aria-label="Cancella ricerca" (click)="searchQuery.set('')">
-              <span class="material-symbols-outlined">close</span>
-            </button>
-          }
-        </div>
+  <!-- Viaggi lasciati a metà nel flusso «Crea da zero» (#199) -->
+  <app-trip-drafts />
 
-        <div class="filter-pills-row no-scrollbar">
-          @for (f of filters(); track f.value) {
-            <button
-              type="button"
-              class="filter-pill-btn"
-              [class.filter-pill-btn--active]="selectedStatus() === f.value"
-              (click)="selectedStatus.set(f.value)">
-              {{ f.label }} ({{ f.count }})
-            </button>
-          }
-        </div>
-      </div>
-    }
+  <!-- Dopo la fine di un viaggio: riepilogo (#104) -->
+  <app-trip-recap-card />
 
-    @if (filteredTrips().length > 0) {
-      <div class="trips-grid">
-        @for (vm of filteredTrips(); track vm.trip.id) {
-          <article class="trip-card card animate-fade-in">
-            <a class="trip-cover" [routerLink]="['/trips', vm.trip.id]">
-              @if (vm.trip.coverUrl) {
-                <img [src]="vm.trip.coverUrl" [alt]="vm.trip.title" loading="lazy">
-              } @else {
-                <div class="cover-placeholder">
-                  <span class="material-symbols-outlined">map</span>
-                </div>
-              }
-              <span class="badge status-badge" [class]="vm.status.cls">
-                <span class="material-symbols-outlined">{{ vm.status.icon }}</span>
-                {{ vm.status.label }}
-              </span>
-            </a>
+  @switch (view()) {
+  @case ('content') {
+    <div class="th-grid" [class.th-grid--no-hero]="!hero()">
+      @if (hero(); as h) {
+        <section class="th-hero" [attr.aria-label]="h.trip.destination">
+          <span class="th-hero__piatto th-hero__piatto--esterno" aria-hidden="true"></span>
+          <span class="th-hero__piatto th-hero__piatto--interno" aria-hidden="true"></span>
+          <a class="th-hero__main" [routerLink]="['/trips', h.trip.id]">
+            <span class="th-hero__top">
+              <span class="th-hero__tag">{{ h.tag }}</span>
+              <app-avatar-group class="th-hero__avatars" [users]="h.members" [size]="28" [max]="4" />
+            </span>
+            <span class="th-hero__stack">
+              <span class="th-hero__titolo">{{ h.trip.destination }}</span>
+              <span class="th-hero__meta">{{ h.dates }}@if (h.next) { · {{ h.next }}}</span>
+            </span>
+          </a>
+          <a app-button variant="secondary" size="s" class="th-hero__cta" [routerLink]="['/trips', h.trip.id, 'live']">Apri oggi</a>
+        </section>
+      }
 
-            <div class="card-menu-wrapper">
-              <button type="button" class="card-menu-btn" aria-label="Azioni viaggio" (click)="toggleMenu(vm.trip.id, $event)">
-                <span class="material-symbols-outlined">more_vert</span>
-              </button>
-              @if (openMenuId() === vm.trip.id) {
-                <div class="card-dropdown" (click)="$event.stopPropagation()">
-                  <button type="button" class="dropdown-item dropdown-item--danger" (click)="deleteTrip(vm.trip.id, vm.trip.title, $event)">
-                    <span class="material-symbols-outlined">delete_outline</span>
-                    Elimina viaggio
-                  </button>
-                </div>
+      <div class="th-side">
+        @if (proposals().length > 0) {
+          <section class="th-sec" aria-labelledby="th-da-decidere">
+            <div class="th-sec__head">
+              <h2 id="th-da-decidere">Da decidere</h2>
+              @if (toVoteLabel()) {
+                <span class="th-meta">{{ toVoteLabel() }}</span>
               }
             </div>
-
-            <a class="trip-body" [routerLink]="['/trips', vm.trip.id]">
-              <h3 class="trip-title">{{ vm.trip.title }}</h3>
-              <p class="trip-location">
-                <span class="material-symbols-outlined">location_on</span>{{ vm.location }}
-              </p>
-              @if (vm.groupName) {
-                <p class="trip-group">
-                  <span class="material-symbols-outlined">group</span>{{ vm.groupName }}
-                </p>
-              }
-              <div class="trip-meta">
-                <span><span class="material-symbols-outlined">calendar_today</span>{{ vm.dates }}</span>
-                <span><span class="material-symbols-outlined">hourglass_empty</span>{{ vm.duration }}</span>
-                @if (vm.budget) {
-                  <span><span class="material-symbols-outlined">payments</span>{{ vm.budget }}</span>
-                }
-              </div>
-              @if (vm.tags.length > 0) {
-                <div class="trip-tags">
-                  @for (tag of vm.tags; track tag) {
-                    <span class="badge badge-slate">#{{ tag }}</span>
+            <ul class="th-rows">
+              @for (p of proposals(); track p.trip.id) {
+                <li>
+                  @if (offline()) {
+                    <!-- Il voto passa dal server: offline la proposta si vede ma non si apre. -->
+                    <div app-list-row surface="dashed" icon="cloud_off" iconTone="neutral" data-cy="proposal-offline"
+                      [title]="p.trip.title" [meta]="'trips.home.vote_offline' | translate"></div>
+                  } @else {
+                    <a app-list-row surface="dashed" icon="thumb_up" iconTone="dashed" [title]="p.trip.title" [meta]="p.meta"
+                      [routerLink]="['/trips', p.trip.id, 'vote']">
+                      <span rowEnd class="th-vote" [class.th-vote--done]="p.voted">{{ p.voted ? 'Votato' : 'Vota' }}</span>
+                    </a>
                   }
-                </div>
+                </li>
               }
-            </a>
-          </article>
+            </ul>
+          </section>
+        }
+
+        @if (upcoming().length > 0) {
+          <section class="th-sec" aria-labelledby="th-prossimi">
+            <div class="th-sec__head">
+              <h2 id="th-prossimi">Prossimi</h2>
+              <span class="th-meta">{{ upcoming().length }} {{ upcoming().length === 1 ? 'viaggio' : 'viaggi' }}</span>
+            </div>
+            <!-- Mobile: righe col conto alla rovescia. -->
+            <ul class="th-rows th-only-mobile">
+              @for (u of upcoming(); track u.trip.id) {
+                <li>
+                  <a app-list-row [title]="u.trip.title" [meta]="u.meta" [chevron]="true" [routerLink]="['/trips', u.trip.id]">
+                    <span rowStart class="th-days"><b>{{ u.days }}</b><small>{{ u.days === 1 ? 'giorno' : 'giorni' }}</small></span>
+                  </a>
+                </li>
+              }
+            </ul>
+            <!-- Desktop: tessere. -->
+            <div class="th-tiles th-only-desktop">
+              @for (u of upcoming(); track u.trip.id; let first = $first) {
+                <a app-tile class="th-tile" [tone]="first ? 'tint' : 'card'" badgeIcon="flight_takeoff" [routerLink]="['/trips', u.trip.id]">
+                  <span class="th-tile__top">{{ u.countdown }}</span>
+                  <span class="th-tile__city">{{ u.trip.destination }}</span>
+                  <span class="th-tile__meta">{{ u.meta }}</span>
+                </a>
+              }
+            </div>
+          </section>
         }
       </div>
-    } @else if (allTrips().length > 0) {
-      <app-empty-state
-        materialIcon="search_off"
-        title="Nessun risultato"
-        description="Nessun viaggio corrisponde ai filtri selezionati.">
-      </app-empty-state>
-    } @else {
-      <app-empty-state
-        materialIcon="luggage"
-        title="Nessun viaggio ancora"
-        description="Crea il primo viaggio con il tuo gruppo!"
-        actionLabel="Pianifica un Viaggio"
-        actionMaterialIcon="add"
-        (action)="goToNewTrip()">
-      </app-empty-state>
+
+      @if (past().length > 0) {
+        <section class="th-sec th-past" aria-labelledby="th-vissuti">
+          <div class="th-sec__head">
+            <h2 id="th-vissuti">Già vissuti</h2>
+            <a class="th-link" routerLink="/trips/all">Vedi tutti</a>
+          </div>
+          <div class="th-tiles th-tiles--past">
+            @for (p of past(); track p.trip.id) {
+              <a app-tile class="th-tile" [routerLink]="['/trips', p.trip.id]">
+                <span class="th-tile__city">{{ p.trip.destination }}</span>
+                <span class="th-tile__meta">{{ p.meta }}</span>
+              </a>
+            }
+          </div>
+        </section>
+      }
+    </div>
+
+    @if (pastAll().length === 0) {
+      <p class="th-all"><a class="th-link" routerLink="/trips/all">Cerca tra tutti i viaggi</a></p>
     }
-  </div>
+  }
+  @case ('loading') {
+    <app-trip-list-skeleton [label]="'trips.home.loading_label' | translate" />
+  }
+  @case ('error') {
+    <section class="th-error" data-cy="trips-error" aria-labelledby="th-error-title">
+      <span class="th-error__tag">
+        <span class="material-symbols-outlined" aria-hidden="true">{{ offline() ? 'cloud_off' : 'error' }}</span>
+        {{ (offline() ? 'trips.home.offline_tag' : 'trips.home.error_tag') | translate }}
+      </span>
+      <h2 id="th-error-title" class="th-error__title">
+        {{ (offline() ? 'trips.home.offline_title' : 'trips.home.error_title') | translate }}
+      </h2>
+      <p class="th-error__text">{{ (offline() ? 'trips.home.offline_text' : 'trips.home.error_text') | translate }}</p>
+      <button app-button type="button" class="th-error__retry" (click)="retry()">
+        <span class="material-symbols-outlined" aria-hidden="true">refresh</span>{{ 'trips.home.retry' | translate }}
+      </button>
+    </section>
+  }
+  @case ('empty') {
+    <app-trip-list-empty [hasGroups]="hasGroups()" (code)="isCodeOpen.set(true)" />
+  }
+  }
 </div>
+
+@defer (when isCodeOpen()) {
+  <app-trip-code-sheet [isOpen]="isCodeOpen()" (close)="isCodeOpen.set(false)" (submitted)="joinWithCode($event)" />
+}
+
+<app-modal variant="sheet" title="Notifiche" [isOpen]="isNotifOpen()" [hasFooter]="false" (close)="isNotifOpen.set(false)">
+  <app-notification-list [scroll]="false" (navigated)="isNotifOpen.set(false)" />
+</app-modal>

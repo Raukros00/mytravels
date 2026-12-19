@@ -6,6 +6,7 @@ import { Trip, TripStatus, deriveTripStatus } from '../../../../../core/models/t
 import { GroupMember } from '../../../../../core/models/group.model';
 import { AuthService } from '../../../../../core/services/auth.service';
 import { TripService } from '../../../../../core/services/trip.service';
+import { todayIso } from '../../../../../core/utils/date.utils';
 
 const DAY_MS = 86400000;
 const STATUS_ICONS: Record<TripStatus, string> = {
@@ -32,6 +33,8 @@ export class GroupTripsComponent {
 
   readonly groupId = input.required<string>();
   readonly members = input<GroupMember[]>([]);
+  /** Ex membri che hanno eliminato l'account (#121): autore mostrato come "Utente eliminato". */
+  readonly deletedMemberIds = input<string[]>([]);
   /** Confirmed trips, already sorted. */
   readonly trips = input<Trip[]>([]);
   readonly proposals = input<Trip[]>([]);
@@ -42,7 +45,7 @@ export class GroupTripsComponent {
   private readonly loaded = signal(this.previewCount);
 
   readonly visibleTrips = computed(() => {
-    const today = new Date().toISOString().split('T')[0];
+    const today = todayIso();
     return this.trips()
       .slice(0, this.expanded() ? this.loaded() : this.previewCount)
       .map(trip => {
@@ -59,13 +62,11 @@ export class GroupTripsComponent {
     const me = this.authService.currentUser();
     return this.proposals().map(trip => {
       const validVotes = this.tripService.validVotes(trip);
-      const needed = this.tripService.votesNeeded(trip);
       return {
         trip,
         days: tripDays(trip),
         proposer: this.members().find(m => m.id === trip.proposedBy)?.name ?? '',
-        votes: validVotes.length,
-        needed,
+        proposerDeleted: !!trip.proposedBy && this.deletedMemberIds().includes(trip.proposedBy),
         hasVoted: !!me && validVotes.includes(me.id)
       };
     });
@@ -105,10 +106,6 @@ export class GroupTripsComponent {
     if (el.scrollTop + el.clientHeight >= el.scrollHeight - 80) {
       this.loaded.update(n => n + this.pageSize);
     }
-  }
-
-  toggleVote(trip: Trip): void {
-    this.tripService.toggleVote(trip.id);
   }
 
   createTrip(): void {

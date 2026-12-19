@@ -20,7 +20,13 @@
         <a routerLink="/explore" routerLinkActive="desktop-nav-active" class="desktop-nav-link no-underline">
           Esplora
         </a>
-        <a routerLink="/trips" routerLinkActive="desktop-nav-active" [routerLinkActiveOptions]="{exact: false}" class="desktop-nav-link no-underline">
+        @if (liveTrips.preferredTrip(); as live) {
+          <!-- Durante un viaggio: la guida della giornata (#104) -->
+          <a [routerLink]="['/trips', live.id, 'live']" routerLinkActive="desktop-nav-active" class="desktop-nav-link no-underline">
+            Oggi
+          </a>
+        }
+        <a routerLink="/trips" routerLinkActive #tripsDesktopLink="routerLinkActive" [routerLinkActiveOptions]="{exact: false}" [class.desktop-nav-active]="tripsDesktopLink.isActive && !isLivePage()" class="desktop-nav-link no-underline">
           Viaggi
         </a>
         <a routerLink="/groups" routerLinkActive="desktop-nav-active" class="desktop-nav-link no-underline">
@@ -116,54 +122,16 @@
   }
 </header>
 
-<!-- Mobile Bottom Navigation (hidden on desktop) -->
-<nav class="md:hidden fixed bottom-0 inset-x-0 z-50 bg-surface/95 backdrop-blur-xl border-t border-outline-variant/30 pb-safe shadow-[0_-4px_20px_rgba(78,42,29,0.06)]"
-  aria-label="Navigazione">
-  <div class="wb-nav-bar flex items-stretch h-16">
-    <a routerLink="/explore" routerLinkActive="active-nav" class="wb-nav-item" #exploreLink="routerLinkActive">
-      <span class="material-symbols-outlined text-[24px]" [style.font-variation-settings]="exploreLink.isActive ? '\'FILL\' 1' : '\'FILL\' 0'">travel_explore</span>
-      <span>Esplora</span>
-    </a>
+<!-- Barra mobile Mercato (#193): Esplora · Viaggi · + · Gruppi · Profilo. Su desktop non c'è; nei flussi di creazione sparisce. -->
+@if (!hideTabBar()) {
+  <app-tab-bar label="Navigazione" [items]="tabItems()" [fab]="tabFab()"
+    (fabClick)="isNewTripSheetOpen.set(true)" (itemClick)="onTabAction($event)" />
+}
 
-    @if (authService.isAuthenticated()) {
-      <a routerLink="/trips" routerLinkActive="active-nav" [routerLinkActiveOptions]="{exact: false}" class="wb-nav-item" #tripsLink="routerLinkActive">
-        <span class="material-symbols-outlined text-[24px]" [style.font-variation-settings]="tripsLink.isActive ? '\'FILL\' 1' : '\'FILL\' 0'">luggage</span>
-        <span>Viaggi</span>
-      </a>
-
-      <!-- FAB: Nuovo Viaggio -->
-      <a routerLink="/trips/new" class="flex-1 flex items-center justify-center" aria-label="Nuovo viaggio">
-        <div class="w-12 h-12 rounded-full bg-primary text-on-primary flex items-center justify-center shadow-md shadow-primary/30 active:scale-95 transition-transform">
-          <span class="material-symbols-outlined text-[22px]">add</span>
-        </div>
-      </a>
-
-      <a routerLink="/groups" routerLinkActive="active-nav" class="wb-nav-item" #groupsLink="routerLinkActive">
-        <span class="material-symbols-outlined text-[24px]" [style.font-variation-settings]="groupsLink.isActive ? '\'FILL\' 1' : '\'FILL\' 0'">group</span>
-        <span>Gruppi</span>
-      </a>
-
-      <!-- Profilo: apre il pannello account (notifiche, profilo, lingua, logout) -->
-      <button type="button" class="wb-nav-item" [class.active-nav]="isAccountSheetOpen()"
-        aria-label="Account e notifiche" (click)="openAccountSheet()">
-        <span class="relative">
-          <app-user-avatar [user]="authService.currentUser()" [size]="26" />
-          @if (notifService.unreadCount() > 0) {
-            <span class="absolute -top-0.5 -right-0.5 w-2.5 h-2.5 rounded-full bg-error border-2 border-surface" aria-label="Notifiche non lette"></span>
-          }
-        </span>
-        <span>Profilo</span>
-      </button>
-    } @else {
-      <!-- Visitatore: l'utente anonimo apre accesso / registrazione e lingua -->
-      <button type="button" class="wb-nav-item" [class.active-nav]="isAccountSheetOpen()"
-        aria-label="Accedi o registrati" (click)="openAccountSheet()">
-        <span class="material-symbols-outlined text-[24px]">account_circle</span>
-        <span>Accedi</span>
-      </button>
-    }
-  </div>
-</nav>
+<!-- Foglio «Nuovo viaggio»: le strade per partire -->
+@if (authService.isAuthenticated()) {
+  <app-new-trip-sheet [isOpen]="isNewTripSheetOpen()" (close)="isNewTripSheetOpen.set(false)" />
+}
 
 <!-- Pannello account (mobile), scaricato alla prima apertura -->
 @defer (when isAccountSheetOpen()) {

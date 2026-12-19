@@ -40,15 +40,18 @@ public class JoinRequestService {
     private final GroupJoinRequestRepository requestRepository;
     private final NotificationRepository notificationRepository;
     private final GroupService groupService;
+    private final GroupPushNotifier pushNotifier;
 
     public JoinRequestService(GroupRepository groupRepository,
                               GroupJoinRequestRepository requestRepository,
                               NotificationRepository notificationRepository,
-                              GroupService groupService) {
+                              GroupService groupService,
+                              GroupPushNotifier pushNotifier) {
         this.groupRepository = groupRepository;
         this.requestRepository = requestRepository;
         this.notificationRepository = notificationRepository;
         this.groupService = groupService;
+        this.pushNotifier = pushNotifier;
     }
 
     /** Anteprima del gruppo per chi ha il codice: niente membri né codice, solo ciò che serve a decidere. */
@@ -68,6 +71,13 @@ public class JoinRequestService {
         // Una richiesta rifiutata si può ripetere: la mostriamo, ma non blocca.
         preview.put("requestStatus", member ? null : last.map(GroupJoinRequest::getStatus).orElse(null));
         return preview;
+    }
+
+    /** Stato dell'ultima richiesta di accesso dell'utente al gruppo (pending, approved, declined), se esiste. */
+    @Transactional(readOnly = true)
+    public Optional<String> lastRequestStatus(String groupId, String userId) {
+        return requestRepository.findFirstByGroupIdAndUserIdOrderByCreatedAtDesc(groupId, userId)
+                .map(GroupJoinRequest::getStatus);
     }
 
     /** Invia (o restituisce, se già in attesa) la richiesta di accesso e avvisa gli admin. */
@@ -96,6 +106,8 @@ public class JoinRequestService {
         group.getMembers().stream()
                 .filter(m -> "admin".equalsIgnoreCase(m.getRole()))
                 .forEach(admin -> notify("join_request", admin.getId(), me, group, request.getId(), "pending"));
+        // Push agli admin, partono dopo il commit della transazione.
+        pushNotifier.joinRequest(group, me);
         return request;
     }
 
@@ -116,7 +128,9 @@ public class JoinRequestService {
         Group group = groupRepository.findById(groupId)
                 .orElseThrow(() -> new JoinRequestException(404, "Gruppo non trovato."));
 
+        boolean joined = false;
         if (approve) {
+            joined = group.getMembers().stream().noneMatch(m -> request.getUserId().equals(m.getId()));
             JoinGroupRequest join = new JoinGroupRequest();
             join.setInviteCode(group.getInviteCode());
             join.setUserId(request.getUserId());
@@ -137,6 +151,9 @@ public class JoinRequestService {
             notificationRepository.save(n);
         });
         notify(approve ? "join_approved" : "join_declined", request.getUserId(), admin, group, requestId, request.getStatus());
+        pushNotifier.joinDecision(group, admin, request.getUserId(), approve);
+        // #98: agli altri membri (se hanno attivato "nuovi membri"), non all'admin che ha approvato.
+        if (joined) pushNotifier.memberJoined(group, request.getUserId(), request.getUserName(), List.of(admin.getId()));
         return request;
     }
 

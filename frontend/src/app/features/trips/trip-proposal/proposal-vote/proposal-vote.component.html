@@ -1,0 +1,178 @@
+<div class="pv">
+  <header class="pv-top">
+    <button app-icon-button type="button" icon="arrow_back" label="Indietro" (click)="exit()"></button>
+    <h1 class="pv-top__title">{{ view()?.title ?? 'Votazione' }}</h1>
+    <button app-icon-button type="button" icon="close" label="Chiudi" (click)="exit()"></button>
+  </header>
+
+  @switch (loadState()) {
+    @case ('loading') {
+      <div class="pv-sk" role="status" aria-label="Caricamento della votazione">
+        <app-skeleton shape="line" [width]="180" />
+        <app-skeleton shape="line" [width]="90" [height]="24" />
+        <app-skeleton [height]="72" />
+        <app-skeleton [height]="72" />
+        <app-skeleton shape="line" [width]="110" [height]="24" />
+        <app-skeleton [height]="72" />
+      </div>
+    }
+    @case ('not-found') {
+      <app-empty-state class="pv-empty" variant="mercato" materialIcon="how_to_vote"
+        title="Votazione non trovata"
+        description="Forse la proposta è stata eliminata, o non fai più parte del gruppo."
+        actionLabel="Torna ai viaggi" (action)="exit()" />
+    }
+    @case ('error') {
+      <app-banner class="pv-banner" tone="error" actionLabel="Riprova" (action)="load()">
+        Non è stato possibile caricare la votazione.
+      </app-banner>
+    }
+    @default {
+      @if (view(); as v) {
+        @if (offline()) {
+          <app-banner class="pv-banner" tone="info" icon="cloud_off">
+            Sei offline: vedi gli ultimi dati, ma per votare serve la connessione.
+          </app-banner>
+        }
+
+        @if (v.tripConfirmed) {
+          <div class="pv-done" role="status">
+            <span class="pv-done__ico" aria-hidden="true"><span class="material-symbols-outlined">check</span></span>
+            <span><b>Il viaggio è stato creato</b><span class="pv-done__t">Lo trovate tra i viaggi del gruppo.</span></span>
+          </div>
+        } @else if (isOpen()) {
+          <div class="pv-state">
+            <app-tag [kind]="v.deadline ? 'now' : 'neutral'">{{ deadlineText() }}</app-tag>
+            <span class="pv-meta" aria-live="polite">{{ votedLine() }}</span>
+          </div>
+          @if (!v.deadline) {
+            <p class="pv-note">Proposta senza scadenza: si decide quando vota la maggioranza del gruppo.</p>
+          }
+        } @else if (isDecided()) {
+          <!-- #204, F_Voto_Deciso: esito in basilico. -->
+          <div class="pv-done" role="status">
+            <span class="pv-done__ico" aria-hidden="true"><span class="material-symbols-outlined">check</span></span>
+            <span><b>Deciso insieme</b><span class="pv-done__t">{{ decidedText() }}</span></span>
+          </div>
+          @if (creatorLine()) {
+            <p class="pv-note">{{ creatorLine() }}</p>
+          }
+        } @else {
+          <!-- #204, F_Voto_Pareggio: chi decide, calcolato dai dati. -->
+          <div class="pv-state">
+            <app-tag kind="neutral">Votazione chiusa</app-tag>
+            <span class="pv-meta">{{ votedLine() }}</span>
+          </div>
+          <app-banner class="pv-banner" tone="warning" icon="balance">{{ tieText() }}</app-banner>
+        }
+
+        @if (voting()) {
+          <p class="pv-note">{{ hasVoted() ? 'Cambia la tua scelta e salva.' : 'Tocca la meta e le date che preferisci, poi «Vota».' }}</p>
+        }
+
+        <app-vote-options heading="Dove" [options]="destinationRows()" [disabled]="saving() || managing() || offline()"
+          [status]="destinationStatus().text" [decided]="destinationStatus().decided" [markWinner]="isDecided()"
+          (picked)="pickOption('destination', $event)" />
+        <app-vote-options heading="Quando" [options]="datesRows()" [disabled]="saving() || managing() || offline()"
+          [status]="datesStatus().text" [decided]="datesStatus().decided" [markWinner]="isDecided()"
+          (picked)="pickOption('dates', $event)" />
+
+        @if (pendingLine()) {
+          <app-banner class="pv-banner" tone="info" icon="hourglass_top"
+            [actionLabel]="canRemind() && !reminding() ? 'Ricordaglielo' : ''" (action)="remind()">
+            {{ pendingLine() }}@if (remindedLine()) { {{ remindedLine() }}}
+          </app-banner>
+        }
+
+        <div class="pv-links">
+          <button app-button type="button" variant="text" size="s" [attr.aria-pressed]="showVoters()" (click)="toggleVoters()">
+            {{ showVoters() ? 'Nascondi chi ha votato cosa' : 'Vedi chi ha votato cosa' }}
+          </button>
+          @if (isOpen() && canManage()) {
+            <button app-button type="button" variant="text" size="s" [disabled]="offline()" (click)="dialog.set('close')">
+              Chiudi ora la votazione
+            </button>
+          }
+        </div>
+
+        @if (v.tripConfirmed || isOpen() || canManage()) {
+          <footer class="pv-foot">
+            <div class="pv-foot__in">
+              @if (v.tripConfirmed) {
+                <a app-button [block]="true" [routerLink]="['/trips', v.tripId]">Apri il viaggio</a>
+              } @else if (voting()) {
+                @if (voteBlocked(); as reason) {
+                  <p class="pv-foot__why" id="pv-why">{{ reason }}</p>
+                }
+                <button app-button type="button" [block]="true" [disabled]="saving()"
+                  [attr.aria-disabled]="voteBlocked() ? 'true' : null"
+                  [attr.aria-describedby]="voteBlocked() ? 'pv-why' : null"
+                  (click)="vote()">
+                  {{ saving() ? 'Salvataggio…' : hasVoted() ? 'Salva il mio voto' : 'Vota' }}
+                </button>
+                @if (hasVoted()) {
+                  <button app-button type="button" variant="text" size="s" [block]="true" (click)="cancelEditing()">Annulla</button>
+                }
+              } @else if (isOpen()) {
+                <button app-button type="button" [block]="true" [disabled]="offline()" (click)="startEditing()">Cambia il mio voto</button>
+              } @else if (isDecided()) {
+                <button app-button type="button" [block]="true" [disabled]="managing() || offline()" (click)="createTrip()">
+                  {{ managing() ? 'Creazione…' : winnerDestination() ? 'Crea il viaggio a ' + winnerDestination() : 'Crea il viaggio' }}
+                </button>
+                <button app-button type="button" variant="outline" size="s" [block]="true" [disabled]="managing() || offline()"
+                  (click)="openReopen()">Riapri il voto</button>
+              } @else if (tiePair(); as pair) {
+                <button app-button type="button" [block]="true" [disabled]="managing() || offline()" (click)="choosePair(pair.a.id)">
+                  {{ managing() ? 'Creazione…' : 'Scegli ' + pair.a.label + ' e crea il viaggio' }}
+                </button>
+                <div class="pv-foot__row">
+                  <button app-button type="button" variant="secondary" size="s" [disabled]="managing() || offline()"
+                    [attr.aria-label]="'Scegli ' + pair.b.label + ' e crea il viaggio'" (click)="choosePair(pair.b.id)">
+                    Scegli {{ pair.b.label }}
+                  </button>
+                  <button app-button type="button" variant="outline" size="s" [disabled]="managing() || offline()"
+                    (click)="openReopen()">Riapri il voto</button>
+                </div>
+              } @else {
+                @if (chooseBlocked(); as reason) {
+                  <p class="pv-foot__why" id="pv-choose-why">{{ reason }}</p>
+                }
+                <button app-button type="button" [block]="true" [disabled]="managing()"
+                  [attr.aria-disabled]="chooseBlocked() ? 'true' : null"
+                  [attr.aria-describedby]="chooseBlocked() ? 'pv-choose-why' : null"
+                  (click)="chooseSelected()">
+                  {{ managing() ? 'Creazione…' : 'Scegli e crea il viaggio' }}
+                </button>
+                <button app-button type="button" variant="outline" size="s" [block]="true" [disabled]="managing() || offline()"
+                  (click)="openReopen()">Riapri il voto</button>
+              }
+            </div>
+          </footer>
+        }
+      }
+    }
+  }
+</div>
+
+@defer (when dialog() === 'reopen') {
+  <app-modal variant="sheet" title="Riapri il voto" [isOpen]="dialog() === 'reopen'" (close)="closeDialog()">
+    <p class="pv-dialog__t">I voti già dati restano: ognuno può cambiarli fino alla nuova scadenza.</p>
+    <app-deadline-field label="Si vota fino a" [value]="reopenDeadline()" [now]="now()" [error]="reopenError()"
+      (valueChange)="reopenDeadline.set($event)" />
+    <button app-button modal-footer type="button" [block]="true" [disabled]="managing() || !!reopenError()" (click)="reopen()">
+      {{ managing() ? 'Riapertura…' : 'Riapri il voto' }}
+    </button>
+    <button app-button modal-footer type="button" variant="text" [block]="true" (click)="closeDialog()">Annulla</button>
+  </app-modal>
+}
+
+@defer (when dialog() === 'close') {
+  <app-modal variant="dialog" role="alertdialog" title="Chiudere la votazione adesso?" [isOpen]="dialog() === 'close'"
+    (close)="closeDialog()">
+    <p class="pv-dialog__t">Vince l'opzione più votata finora; chi non ha votato si astiene. Con un pareggio scegli tu, o riapri il voto.</p>
+    <button app-button modal-footer type="button" [block]="true" [disabled]="managing()" (click)="closeNow()">
+      {{ managing() ? 'Chiusura…' : 'Chiudi la votazione' }}
+    </button>
+    <button app-button modal-footer type="button" variant="text" [block]="true" (click)="closeDialog()">Annulla</button>
+  </app-modal>
+}

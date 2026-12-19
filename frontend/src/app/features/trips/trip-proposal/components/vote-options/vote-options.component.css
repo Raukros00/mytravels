@@ -1,0 +1,72 @@
+:host { display: block; }
+
+.vo-head { display: flex; align-items: baseline; justify-content: space-between; gap: var(--space-3); padding: 22px 0 10px; }
+.vo-title { margin: 0; font: 800 20px/1.2 var(--font-display); letter-spacing: -0.03em; }
+.vo-status { font: 500 12px var(--font-sans); color: var(--ink-muted); }
+.vo-decided {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: 28px;
+  padding: 0 10px;
+  border-radius: var(--radius-controllo);
+  background: var(--success-bg);
+  color: var(--success);
+  font: 800 12px var(--font-sans);
+}
+.vo-decided .material-symbols-outlined { font-size: 16px; }
+
+.vo-rows { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: var(--space-2); }
+
+.vo-row {
+  box-sizing: border-box;
+  width: 100%;
+  min-height: 64px;
+  padding: 12px 14px;
+  border: none;
+  border-radius: var(--radius-contenitore);
+  background: var(--card);
+  box-shadow: var(--shadow-0);
+  color: var(--ink);
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 8px;
+  text-align: left;
+  font-family: var(--font-sans);
+}
+.vo-row--pick { cursor: pointer; touch-action: manipulation; }
+.vo-row--pick:focus-visible { outline: var(--ring-focus) solid var(--focus); outline-offset: 2px; }
+.vo-row--pick:disabled { cursor: not-allowed; opacity: 0.6; }
+@media (hover: hover) {
+  .vo-row--pick:not(:disabled):hover { background: var(--lino-50); }
+}
+/* Il proprio voto (o la scelta in corso): filo scuro. */
+.vo-row--on { box-shadow: 0 0 0 2px var(--ink); }
+/* Vincente decisa: basilico. */
+.vo-row--win { background: var(--success-bg); box-shadow: inset 0 0 0 1.5px var(--success); }
+.vo-row--win.vo-row--on { box-shadow: inset 0 0 0 1.5px var(--success), 0 0 0 2px var(--ink); }
+.vo-bar--card { background: var(--card); }
+
+.vo-line { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); font: 700 15px var(--font-sans); }
+.vo-name { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; min-width: 0; }
+.vo-label { overflow-wrap: anywhere; }
+.vo-check { font-size: 18px; color: var(--confirm); }
+.vo-meta { font: 500 12px var(--font-sans); color: var(--ink-muted); }
+.vo-chosen { font: 800 12px var(--font-sans); letter-spacing: 0.04em; text-transform: uppercase; color: var(--ink-muted); }
+.vo-count { flex-shrink: 0; font-variant-numeric: tabular-nums; }
+.vo-sub { margin-top: -4px; font: 500 12px var(--font-sans); color: var(--ink-muted); }
+.vo-voters { font: 500 12px/1.4 var(--font-sans); color: var(--ink-muted); }
+
+/* Scelta singola: cerchio che si riempie. */
+.vo-radio {
+  width: 22px;
+  height: 22px;
+  flex-shrink: 0;
+  border-radius: var(--radius-icona);
+  box-shadow: inset 0 0 0 1.5px var(--lino-500);
+  background: var(--card);
+}
+.vo-radio--on { box-shadow: inset 0 0 0 7px var(--ink); }
+.vo-line:has(.vo-radio) { justify-content: flex-start; }
+.vo-line:has(.vo-radio) .vo-name { flex-grow: 1; }

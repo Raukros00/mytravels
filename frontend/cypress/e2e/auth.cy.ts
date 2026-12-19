@@ -1,5 +1,7 @@
 import { uniq } from '../support/e2e';
 import { USERS } from '../support/users';
+import { toIsoDate } from '../../src/app/core/utils/date.utils';
+import { USER_COLOR_PALETTE } from '../../src/app/core/utils/user-color.utils';
 
 const authModal = () => cy.dialog('Accedi o registrati');
 
@@ -169,6 +171,24 @@ describe('Autenticazione (modale)', () => {
       cy.window().its('localStorage').invoke('getItem', 'wb_jwt').should('be.a', 'string');
     });
 
+    it('mostra/nasconde la password anche su mobile', () => {
+      cy.viewport('iphone-x');
+      authModal().within(() => {
+        cy.get('#auth-login-password').type('Segreta123!').should('have.attr', 'type', 'password');
+        cy.get('button[aria-controls="auth-login-password"]')
+          .should('be.visible')
+          .and('have.attr', 'aria-label', 'Mostra password')
+          .and('have.attr', 'aria-pressed', 'false')
+          .click();
+        cy.get('#auth-login-password').should('have.attr', 'type', 'text').and('have.value', 'Segreta123!');
+        cy.get('button[aria-controls="auth-login-password"]')
+          .should('have.attr', 'aria-label', 'Nascondi password')
+          .and('have.attr', 'aria-pressed', 'true')
+          .click();
+        cy.get('#auth-login-password').should('have.attr', 'type', 'password');
+      });
+    });
+
     it('con password errata mostra l\'errore nella modale', () => {
       fillLogin(USERS.admin.email, 'password-sbagliata');
       authModal().find('.auth-error').should('contain.text', 'Email o password non corretti.');
@@ -205,7 +225,7 @@ describe('Autenticazione (modale)', () => {
       const d = new Date();
       d.setFullYear(d.getFullYear() - years);
       d.setDate(d.getDate() + days);
-      return d.toISOString().split('T')[0];
+      return toIsoDate(d); // data locale, come l'app (non UTC: sbagliata tra mezzanotte e l'una)
     };
 
     function fillRegistration(first: string, last: string, email: string, birthDate = '1990-05-17') {
@@ -225,7 +245,9 @@ describe('Autenticazione (modale)', () => {
         cy.contains('button', 'Crea account').should('be.disabled');
         fillRegistration(first, 'Rossi', email);
         cy.get('.avatar-select-btn').eq(2).click().should('have.class', 'selected');
-        cy.get('.color-btn').eq(1).click().should('have.class', 'selected');
+        // #122: il colore non si sceglie più in registrazione.
+        cy.get('.color-btn').should('not.exist');
+        cy.contains('Colore del profilo').should('not.exist');
         cy.contains('button', 'Crea account').click();
       });
 
@@ -233,7 +255,10 @@ describe('Autenticazione (modale)', () => {
         expect(response?.statusCode).to.eq(201);
         expect(request.body).to.include({ firstName: first, lastName: 'Rossi', birthDate: '1990-05-17', email });
         expect(request.body.profileImage).to.be.null;
+        expect(request.body).not.to.have.property('color');
         expect(response?.body.user).to.include({ firstName: first, lastName: 'Rossi', name: `${first} Rossi`, birthDate: '1990-05-17' });
+        // Colore assegnato in automatico dalla tavolozza (#122).
+        expect([...USER_COLOR_PALETTE] as string[]).to.include(response?.body.user.color);
       });
       cy.get('[role="dialog"]').should('not.exist');
       cy.toast(`Benvenuto su WanderBite, ${first} Rossi!`).should('be.visible');
@@ -241,12 +266,12 @@ describe('Autenticazione (modale)', () => {
       // Senza foto la navbar mostra l'avatar scelto; il profilo mostra la data di nascita.
       cy.get(`header button[title="${first} Rossi"]`).should('contain.text', '🎒');
       cy.visit('/profile');
-      cy.contains('h1', `${first} Rossi`).should('be.visible');
+      cy.contains('.profile-hero h2', `${first} Rossi`).should('be.visible');
       cy.contains('Data di nascita').next().should('contain.text', '17 maggio 1990');
 
       // Un utente nuovo non vede gruppi né viaggi di altri.
       cy.visit('/trips');
-      cy.contains('Nessun viaggio ancora').should('be.visible');
+      cy.contains('Il primo viaggio parte da qui').should('be.visible');
     });
 
     it('carica e ritaglia una foto profilo', () => {
@@ -316,7 +341,9 @@ describe('Autenticazione (modale)', () => {
     it('rifiuta un file che non è un\'immagine', () => {
       authModal().within(() => {
         cy.get('#auth-register-photo').selectFile('cypress/fixtures/not-an-image.txt', { force: true });
-        cy.contains('.form-error', 'Formato non supportato').should('be.visible');
+        // L'input è attivato con `force` (come il tocco sul pulsante): il messaggio compare sotto,
+        // nella parte della modale che l'utente sta guardando dopo aver toccato "Carica una foto".
+        cy.contains('.form-error', 'Formato non supportato').scrollIntoView().should('be.visible');
         cy.get('.cropper-stage').should('not.exist');
       });
     });
@@ -329,7 +356,7 @@ describe('Autenticazione (modale)', () => {
       });
     });
 
-    it('richiede nome, cognome, data di nascita e una password di almeno 6 caratteri', () => {
+    it('richiede nome, cognome, data di nascita e una password di almeno 8 caratteri', () => {
       authModal().within(() => {
         cy.get('#auth-register-first-name').focus().blur();
         cy.contains('.form-error', 'Inserisci il tuo nome.').should('be.visible');
@@ -337,8 +364,64 @@ describe('Autenticazione (modale)', () => {
         cy.contains('.form-error', 'Inserisci il tuo cognome.').should('be.visible');
         cy.get('#auth-register-birth-date').focus().blur();
         cy.contains('.form-error', 'Inserisci la tua data di nascita.').should('be.visible');
-        cy.get('#auth-register-password').type('123').blur();
-        cy.contains('.form-error', 'almeno 6 caratteri').should('be.visible');
+        cy.get('#auth-register-password').should('have.attr', 'placeholder', 'Almeno 8 caratteri');
+        cy.get('#auth-register-password').type('1234567').blur();
+        cy.contains('.form-error', 'almeno 8 caratteri').should('be.visible');
+        cy.get('#auth-register-password').type('8');
+        cy.contains('.form-error', 'almeno 8 caratteri').should('not.exist');
+      });
+    });
+
+    it('la password non può essere uguale all\'email o alla parte prima della @', () => {
+      authModal().within(() => {
+        fillRegistration('Stessa', 'Email', `e2e.stessa.${Date.now()}@example.com`);
+        cy.get('#auth-register-email').invoke('val').then(email => {
+          cy.get('#auth-register-password').clear().type(String(email).split('@')[0]);
+        });
+        cy.contains('.form-error', 'La password non può essere uguale all\'email.').should('be.visible');
+        cy.contains('button', 'Crea account').should('be.disabled');
+        cy.get('#auth-register-password').type('-diversa');
+        cy.contains('.form-error', 'uguale all\'email').should('not.exist');
+        cy.contains('button', 'Crea account').should('be.enabled');
+      });
+    });
+
+    it('una password comune viene rifiutata dal server con un messaggio chiaro', () => {
+      cy.intercept('POST', '/auth/register').as('register');
+      authModal().within(() => {
+        fillRegistration('Comune', 'Password', `e2e.comune.${Date.now()}@example.com`);
+        cy.get('#auth-register-password').clear().type('password123');
+        cy.contains('button', 'Crea account').click();
+      });
+      cy.wait('@register').its('response.statusCode').should('eq', 400);
+      authModal().find('.auth-error')
+        .should('contain.text', 'La password è tra le più comuni: scegline una meno prevedibile.')
+        .and('not.contain.text', 'password:');
+      cy.window().its('localStorage').invoke('getItem', 'wb_jwt').should('be.null');
+    });
+
+    it('mostra/nascondi password e indicatore di robustezza', () => {
+      authModal().within(() => {
+        cy.get('#auth-register-password').should('have.attr', 'type', 'password');
+        cy.get('.password-strength').should('not.exist');
+        cy.contains('.password-help', 'Almeno 8 caratteri').should('be.visible');
+
+        cy.get('#auth-register-password').type('abc');
+        cy.get('.password-strength').should('have.attr', 'data-level', 'weak').and('contain.text', 'Debole');
+        cy.get('#auth-register-password').clear().type('viaggio2027');
+        cy.get('.password-strength').should('have.attr', 'data-level', 'fair').and('contain.text', 'Discreta');
+        cy.get('#auth-register-password').clear().type('Viaggio-Lisbona-2027');
+        cy.get('.password-strength').should('have.attr', 'data-level', 'good').and('contain.text', 'Buona');
+
+        cy.get('button[aria-controls="auth-register-password"]')
+          .should('have.attr', 'aria-label', 'Mostra password')
+          .and('have.attr', 'aria-pressed', 'false')
+          .click()
+          .should('have.attr', 'aria-label', 'Nascondi password')
+          .and('have.attr', 'aria-pressed', 'true');
+        cy.get('#auth-register-password').should('have.attr', 'type', 'text').and('have.value', 'Viaggio-Lisbona-2027');
+        cy.get('button[aria-controls="auth-register-password"]').click();
+        cy.get('#auth-register-password').should('have.attr', 'type', 'password');
       });
     });
 
@@ -366,7 +449,7 @@ describe('Autenticazione (modale)', () => {
     it('rifiuta chi ha meno di 14 anni', () => {
       const d = new Date();
       d.setFullYear(d.getFullYear() - 13);
-      register({ ...valid(), birthDate: d.toISOString().split('T')[0] }).then(res => {
+      register({ ...valid(), birthDate: toIsoDate(d) }).then(res => {
         expect(res.status).to.eq(400);
         expect(res.body.message).to.contain('birthDate');
       });
@@ -380,6 +463,34 @@ describe('Autenticazione (modale)', () => {
       register({ ...valid(), profileImage: `data:image/jpeg;base64,${'A'.repeat(400_004)}` }).its('status').should('eq', 400);
     });
 
+    it('nuove password: almeno 8 caratteri, non comuni, diverse dall\'email', () => {
+      register({ ...valid(), password: 'Abc123!' }).then(res => {
+        expect(res.status).to.eq(400);
+        expect(res.body.message).to.eq('password: La password deve avere tra 8 e 128 caratteri.');
+      });
+      ['password123', 'QWERTY123', '12345678', 'iloveyou', 'juventus'].forEach(password =>
+        register({ ...valid(), password }).then(res => {
+          expect(res.status, password).to.eq(400);
+          expect(res.body.message).to.eq('password: La password è tra le più comuni: scegline una meno prevedibile.');
+        }),
+      );
+      const email = `Mario.Pass.${Date.now()}@example.com`;
+      [email, email.toLowerCase(), email.split('@')[0]].forEach(password =>
+        register({ ...valid(), email, password }).then(res => {
+          expect(res.status, password).to.eq(400);
+          expect(res.body.message).to.eq('password: La password non può essere uguale all\'email.');
+        }),
+      );
+      register({ ...valid(), password: 'otto8888' }).its('status').should('eq', 201);
+    });
+
+    it('gli utenti esistenti con password più corte accedono senza problemi', () => {
+      // Le password demo hanno 7-9 caratteri (es. luca123): valgono ancora per il login.
+      expect(USERS.luca.password).to.have.length.lessThan(8);
+      cy.request('POST', '/auth/login', { email: USERS.luca.email, password: USERS.luca.password })
+        .its('status').should('eq', 200);
+    });
+
     it('accetta una registrazione valida e salva il nome completo', () => {
       register(valid()).then(res => {
         expect(res.status).to.eq(201);
@@ -388,10 +499,75 @@ describe('Autenticazione (modale)', () => {
     });
   });
 
+  describe('email senza distinzione tra maiuscole e minuscole', () => {
+    const base = () => ({ firstName: 'Mario', lastName: 'Maiuscolo', birthDate: '1990-01-01', password: 'Segreta123!' });
+    const stamp = () => `${Date.now()}${Math.floor(Math.random() * 1000)}`;
+
+    it('registrazione con maiuscole e accesso in minuscolo con uno spazio finale', () => {
+      const mixed = `Mario.E2E.${stamp()}@Esempio.IT`;
+      const lower = mixed.toLowerCase();
+      cy.request('POST', '/auth/register', { ...base(), email: mixed }).then(res => {
+        expect(res.status).to.eq(201);
+        expect(res.body.user.email).to.eq(lower);
+      });
+      cy.request('POST', '/auth/login', { email: `${lower} `, password: 'Segreta123!' }).then(res => {
+        expect(res.status).to.eq(200);
+        expect(res.body.user.email).to.eq(lower);
+        cy.request({ url: '/auth/me', headers: { Authorization: `Bearer ${res.body.token}` } })
+          .its('body.email').should('eq', lower);
+      });
+      cy.request('POST', '/auth/login', { email: `  ${mixed.toUpperCase()}`, password: 'Segreta123!' })
+        .its('status').should('eq', 200);
+    });
+
+    it('non si può registrare la stessa email con maiuscole diverse', () => {
+      const email = `doppio.${stamp()}@example.com`;
+      const again = (variant: string) =>
+        cy.request({ method: 'POST', url: '/auth/register', body: { ...base(), email: variant }, failOnStatusCode: false });
+      cy.request('POST', '/auth/register', { ...base(), email }).its('status').should('eq', 201);
+      again(email.toUpperCase()).its('status').should('eq', 409);
+      again(` ${email} `).its('status').should('eq', 409);
+      again(USERS.admin.email.toUpperCase()).its('status').should('eq', 409);
+    });
+
+    it('la ricerca utenti per email ignora maiuscole e spazi', () => {
+      cy.api<any[]>('admin', 'GET', `/api/v1/users/search?q=${encodeURIComponent(` ${USERS.sofia.email.toUpperCase()} `)}`)
+        .then(results => expect(results.map(r => r.name)).to.include(USERS.sofia.name));
+    });
+
+    it('dalla modale si accede scrivendo l\'email con maiuscole e spazi', () => {
+      cy.intercept('POST', '/auth/login').as('login');
+      cy.visit('/explore');
+      cy.get('header button[aria-label="Accedi o registrati"]').click();
+      authModal().find('#auth-login-email')
+        .should('have.attr', 'autocapitalize', 'off')
+        .and('have.attr', 'autocorrect', 'off')
+        .and('have.attr', 'spellcheck', 'false');
+      fillLogin(` ${USERS.admin.email.toUpperCase()} `, USERS.admin.password);
+      cy.wait('@login').then(({ request, response }) => {
+        expect(request.body.email).to.eq(USERS.admin.email.toUpperCase());
+        expect(response?.statusCode).to.eq(200);
+        expect(response?.body.user.email).to.eq(USERS.admin.email);
+      });
+      cy.get('[role="dialog"]').should('not.exist');
+      cy.toast(`Bentornato, ${USERS.admin.name}!`).should('be.visible');
+    });
+
+    it('il campo email della registrazione non ha maiuscola automatica né correttore', () => {
+      cy.visit('/register');
+      authModal().find('#auth-register-email')
+        .should('have.attr', 'autocapitalize', 'off')
+        .and('have.attr', 'autocorrect', 'off')
+        .and('have.attr', 'spellcheck', 'false');
+    });
+  });
+
   describe('sessione', () => {
     beforeEach(() => cy.login('admin'));
 
     it('per un utente loggato la home sono i viaggi e /login porta ai viaggi', () => {
+      // Data senza viaggi di admin in corso: altrimenti la home è la guida della giornata (#104).
+      cy.clock(new Date(2031, 0, 15, 10, 0), ['Date']);
       cy.visit('/');
       cy.location('pathname').should('eq', '/trips');
       cy.visit('/login');

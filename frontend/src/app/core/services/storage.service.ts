@@ -2,6 +2,7 @@ import { Injectable } from '@angular/core';
 import { User } from '../models/user.model';
 import { Group } from '../models/group.model';
 import { Trip } from '../models/trip.model';
+import type { Place } from './place.service';
 import { USE_MOCK_DATA } from '../config/mock.config';
 
 const STORAGE_KEYS = {
@@ -10,7 +11,13 @@ const STORAGE_KEYS = {
   GROUPS: 'wb_groups',
   ACTIVE_GROUP_ID: 'wb_active_group_id',
   TRIPS: 'wb_trips',
-  JWT: 'wb_jwt'
+  JWT: 'wb_jwt',
+  /** Ora dei dati salvati per l'uso offline (#109). */
+  OFFLINE_SAVED_AT: 'wb_offline_saved_at',
+  /** Città scelte di recente nel flusso «Crea da zero» (#196). */
+  RECENT_PLACES: 'wb_recent_places',
+  /** Bozze dei viaggi lasciati a metà (#199), per utente: si svuotano al logout. */
+  TRIP_DRAFTS: 'wb_trip_drafts'
 };
 
 const SEED_VERSION_KEY = 'wb_seed_version';
@@ -132,6 +139,37 @@ export class StorageService {
 
   public setTrips(trips: Trip[]): void {
     this.setItem(STORAGE_KEYS.TRIPS, trips);
+  }
+
+  /** Città scelte di recente come meta (#196), dalla più recente. Si svuotano al logout. */
+  public getRecentPlaces(): Place[] {
+    const list = this.getItem<Place[]>(STORAGE_KEYS.RECENT_PLACES);
+    return Array.isArray(list) ? list : [];
+  }
+
+  public setRecentPlaces(places: Place[]): void {
+    this.setItem(STORAGE_KEYS.RECENT_PLACES, places);
+  }
+
+  /** Bozze dei viaggi dell'utente `userId` così come salvate (la forma la controlla chi le usa). */
+  public getTripDrafts(userId: string): unknown {
+    const all = this.getItem<Record<string, unknown>>(STORAGE_KEYS.TRIP_DRAFTS);
+    return all && typeof all === 'object' ? all[userId] ?? [] : [];
+  }
+
+  /** Salva le bozze di `userId` senza toccare quelle degli altri. Falso se il browser non salva (spazio, privacy). */
+  public setTripDrafts(userId: string, drafts: unknown[]): boolean {
+    try {
+      const raw = localStorage.getItem(STORAGE_KEYS.TRIP_DRAFTS);
+      const all: Record<string, unknown> = raw ? JSON.parse(raw) : {};
+      if (drafts.length) all[userId] = drafts;
+      else delete all[userId];
+      localStorage.setItem(STORAGE_KEYS.TRIP_DRAFTS, JSON.stringify(all));
+      return true;
+    } catch (e) {
+      console.warn('Could not save the trip drafts:', e);
+      return false;
+    }
   }
 
   private initializeSeedData(): void {

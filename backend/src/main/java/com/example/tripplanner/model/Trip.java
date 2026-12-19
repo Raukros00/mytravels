@@ -1,6 +1,7 @@
 package com.example.tripplanner.model;
 
 import jakarta.persistence.*;
+import org.hibernate.annotations.DynamicUpdate;
 import org.hibernate.annotations.Fetch;
 import org.hibernate.annotations.FetchMode;
 import lombok.*;
@@ -17,6 +18,8 @@ import java.util.List;
 @EqualsAndHashCode(onlyExplicitlyIncluded = true)
 @Entity
 @Table(name = "trips")
+// UPDATE solo delle colonne cambiate: due modifiche contemporanee a campi diversi non si sovrascrivono.
+@DynamicUpdate
 public class Trip implements Persistable<String> {
 
     @Id
@@ -30,6 +33,10 @@ public class Trip implements Persistable<String> {
     private String title;
     private String destination;
     private String country;
+
+    /** Nazione in codice ISO 3166-1 alpha-2 (es. "ES"), per i badge delle nazioni (#123). Può mancare. */
+    @Column(name = "country_code", length = 2)
+    private String countryCode;
 
     @Column(name = "start_date") private String startDate;
     @Column(name = "end_date")   private String endDate;
@@ -88,6 +95,13 @@ public class Trip implements Persistable<String> {
     @Builder.Default
     private List<TripExpense> expenses = new ArrayList<>();
 
+    /** Punti di partenza delle giornate (#181): al massimo uno per giorno. */
+    @OneToMany(mappedBy = "trip", cascade = CascadeType.ALL, orphanRemoval = true, fetch = FetchType.EAGER)
+    @Fetch(FetchMode.SUBSELECT)
+    @OrderBy("day ASC")
+    @Builder.Default
+    private List<TripDayStart> dayStarts = new ArrayList<>();
+
     @Embedded
     private FlightDetails flights;
 
@@ -107,4 +121,10 @@ public class Trip implements Persistable<String> {
     @PostLoad
     @PostPersist
     void markNotNew() { this.isNew = false; }
+
+    /** Viaggi creati senza codice (es. dati demo): si ricava dal nome della nazione, se noto (#123). */
+    @PrePersist
+    void fillCountryCode() {
+        if (countryCode == null) countryCode = com.example.tripplanner.util.CountryCodes.fromName(country);
+    }
 }

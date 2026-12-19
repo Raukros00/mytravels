@@ -1,0 +1,38 @@
+<div class="picker" role="group" aria-label="Scegli la posizione sulla mappa">
+  <p class="picker-hint">
+    <span class="material-symbols-outlined" aria-hidden="true">touch_app</span>
+    Tocca la mappa nel punto giusto (puoi trascinare il segnaposto) oppure incolla le coordinate.
+  </p>
+
+  <div #map class="picker-map" data-testid="poi-map-picker"></div>
+
+  <div class="picker-paste">
+    <label class="picker-label" [for]="idPrefix() + '-coords'">Coordinate o link di Google Maps</label>
+    <input #coords class="form-input" type="text" inputmode="text" autocomplete="off" spellcheck="false"
+      [id]="idPrefix() + '-coords'"
+      placeholder="Es. 37.7987, 12.4342"
+      [attr.aria-invalid]="pasteError() ? true : null"
+      [attr.aria-describedby]="pasteError() ? idPrefix() + '-coords-error' : null"
+      (change)="applyPasted(coords.value)"
+      (paste)="applyPasted($any($event).clipboardData?.getData('text') ?? '')"
+      (keydown.enter)="$event.preventDefault(); applyPasted(coords.value)" />
+    @if (pasteError(); as error) {
+      <small class="picker-error" [id]="idPrefix() + '-coords-error'" role="alert">{{ error }}</small>
+    }
+  </div>
+
+  <p class="picker-status" role="status">
+    @if (point(); as p) {
+      <span class="material-symbols-outlined" aria-hidden="true">where_to_vote</span>
+      Punto scelto: <strong>{{ format(p) }}</strong>
+    } @else {
+      Nessun punto scelto.
+    }
+  </p>
+
+  <div class="picker-actions">
+    <button type="button" class="btn btn-primary btn-sm" [disabled]="!point()" (click)="confirm()">Usa questo punto</button>
+    <button type="button" class="btn btn-secondary btn-sm" (click)="cancelled.emit()">Annulla</button>
+  </div>
+  <small class="picker-attribution">Mappa © <a [href]="osmLink" target="_blank" rel="noopener">OpenStreetMap contributors</a></small>
+</div>

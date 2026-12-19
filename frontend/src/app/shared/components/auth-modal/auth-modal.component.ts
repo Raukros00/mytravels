@@ -1,5 +1,6 @@
-import { ChangeDetectionStrategy, Component, effect, inject, signal } from '@angular/core';
-import { AbstractControl, FormBuilder, ReactiveFormsModule, ValidationErrors, Validators } from '@angular/forms';
+import { ChangeDetectionStrategy, Component, computed, effect, inject, signal } from '@angular/core';
+import { toSignal } from '@angular/core/rxjs-interop';
+import { AbstractControl, FormBuilder, ReactiveFormsModule, ValidationErrors, ValidatorFn, Validators } from '@angular/forms';
 import { Observable } from 'rxjs';
 import { User } from '../../../core/models/user.model';
 import { MIN_REGISTRATION_AGE } from '../../../core/models/auth.model';
@@ -7,22 +8,52 @@ import { AuthService } from '../../../core/services/auth.service';
 import { AuthModalService, AuthTab } from '../../../core/services/auth-modal.service';
 import { ModalComponent } from '../modal/modal.component';
 import { ImageCropperComponent } from '../image-cropper/image-cropper.component';
+import { isoYearsAgo } from '../../../core/utils/date.utils';
+import { minAgeValidator } from '../../../core/utils/min-age.validator';
 
-/** Data ISO (yyyy-mm-dd) di `years` anni fa: l'ultima data di nascita ammessa. */
-function isoYearsAgo(years: number): string {
-  const d = new Date();
-  d.setFullYear(d.getFullYear() - years);
-  return d.toISOString().split('T')[0];
+/** Email valida anche con spazi iniziali/finali (vengono tolti all'invio, come fa il backend). */
+function trimmedEmailValidator(control: AbstractControl<string>): ValidationErrors | null {
+  return Validators.email({ value: (control.value ?? '').trim() } as AbstractControl);
 }
 
-/** Almeno `years` anni compiuti oggi (stessa regola del backend). */
-function minAgeValidator(years: number) {
-  return (control: AbstractControl<string>): ValidationErrors | null =>
-    control.value && control.value > isoYearsAgo(years) ? { minAge: { years } } : null;
+/** Forma canonica dell'email (trim + minuscolo), la stessa usata dal backend. */
+function normalizeEmail(email: string): string {
+  return email.trim().toLowerCase();
 }
 
-const MAX_PHOTO_BYTES = 10 * 1024 * 1024;
-const PHOTO_TYPES = ['image/jpeg', 'image/png', 'image/webp'];
+/** Lunghezza minima delle nuove password (stessa regola del backend, #70). */
+export const MIN_PASSWORD_LENGTH = 8;
+
+/** La password non può essere l'email né la parte prima della @ (stessa regola del backend). */
+const passwordNotEmailValidator: ValidatorFn = (group: AbstractControl): ValidationErrors | null => {
+  const email = normalizeEmail(group.get('email')?.value ?? '');
+  const password = (group.get('password')?.value ?? '').trim().toLowerCase();
+  if (!email || !password) return null;
+  const local = email.split('@')[0];
+  return password === email || password === local ? { passwordIsEmail: true } : null;
+};
+
+export type PasswordStrength = 'weak' | 'fair' | 'good';
+
+/**
+ * Stima semplice della robustezza (lunghezza + varietà di caratteri), solo come aiuto visivo:
+ * le regole vincolanti sono minimo 8 caratteri, niente password comuni, diversa dall'email.
+ */
+export function passwordStrength(password: string): PasswordStrength {
+  if (password.length < MIN_PASSWORD_LENGTH || /^(.)\1*$/.test(password)) return 'weak';
+  const classes = [/[a-z]/, /[A-Z]/, /\d/, /[^A-Za-z0-9]/].filter(re => re.test(password)).length;
+  if ((password.length >= 12 && classes >= 3) || (password.length >= 16 && classes >= 2)) return 'good';
+  if (classes >= 2 || password.length >= 12) return 'fair';
+  return 'weak';
+}
+
+const STRENGTH_LABELS: Record<PasswordStrength, string> = { weak: 'Debole', fair: 'Discreta', good: 'Buona' };
+
+/** Limiti della foto scelta prima del ritaglio (anche nella modifica del profilo, #120). */
+export const MAX_PHOTO_BYTES = 10 * 1024 * 1024;
+export const PHOTO_TYPES = ['image/jpeg', 'image/png', 'image/webp'];
+/** Avatar emoji proposti (registrazione e modifica del profilo). */
+export const AVATAR_CHOICES = ['👨‍🍳', '👩‍🎨', '🎒', '🏄‍♂️', '🧘‍♀️', '📸', '🗺️', '☕'];
 
 /** Accesso e registrazione in un'unica modale con due schede (stile Airbnb). */
 @Component({
@@ -37,14 +68,13 @@ export class AuthModalComponent {
   private readonly authService = inject(AuthService);
   private readonly fb = inject(FormBuilder);
 
-  protected readonly avatarList = ['👨‍🍳', '👩‍🎨', '🎒', '🏄‍♂️', '🧘‍♀️', '📸', '🗺️', '☕'];
-  protected readonly colorList = ['#4f46e5', '#f97316', '#10b981', '#f43f5e', '#8b5cf6', '#06b6d4'];
+  protected readonly avatarList = AVATAR_CHOICES;
 
   protected readonly pending = signal(false);
   protected readonly error = signal<string | null>(null);
 
   protected readonly loginForm = this.fb.nonNullable.group({
-    email: ['', [Validators.required, Validators.email]],
+    email: ['', [Validators.required, trimmedEmailValidator]],
     password: ['', Validators.required]
   });
 
@@ -56,10 +86,24 @@ export class AuthModalComponent {
     firstName: ['', [Validators.required, Validators.maxLength(100)]],
     lastName: ['', [Validators.required, Validators.maxLength(100)]],
     birthDate: ['', [Validators.required, minAgeValidator(MIN_REGISTRATION_AGE)]],
-    email: ['', [Validators.required, Validators.email]],
-    password: ['', [Validators.required, Validators.minLength(6)]],
-    avatar: [this.avatarList[0]],
-    color: [this.colorList[0]]
+    email: ['', [Validators.required, trimmedEmailValidator]],
+    password: ['', [Validators.required, Validators.minLength(MIN_PASSWORD_LENGTH), Validators.maxLength(128)]],
+    // #122: il colore non si sceglie più: lo assegna il backend.
+    avatar: [this.avatarList[0]]
+  }, { validators: passwordNotEmailValidator });
+
+  protected readonly minPasswordLength = MIN_PASSWORD_LENGTH;
+  /** Mostra/nascondi password (accesso e registrazione). */
+  protected readonly showLoginPassword = signal(false);
+  protected readonly showRegisterPassword = signal(false);
+
+  private readonly registerPassword = toSignal(this.registerForm.controls.password.valueChanges, { initialValue: '' });
+  /** Robustezza della password in registrazione (null finché il campo è vuoto). */
+  protected readonly strength = computed(() => {
+    const value = this.registerPassword() ?? '';
+    if (!value) return null;
+    const level = passwordStrength(value);
+    return { level, label: STRENGTH_LABELS[level] };
   });
 
   /** Foto scelta e in fase di ritaglio. */
@@ -79,6 +123,8 @@ export class AuthModalComponent {
         this.photoFile.set(null);
         this.profileImage.set(null);
         this.photoError.set(null);
+        this.showLoginPassword.set(false);
+        this.showRegisterPassword.set(false);
       }
     });
   }
@@ -90,12 +136,15 @@ export class AuthModalComponent {
 
   protected submitLogin(): void {
     if (this.loginForm.invalid || this.pending()) return;
-    this.run(this.authService.login(this.loginForm.getRawValue()));
+    const { email, password } = this.loginForm.getRawValue();
+    // Solo trim: il backend confronta senza distinzione tra maiuscole/minuscole (vedi AuthService.findByEmail).
+    this.run(this.authService.login({ email: email.trim(), password }));
   }
 
   protected submitRegister(): void {
     if (this.registerForm.invalid || this.pending()) return;
-    this.run(this.authService.register({ ...this.registerForm.getRawValue(), profileImage: this.profileImage() }));
+    const value = this.registerForm.getRawValue();
+    this.run(this.authService.register({ ...value, email: normalizeEmail(value.email), profileImage: this.profileImage() }));
   }
 
   protected onPhotoSelected(event: Event): void {

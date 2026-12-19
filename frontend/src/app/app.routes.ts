@@ -1,17 +1,21 @@
 import { inject } from '@angular/core';
-import { Routes } from '@angular/router';
+import { Route, Routes, UrlSegment } from '@angular/router';
 import { authGuard } from './core/guards/auth.guard';
 import { authEntryGuard } from './core/guards/auth-entry.guard';
+import { homeGuard } from './core/guards/home.guard';
 import { AuthService } from './core/services/auth.service';
+import { isTripCode } from './core/utils/trip-code.utils';
 
-/** Home: i viaggi per chi è loggato, Esplora (l'unica sezione pubblica) per i visitatori. */
+/** Rotte sconosciute: i viaggi per chi è loggato, Esplora (l'unica sezione pubblica) per i visitatori. */
 const homeRedirect = () => (inject(AuthService).isAuthenticated() ? '/trips' : '/explore');
 
 export const routes: Routes = [
   {
+    // Apertura dell'app: durante un viaggio la guida della giornata (#104), altrimenti come homeRedirect.
     path: '',
     pathMatch: 'full',
-    redirectTo: homeRedirect
+    canActivate: [homeGuard],
+    children: []
   },
   // Accesso e registrazione sono una modale: queste rotte la aprono sopra Esplora.
   { path: 'login', canActivate: [authEntryGuard], data: { tab: 'login' }, children: [] },
@@ -20,6 +24,20 @@ export const routes: Routes = [
     path: 'dashboard',
     canActivate: [authGuard],
     loadComponent: () => import('./features/dashboard/dashboard.component').then(m => m.DashboardComponent)
+  },
+  {
+    // «Unisciti con un codice» (#207): le 6 caselle per il codice di un viaggio.
+    path: 'join',
+    pathMatch: 'full',
+    canActivate: [authGuard],
+    loadComponent: () => import('./features/trips/trip-join/trip-join.component').then(m => m.TripJoinComponent)
+  },
+  {
+    // Link a un viaggio (/join/<6 caratteri>): anteprima senza digitare il codice. I codici dei gruppi (GRP-…) vanno sotto.
+    path: 'join/:code',
+    canMatch: [(_: Route, segments: UrlSegment[]) => isTripCode(segments[1]?.path)],
+    canActivate: [authGuard],
+    loadComponent: () => import('./features/trips/trip-join/trip-join.component').then(m => m.TripJoinComponent)
   },
   {
     // Link invito a un gruppo: chi non è loggato accede dalla modale e poi torna qui.
@@ -56,6 +74,26 @@ export const routes: Routes = [
       {
         path: 'new',
         loadComponent: () => import('./features/trips/trip-create/trip-create.component').then(m => m.TripCreateComponent)
+      },
+      {
+        // «Proponi al gruppo» (#202): mete e date in gara, il gruppo vota entro la scadenza.
+        path: 'propose',
+        loadComponent: () => import('./features/trips/trip-proposal/proposal-create/proposal-create.component').then(m => m.ProposalCreateComponent)
+      },
+      {
+        // Elenco completo con ricerca, filtri ed elimina: «Vedi tutti» della home (#192).
+        path: 'all',
+        loadComponent: () => import('./features/trips/trip-all/trip-all.component').then(m => m.TripAllComponent)
+      },
+      {
+        // Votazione di una proposta (#203, #204): voto per opzione, pareggio, «Crea il viaggio».
+        path: ':id/vote',
+        loadComponent: () => import('./features/trips/trip-proposal/proposal-vote/proposal-vote.component').then(m => m.ProposalVoteComponent)
+      },
+      {
+        // Modalità "In viaggio": guida della giornata (#103).
+        path: ':id/live',
+        loadComponent: () => import('./features/trips/trip-live/trip-live.component').then(m => m.TripLiveComponent)
       },
       {
         path: ':id',

@@ -1,0 +1,89 @@
+:host {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+  font-family: var(--font-sans);
+  color: var(--ink);
+}
+
+.mtf__label { font: 700 13px/1.3 var(--font-sans); color: var(--ink); }
+
+.mtf__label--hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+.mtf__box { position: relative; display: flex; }
+
+.mtf__input {
+  flex-grow: 1;
+  min-width: 0;
+  height: 52px;
+  padding: 0 18px;
+  border: none;
+  border-radius: var(--radius-controllo);
+  background: var(--card);
+  color: var(--ink);
+  box-shadow: inset 0 0 0 1.5px var(--lino-500);
+  font: 500 16px var(--font-sans);
+  outline: none;
+  appearance: none;
+  -webkit-appearance: none;
+  transition: box-shadow var(--motion-stato) var(--ease-uscita);
+}
+
+.mtf__input::placeholder { color: var(--ink-muted); opacity: 1; }
+
+.mtf__input:focus-visible,
+.mtf__input:focus {
+  box-shadow: inset 0 0 0 2px var(--ink), 0 0 0 4px var(--paprika-100);
+}
+
+.mtf__input[aria-invalid="true"] { box-shadow: inset 0 0 0 2px var(--danger); }
+.mtf__input[aria-invalid="true"]:focus { box-shadow: inset 0 0 0 2px var(--danger), 0 0 0 4px var(--danger-bg); }
+
+.mtf__input:disabled {
+  background: var(--lino-100);
+  color: var(--ink-muted);
+  box-shadow: none;
+  cursor: not-allowed;
+}
+
+/* Ricerca: lente a sinistra e bordo paprika (3:1 sul fondo). */
+:host(.mtf--search) .mtf__input {
+  height: 48px;
+  padding-left: 46px;
+  box-shadow: inset 0 0 0 1.5px var(--paprika-600);
+}
+:host(.mtf--search) .mtf__input:focus { box-shadow: inset 0 0 0 2px var(--paprika-600), 0 0 0 4px var(--paprika-100); }
+.mtf__input[type="search"]::-webkit-search-decoration { -webkit-appearance: none; }
+
+.mtf__icon {
+  position: absolute;
+  left: 16px;
+  top: 50%;
+  transform: translateY(-50%);
+  font-size: 20px;
+  color: var(--ink-muted);
+  pointer-events: none;
+}
+
+.mtf__error {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+  font: 600 12px/1.4 var(--font-sans);
+  color: var(--danger);
+}
+.mtf__error-icon { font-size: 16px; }
+
+.mtf__hint { font: 500 12px/1.4 var(--font-sans); color: var(--ink-muted); }
+
+@media (prefers-reduced-motion: reduce) {
+  .mtf__input { transition: none; }
+}

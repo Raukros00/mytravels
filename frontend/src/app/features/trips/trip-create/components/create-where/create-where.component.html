@@ -1,0 +1,46 @@
+<h1 class="cw-q" tabindex="-1">Dove andate?</h1>
+<p class="cw-sub">Puoi aggiungere più città, anche dopo.</p>
+
+<app-city-autocomplete
+  class="cw-search"
+  variant="mercato"
+  inputId="destination"
+  ariaLabel="Cerca una meta"
+  placeholder="Cerca una città"
+  listLabel="Mete"
+  emptyTitle="Nessuna meta per “{q}”"
+  emptyHint="Controlla come è scritto, oppure aggiungila tu."
+  freeTextLabel="Aggiungi “{q}” come meta"
+  freeTextMeta="La scrivi tu, senza mappa"
+  [control]="query"
+  (picked)="pick($event)"
+  (freeText)="addText($event)" />
+
+@if (mete().length) {
+  <h2 class="cw-lbl">{{ mete().length === 1 ? 'La tua meta' : 'Le tue mete' }}</h2>
+  <ul class="cw-mete" aria-label="Mete scelte">
+    @for (m of mete(); track m.name; let i = $index) {
+      <li class="cw-meta">
+        <span class="cw-meta__ico" aria-hidden="true">
+          <span class="material-symbols-outlined">{{ m.place ? 'location_on' : 'edit_location_alt' }}</span>
+        </span>
+        <span class="cw-meta__t">
+          <span class="cw-meta__n">{{ m.name }}</span>
+          <span class="cw-meta__m">{{ m.place ? (m.place.region ? m.place.region + ', ' : '') + m.place.country : 'Scritta da te, senza mappa' }}</span>
+        </span>
+        <button type="button" class="cw-meta__x" [attr.aria-label]="'Togli ' + m.name" (click)="removed.emit(i)">
+          <span class="material-symbols-outlined" aria-hidden="true">close</span>
+        </button>
+      </li>
+    }
+  </ul>
+}
+
+@if (recent().length) {
+  <h2 class="cw-lbl">Ricerche recenti</h2>
+  <div class="cw-chips">
+    @for (p of recent(); track p.id) {
+      <button app-chip size="s" icon="history" (click)="pick(p)">{{ p.name }}</button>
+    }
+  </div>
+}

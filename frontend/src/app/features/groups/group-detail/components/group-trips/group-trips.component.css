@@ -218,9 +218,5 @@
   margin: 1.5rem 0 0.75rem;
 }
 .proposals-title { margin: 0; font-size: 0.95rem; font-weight: 700; color: var(--wb-text-primary); }
-.vote-box { display: flex; flex-direction: column; gap: 0.3rem; margin-top: 0.4rem; }
-.vote-bar { height: 6px; border-radius: 999px; background: var(--wb-surface-2); overflow: hidden; }
-.vote-bar-fill { height: 100%; background: var(--wb-primary); border-radius: 999px; transition: width 200ms var(--wb-ease); }
-.vote-count { font-size: 0.72rem; color: var(--wb-text-secondary); }
 .proposal-actions { display: flex; gap: 0.5rem; margin-top: 0.6rem; }
 .proposal-actions .btn { flex: 1; justify-content: center; }

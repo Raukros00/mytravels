@@ -111,28 +111,17 @@
                 <span class="trip-meta-sep">·</span>
                 {{ 'groups.trip_days' | translate: { count: p.days } }}
               </p>
-              @if (p.proposer) {
+              @if (p.proposer || p.proposerDeleted) {
                 <p class="trip-meta">
                   <span class="material-symbols-outlined">person</span>
-                  {{ 'groups.proposal_by' | translate: { name: p.proposer } }}
+                  {{ 'groups.proposal_by' | translate: { name: p.proposer || ('groups.deleted_user' | translate) } }}
                 </p>
               }
-              <div class="vote-box">
-                <div class="vote-bar">
-                  <div class="vote-bar-fill" [style.width.%]="(p.votes / p.needed) * 100"></div>
-                </div>
-                <span class="vote-count">
-                  {{ 'groups.proposal_votes' | translate: { votes: p.votes, needed: p.needed } }}
-                </span>
-              </div>
+              <!-- #203: si vota meta e date nella schermata della votazione (anche le proposte nate prima). -->
               <div class="proposal-actions">
-                <button type="button" class="btn" [class.btn-primary]="!p.hasVoted" [class.btn-secondary]="p.hasVoted"
-                        (click)="toggleVote(trip)">
-                  <span class="material-symbols-outlined" style="font-size:18px">{{ p.hasVoted ? 'undo' : 'thumb_up' }}</span>
-                  {{ (p.hasVoted ? 'groups.proposal_unvote' : 'groups.proposal_vote') | translate }}
-                </button>
-                <a [routerLink]="['/trips', trip.id]" class="btn btn-secondary">
-                  {{ 'groups.trip_view' | translate }}
+                <a [routerLink]="['/trips', trip.id, 'vote']" class="btn" [class.btn-primary]="!p.hasVoted" [class.btn-secondary]="p.hasVoted">
+                  <span class="material-symbols-outlined" style="font-size:18px" aria-hidden="true">how_to_vote</span>
+                  {{ (p.hasVoted ? 'groups.trip_view' : 'groups.proposal_vote') | translate }}
                 </a>
               </div>
             </div>

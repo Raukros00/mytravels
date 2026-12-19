@@ -1,3 +1,5 @@
+import { todayIso } from '../utils/date.utils';
+
 export type TripStatus = 'planning' | 'upcoming' | 'ongoing' | 'completed';
 
 /** 'proposal' = still to be voted by the group; missing value means 'confirmed'. */
@@ -28,8 +30,15 @@ export interface TripActivity {
   closingDays?: string;
   notes?: string;
   assignedDay?: number | null; // null = in backlog, number = assigned to Day X
-  timeSlot?: string;          // e.g. "10:00 - 12:00"
+  timeSlot?: string;          // testo libero, es. "10:00 - 12:00" o "mattina"
+  /** Orari strutturati `HH:mm` (facoltativi): vedi core/utils/day-schedule.utils.ts. */
+  startTime?: string | null;
+  endTime?: string | null;
+  /** Posizione nella giornata scelta dall'utente; assente = in base all'orario. */
+  dayOrder?: number | null;
   isCompleted?: boolean;
+  /** Saltata durante il viaggio ("Salta" nella guida della giornata, #103): da recuperare (#112). */
+  isSkipped?: boolean;
 }
 
 export interface TripPlaceToEat {
@@ -48,7 +57,12 @@ export interface TripPlaceToEat {
   assignedDay?: number | null; // null = in backlog, number = Day X
   assignedMeal?: FoodCategory | null;
   timeSlot?: string;
+  startTime?: string | null;
+  endTime?: string | null;
+  dayOrder?: number | null;
   isVisited?: boolean;
+  /** Saltato durante il viaggio (vedi TripActivity.isSkipped). */
+  isSkipped?: boolean;
 }
 
 export interface FlightInfo {
@@ -117,12 +131,29 @@ export interface TripExpense {
   notes?: string;
 }
 
+/** Mezzo per arrivare alla prima tappa della giornata (#181). */
+export type DayStartTravelMode = 'driving' | 'transit' | 'walking';
+
+/** Punto di partenza di una giornata (#181): casa, aeroporto, hotel…; condiviso dal gruppo. */
+export interface TripDayStart {
+  id?: string;
+  tripId?: string;
+  /** Giorno dell'itinerario (1 = primo giorno). */
+  day: number;
+  name: string;
+  address: string;
+  coordinates?: GeoPoint | null;
+  travelMode: DayStartTravelMode;
+}
+
 export interface Trip {
   id: string;
   groupId: string;
   title: string;
   destination: string;
   country: string;
+  /** Nazione ISO 3166-1 alpha-2 (es. "ES"), per i badge del Profilo (#123); può mancare. */
+  countryCode?: string | null;
   startDate: string; // YYYY-MM-DD
   endDate: string;   // YYYY-MM-DD
   coverUrl: string;
@@ -151,6 +182,8 @@ export interface Trip {
   transfers?: AirportTransfer;
   accommodation?: AccommodationDetails;
   expenses?: TripExpense[];
+  /** Punti di partenza delle giornate (#181), al massimo uno per giorno. */
+  dayStarts?: TripDayStart[];
 }
 
 export interface CreateTripDto {
@@ -158,6 +191,8 @@ export interface CreateTripDto {
   title: string;
   destination: string;
   country: string;
+  /** Nazione ISO 3166-1 alpha-2 (es. "ES"), per i badge del Profilo (#123); può mancare. */
+  countryCode?: string | null;
   startDate: string;
   endDate: string;
   coverUrl: string;
@@ -178,7 +213,7 @@ export interface CreateTripDto {
 
 /** Timeline status derived from the dates, so it never gets stale. */
 export function deriveTripStatus(trip: Pick<Trip, 'startDate' | 'endDate'>, now = new Date()): TripStatus {
-  const today = now.toISOString().split('T')[0];
+  const today = todayIso(now);
   if (trip.endDate < today) return 'completed';
   if (trip.startDate <= today) return 'ongoing';
   return 'upcoming';
