@@ -194,6 +194,40 @@ public class GroupPushNotifier {
         });
     }
 
+    /**
+     * Promemoria di pagamento (#237, «Ricorda» / «Chiedi i soldi»): al debitore, da parte del creditore. Categoria
+     * «Promemoria»; tag per viaggio e creditore (un promemoria nuovo sostituisce il precedente). Si apre il viaggio.
+     */
+    public void paymentReminder(Group group, Trip trip, User creditor, String debtorId, long cents, String currency) {
+        String url = "/trips/" + trip.getId();
+        String tag = "payment:" + trip.getId() + ":" + creditor.getId();
+        String name = nameOf(creditor);
+        String title = trip.getTitle();
+        send(group, creditor, List.of(debtorId), PushCategory.REMINDERS, lang -> {
+            boolean en = "en".equals(lang);
+            String amount = money(cents, currency, en);
+            return en
+                    ? new PushMessage("Payment reminder", name + " reminds you that you owe " + amount + " for «" + title + "»", url, tag)
+                    : new PushMessage("Promemoria di pagamento", name + " ti ricorda che gli devi " + amount + " per «" + title + "»", url, tag);
+        });
+    }
+
+    /** "€ 18,50" (o "€18.50"); con una valuta sconosciuta il codice ("18,50 XYZ"). */
+    static String money(long cents, String currency, boolean en) {
+        java.math.BigDecimal value = java.math.BigDecimal.valueOf(cents, 2);
+        java.text.DecimalFormat f = new java.text.DecimalFormat("#,##0.00",
+                java.text.DecimalFormatSymbols.getInstance(en ? java.util.Locale.ENGLISH : java.util.Locale.ITALIAN));
+        String code = currency == null || currency.isBlank() ? "EUR" : currency.trim().toUpperCase(java.util.Locale.ROOT);
+        String symbol = switch (code) {
+            case "EUR" -> "€";
+            case "USD" -> "$";
+            case "GBP" -> "£";
+            default -> null;
+        };
+        if (symbol == null) return f.format(value) + " " + code;
+        return en ? symbol + f.format(value) : symbol + " " + f.format(value);
+    }
+
     private static String nameOf(User user) {
         return user == null || user.getName() == null || user.getName().isBlank() ? "Traveler" : user.getName();
     }
