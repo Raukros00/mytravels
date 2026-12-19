@@ -221,6 +221,14 @@
           }
 
           @if (stops().length) {
+            @if (hasMapStops()) {
+              <!-- #228 Mappa delle tappe di oggi, subito sopra la giornata -->
+              @defer (on viewport) {
+                <app-trip-stops-map [stops]="mapStops()" [center]="mapCenter()" />
+              } @placeholder {
+                <div class="live-map-placeholder" aria-hidden="true"></div>
+              }
+            }
             <section class="live-card live-day" data-cy="live-day" aria-labelledby="live-day-title">
               <h3 id="live-day-title" class="live-section-title">Giornata</h3>
               <ol class="live-timeline">

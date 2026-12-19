@@ -21,7 +21,7 @@ import {
   deriveTripStatus,
   isProposal
 } from '../../../core/models/trip.model';
-import { MapStopPoint } from '../../../shared/components/map/interactive-map.component';
+import { DayMapLabels, dayMapLabels, dayMapPoints, pinStateFromItem } from './trip-map.utils';
 import {
   AssignDayResult,
   TimelineItem,
@@ -43,7 +43,6 @@ import { PlaceSuggestion } from '../../../core/models/suggestion.model';
 import { suggestionToActivity } from '../../../core/utils/place-suggestions.utils';
 import { DayStartPreset, DayStartValue, TripDayStartModalComponent } from './components/trip-day-start-modal/trip-day-start-modal.component';
 import { MapsPreferenceService } from '../../../core/services/maps-preference.service';
-import { haversineMeters } from '../../../core/utils/geo.utils';
 import { AssignInitial, TripAssignModalComponent } from './components/trip-assign-modal/trip-assign-modal.component';
 import { TripFlightsModalComponent } from './components/trip-flights-modal/trip-flights-modal.component';
 import { TripTransfersModalComponent } from './components/trip-transfers-modal/trip-transfers-modal.component';
@@ -386,62 +385,36 @@ export class TripDetailComponent {
     return presets;
   });
 
+  /** Testi dei popup della mappa (#228), nella lingua scelta. */
+  private readonly mapLabels = computed<DayMapLabels>(() => {
+    this.i18n.currentLang();
+    return dayMapLabels(key => this.translate.instant(key));
+  });
+
+  /**
+   * Mappa del giorno selezionato (#228): partenza (#181), alloggio e tappe con una posizione vera, numerate come
+   * nell'itinerario e con il loro stato (fatta, saltata, da fare). Le tappe senza coordinate non si inventano.
+   */
   protected readonly selectedDayMapStops = computed(() => {
     const t = this.trip();
     if (!t) return [];
-
-    const stops: MapStopPoint[] = [];
-
-    // #181 La giornata parte dal punto di partenza: primo sulla mappa e inizio del percorso.
     const start = this.selectedDayStart();
-    const startCoords = start?.coordinates;
-    if (start && startCoords?.lat != null && startCoords?.lng != null) {
-      stops.push({
-        id: 'day_start',
-        name: start.name || start.address,
-        category: 'start',
-        lat: startCoords.lat,
-        lng: startCoords.lng,
-        address: start.address,
-        timeSlot: 'Punto di partenza'
-      });
-    }
-
-    const hotelCoords = t.accommodation?.coordinates;
-    // L'alloggio non si ripete se è lui stesso il punto di partenza (stesso posto a meno di 150 m).
-    const hotelIsStart = !!hotelCoords && stops.length > 0
-      && haversineMeters(hotelCoords, { lat: stops[0].lat, lng: stops[0].lng }) < 150;
-    if (t.accommodation && t.accommodation.coordinates && !hotelIsStart) {
-      stops.push({
-        id: 'hotel_stop',
-        name: t.accommodation.name,
-        category: 'hotel',
-        lat: t.accommodation.coordinates.lat,
-        lng: t.accommodation.coordinates.lng,
-        address: t.accommodation.address,
-        timeSlot: 'Punto di partenza / Alloggio',
-        details: 'Hotel e base del soggiorno'
-      });
-    }
-
-    // Nello stesso ordine dell'itinerario: la linea sulla mappa segue la sequenza della giornata.
-    for (const item of this.selectedDayTimelineItems()) {
-      // Solo posizioni vere: le tappe senza coordinate sono segnalate nell'itinerario, non inventate sulla mappa.
-      const coords = item.raw.coordinates;
-      if (coords?.lat == null || coords?.lng == null) continue;
-      stops.push({
+    const hotel = t.accommodation;
+    return dayMapPoints({
+      stops: this.selectedDayTimelineItems().map(item => ({
         id: item.id,
+        type: item.type,
         name: item.name,
-        category: item.type,
-        lat: coords.lat,
-        lng: coords.lng,
         address: item.address,
-        timeSlot: item.timeLabel,
-        details: item.type === 'food' ? (item.raw as TripPlaceToEat).specialties : item.raw.notes
-      });
-    }
-
-    return stops;
+        coordinates: item.raw.coordinates ?? null,
+        timeLabel: item.timeLabel,
+        details: item.type === 'food' ? (item.raw as TripPlaceToEat).specialties : item.raw.notes,
+        state: pinStateFromItem(item)
+      })),
+      start: start ? { name: start.name, address: start.address, coordinates: start.coordinates ?? null } : null,
+      hotel: hotel ? { name: hotel.name, address: hotel.address, coordinates: hotel.coordinates ?? null } : null,
+      labels: this.mapLabels()
+    });
   });
 
   protected readonly mapCenter = computed<[number, number]>(() => {

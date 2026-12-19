@@ -28,11 +28,13 @@
         <span class="trip-counter">{{ mapStops().length }} tappe</span>
       </div>
 
+      <!-- #228 Mappa delle tappe del giorno in stile Mercato: numeri e stati come nell'elenco, percorso della giornata -->
       <div class="map-container-box">
-        <app-interactive-map
-          [stops]="mapStops()"
-          [defaultCenter]="mapCenter()">
-        </app-interactive-map>
+        @defer (on viewport) {
+          <app-trip-stops-map [stops]="mapStops()" [center]="mapCenter()" [day]="selectedDay()" />
+        } @placeholder {
+          <div class="map-placeholder" aria-hidden="true"></div>
+        }
       </div>
 
       <!-- Quick Day Stats Summary -->

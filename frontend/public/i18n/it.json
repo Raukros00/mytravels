@@ -512,6 +512,28 @@
     "plan": {
       "logistics": "Logistica",
       "activities": "Cose da vedere"
+    },
+    "map": {
+      "label_today": "Mappa delle tappe di oggi: {{places}}, {{done}}",
+      "label_day": "Mappa delle tappe del giorno {{day}}: {{places}}, {{done}}",
+      "places_one": "1 luogo",
+      "places_other": "{{count}} luoghi",
+      "done_one": "1 fatto",
+      "done_other": "{{count}} fatti",
+      "expand": "Apri la mappa più grande",
+      "collapse": "Riduci la mappa",
+      "directions": "Indicazioni",
+      "empty": "Nessuna tappa di questo giorno ha una posizione sulla mappa.",
+      "start": "Partenza della giornata",
+      "hotel": "Alloggio",
+      "me": "Sei qui",
+      "states": {
+        "done": "fatta",
+        "next": "prossima",
+        "todo": "da fare",
+        "pending": "da decidere",
+        "skipped": "saltata"
+      }
     }
   }
 }

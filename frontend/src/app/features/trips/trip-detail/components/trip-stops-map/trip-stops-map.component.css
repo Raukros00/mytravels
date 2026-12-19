@@ -1,0 +1,32 @@
+/* Stili senza incapsulamento (vedi il componente): tutti con il prefisso `tsm`. */
+app-trip-stops-map { display: block; }
+
+/* Compatta: l'elenco delle tappe resta il contenuto principale. */
+.tsm {
+  position: relative;
+  height: 200px;
+  transition: height var(--motion-pannello) var(--ease-uscita);
+}
+
+@media (min-width: 768px) {
+  .tsm { height: 260px; }
+}
+
+/* Aperta più grande: si trascina e si zooma. */
+.tsm--open { height: min(70vh, 560px); }
+
+.tsm app-interactive-map {
+  display: block;
+  height: 100%;
+}
+
+.tsm__toggle {
+  position: absolute;
+  top: var(--space-3);
+  right: var(--space-3);
+  z-index: 800;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tsm { transition: none; }
+}
