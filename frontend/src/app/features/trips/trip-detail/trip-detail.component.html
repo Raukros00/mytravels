@@ -108,7 +108,8 @@
         }
 
         @case ('spese') {
-          <app-trip-expenses-tab
+          <!-- Spese (#233): saldo personale, Chiedi i soldi, chi deve a chi con Ricorda, tutte le spese -->
+          <app-trip-expenses-section
             [trip]="t"
             [members]="expenseMembers()"
             [currentUserId]="currentUserId()"

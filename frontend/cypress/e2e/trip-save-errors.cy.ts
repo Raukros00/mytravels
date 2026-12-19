@@ -157,7 +157,7 @@ describe('Viaggi – modifiche con errori del server', () => {
     });
     cy.reload();
     openSection('Spese');
-    cy.contains('.exp-item', 'Bicerin').find('.exp-item-sub').invoke('text').should('match', /12[.,]00/);
+    cy.contains('[data-cy="expense-row"]', 'Bicerin').find('[data-cy="expense-amount"]').invoke('text').should('match', /^12\s€$/);
 
     cy.intercept('PUT', '/api/v1/trips/*/expenses/*', SERVER_ERROR).as('update');
     cy.get('button[aria-label="Modifica spesa"]').click();
@@ -167,7 +167,7 @@ describe('Viaggi – modifiche con errori del server', () => {
     });
     cy.wait('@update');
     cy.toast('Non è stato possibile aggiornare la spesa').should('be.visible');
-    cy.contains('.exp-item', 'Bicerin').find('.exp-item-sub').invoke('text').should('match', /12[.,]00/);
+    cy.contains('[data-cy="expense-row"]', 'Bicerin').find('[data-cy="expense-amount"]').invoke('text').should('match', /^12\s€$/);
   });
 
   it('l\'alloggio non salvato torna ai dati precedenti', () => {

@@ -283,12 +283,18 @@ describe('Dettaglio viaggio – modifiche', () => {
       cy.contains('button', 'Aggiungi spesa').click();
     });
     cy.toast('Spesa "Cena al Cambio" aggiunta!').should('be.visible');
-    cy.get('.exp-item-title').should('have.length', 1);
-    cy.contains('.exp-item-title', 'Cena al Cambio').should('be.visible');
-    cy.contains('.section-title', 'Saldi').should('be.visible');
+    cy.get('[data-cy="expense-title"]').should('have.length', 1);
+    cy.contains('[data-cy="expense-title"]', 'Cena al Cambio').should('be.visible');
+    cy.contains('[data-cy="expense-row"]', 'Cena al Cambio').should('contain.text', 'pagato da te').and('contain.text', 'Food');
+    cy.get('[data-cy="expenses-count"]').should('contain.text', '1 spesa · divise in parti uguali');
     // admin, sofia e marco: 90 € in tre, admin ha anticipato tutto → gli altri devono 30 € a testa
-    cy.contains('.section-title', 'Salda i conti').should('be.visible');
-    cy.get('.exp-transfer-amount').should('have.length', 2).each($a => expect($a.text()).to.match(/30[.,]00/));
+    cy.contains('h3', 'Chi deve a chi').should('be.visible');
+    cy.contains('[data-cy="debt-row"]', /Sofia ti deve 30\s€/).should('be.visible');
+    cy.contains('[data-cy="debt-row"]', /Marco ti deve 30\s€/).should('be.visible');
+    cy.get('[data-cy="expenses-hero"]').invoke('text').should('match', /Ti devono\s+60\s€\s+da 2 persone/);
+    cy.get('[data-cy="tile-total"]').invoke('text').should('match', /90\s€\s*spesi in tutto/);
+    cy.get('[data-cy="tile-per-person"]').invoke('text').should('match', /30\s€\s*a testa finora/);
+    cy.get('[data-cy="tile-food"]').should('contain.text', 'il 100%');
     savedExpenses(tripId, e => {
       expect(e).to.have.length(1);
       expect(e[0]).to.include({ title: 'Cena al Cambio', amount: 90 });
@@ -301,7 +307,7 @@ describe('Dettaglio viaggio – modifiche', () => {
       cy.contains('button', 'Salva modifiche').click();
     });
     cy.toast('Spesa aggiornata!').should('be.visible');
-    cy.contains('.exp-item', 'Cena al Cambio').find('.exp-item-sub').invoke('text').should('match', /120[.,]00/);
+    cy.contains('[data-cy="expense-row"]', 'Cena al Cambio').find('[data-cy="expense-amount"]').invoke('text').should('match', /^120\s€$/);
     savedExpenses(tripId, e => expect(e[0].amount).to.eq(120));
 
     // Eliminazione, dopo conferma

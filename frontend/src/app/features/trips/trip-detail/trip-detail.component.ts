@@ -27,7 +27,7 @@ import {
   buildDayTimeline,
   mealOf
 } from './trip-detail.utils';
-import { TripExpensesTabComponent } from './components/trip-expenses-tab/trip-expenses-tab.component';
+import { TripExpensesSectionComponent } from './sections/trip-expenses-section/trip-expenses-section.component';
 import { ExpenseFormValue, TripExpenseModalComponent } from './components/trip-expense-modal/trip-expense-modal.component';
 import { Transfer, buildExpenseMembers } from './components/trip-expenses-tab/trip-expenses.utils';
 import { TripItineraryComponent } from './components/trip-itinerary/trip-itinerary.component';
@@ -82,7 +82,7 @@ import {
   standalone: true,
   imports: [
     RouterLink,
-    TripExpensesTabComponent,
+    TripExpensesSectionComponent,
     TripExpenseModalComponent,
     TripItineraryComponent,
     TripFoodSectionComponent,
