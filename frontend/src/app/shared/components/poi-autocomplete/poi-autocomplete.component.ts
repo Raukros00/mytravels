@@ -4,7 +4,7 @@ import {
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormControl, ReactiveFormsModule } from '@angular/forms';
-import { Subject, catchError, debounceTime, map, of, switchMap } from 'rxjs';
+import { catchError, debounce, map, of, Subject, switchMap, timer } from 'rxjs';
 import { GeoPoint } from '../../../core/models/trip.model';
 import { OSM_COPYRIGHT_LINK, Poi, PoiService, WIKIDATA_LINK } from '../../../core/services/poi.service';
 
@@ -53,7 +53,8 @@ export class PoiAutocompleteComponent {
   constructor() {
     this.typed$.pipe(
       map(v => v.trim()),
-      debounceTime(DEBOUNCE_MS),
+      // Con un vero timer e non Date.now(): funziona anche con l'ora ferma (cy.clock, ?now=).
+      debounce(() => timer(DEBOUNCE_MS)),
       switchMap(q => q.length < MIN_QUERY
         ? of([] as Poi[])
         // Servizio non disponibile: nessun suggerimento, il campo resta a testo libero.

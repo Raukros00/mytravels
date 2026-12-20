@@ -22,7 +22,7 @@ function toWhoStep() {
 /** Aggiunge una persona cercandola nel campo «Nome o email». */
 function addPerson(query: string, name: string) {
   cy.get('input[aria-label="Cerca persone per nome o email"]').type(query);
-  cy.contains('li', name).contains('button', 'Aggiungi').click();
+  cy.contains('.us-row', name).contains('button', 'Aggiungi').click();
   cy.get('ul[aria-labelledby="cc-people"]').contains('li', name).should('be.visible');
 }
 

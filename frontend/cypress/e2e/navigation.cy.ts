@@ -8,7 +8,7 @@ describe('Navigazione, dashboard e profilo', () => {
     cy.clock(new Date(2031, 0, 15, 10, 0), ['Date']);
     cy.visit('/');
     cy.location('pathname').should('eq', '/trips');
-    cy.contains('h1', 'Viaggi').should('be.visible');
+    cy.contains('h1', 'I tuoi viaggi').should('be.visible');
   });
 
   it('una rotta inesistente porta alla lista viaggi', () => {
@@ -79,12 +79,14 @@ describe('Navigazione, dashboard e profilo', () => {
 
     it('la barra in basso naviga tra le sezioni e il + apre un nuovo viaggio', () => {
       cy.visit('/trips');
-      cy.get('nav.md\\:hidden').within(() => {
+      // Barra Mercato (#193): «+» apre il foglio «Nuovo viaggio», da cui «Crea da zero» porta alla creazione.
+      cy.get('nav[aria-label="Navigazione"]').within(() => {
         cy.contains('a', 'Gruppi').click();
       });
       cy.location('pathname').should('eq', '/groups');
 
-      cy.get('nav.md\\:hidden a[href="/trips/new"]').click();
+      cy.get('nav[aria-label="Navigazione"] button[aria-label="Nuovo viaggio"]').click();
+      cy.dialog('Nuovo viaggio').within(() => cy.contains('a', 'Crea da zero').click());
       cy.location('pathname').should('eq', '/trips/new');
     });
   });

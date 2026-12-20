@@ -20,7 +20,11 @@ const FOCUSABLE = 'a[href], button:not([disabled]), input:not([disabled]), selec
   selector: 'app-modal',
   standalone: true,
   imports: [NgTemplateOutlet],
-  host: { '(document:keydown.escape)': 'handleEscape()' },
+  host: {
+    '(document:keydown.escape)': 'handleEscape()',
+    // `role` è un input: il ruolo va solo sul pannello, non anche sul tag esterno (niente dialoghi annidati).
+    '[attr.role]': 'null'
+  },
   templateUrl: './modal.component.html',
   styleUrl: './modal.component.css'
 })

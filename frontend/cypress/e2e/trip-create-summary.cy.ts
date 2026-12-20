@@ -17,7 +17,7 @@ function toSummary() {
   flowNext();
   flowPickGroup(GROUPS.esploratori);
   cy.get('input[aria-label="Cerca persone per nome o email"]').type('Giulia');
-  cy.contains('li', 'Giulia').contains('button', 'Aggiungi').click();
+  cy.contains('.us-row', 'Giulia').contains('button', 'Aggiungi').click();
   flowNext();
   flowStep(4);
 }

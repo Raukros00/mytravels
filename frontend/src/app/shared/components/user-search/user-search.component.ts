@@ -1,6 +1,6 @@
 import { ChangeDetectionStrategy, Component, computed, inject, input, output, signal } from '@angular/core';
 import { toObservable, toSignal } from '@angular/core/rxjs-interop';
-import { catchError, debounceTime, distinctUntilChanged, map, of, startWith, switchMap } from 'rxjs';
+import { catchError, debounce, distinctUntilChanged, map, of, startWith, switchMap, timer } from 'rxjs';
 import { PublicUser } from '../../../core/models/invite.model';
 import { GroupInviteService } from '../../../core/services/group-invite.service';
 import { UserAvatarComponent } from '../user-avatar/user-avatar.component';
@@ -40,7 +40,8 @@ export class UserSearchComponent {
   private readonly results = toSignal(
     toObservable(this.query).pipe(
       map(q => q.trim()),
-      debounceTime(250),
+      // Con un vero timer e non Date.now(): funziona anche con l'ora ferma (cy.clock, ?now=).
+      debounce(() => timer(250)),
       distinctUntilChanged(),
       switchMap(q => q.length < MIN_QUERY
         ? of({ q, users: [] as PublicUser[], loading: false })
