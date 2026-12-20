@@ -1,7 +1,8 @@
 import { ChangeDetectionStrategy, Component, computed, input, output } from '@angular/core';
 import { TranslatePipe } from '@ngx-translate/core';
 import { ButtonComponent } from '../../../../../shared/components/button/button.component';
-import { TripPoll } from '../../models/trip-poll.model';
+import { TripPoll } from '../../../../../core/models/trip-poll.model';
+import { optionName } from '../../../trip-polls/trip-poll.utils';
 import { initials } from '../../../../../shared/utils/ui.utils';
 
 /** Persona citata nel voto: chi propone, chi manca. */
@@ -50,7 +51,7 @@ export class TripMealPollComponent {
       const proposer = o.proposedBy ? this.names().get(o.proposedBy) ?? null : null;
       return {
         ...o,
-        name: o.placeName || o.label || '',
+        name: optionName(o),
         proposerName: o.proposedBy === me ? null : proposer,
         byMe: !!me && o.proposedBy === me,
         initials: initials(proposer),
