@@ -1,0 +1,80 @@
+<section class="tmp" [attr.aria-labelledby]="'tmp-title-' + poll().id" data-cy="meal-poll">
+  <div class="tmp__head">
+    <h3 class="tmp__title" [id]="'tmp-title-' + poll().id">{{ heading() }}</h3>
+    @if (meta()) {
+      <span class="tmp__tag" [class.tmp__tag--closed]="!open()">{{ meta() }}</span>
+    }
+  </div>
+
+  @if (options().length) {
+    <ul class="tmp__options">
+      @for (o of options(); track o.id) {
+        <li class="tmp__option" [class.tmp__option--mine]="o.mine" [class.tmp__option--winner]="o.winner" data-cy="poll-option">
+          <span class="tmp__circle">
+            @if (o.mine) {
+              <span class="material-symbols-outlined" role="img" [attr.aria-label]="'trip.food.poll.your_vote' | translate">check</span>
+            } @else {
+              <span aria-hidden="true">{{ o.initials }}</span>
+            }
+          </span>
+          <div class="tmp__body">
+            <span class="tmp__name">{{ o.name }}</span>
+            <span class="tmp__meta">
+              @if (o.mine) {
+                {{ 'trip.food.poll.you_voted' | translate }}
+              } @else if (o.byMe) {
+                {{ 'trip.food.poll.proposed_by_you' | translate }}
+              } @else if (o.proposerName) {
+                {{ 'trip.food.poll.proposed_by' | translate: { name: o.proposerName } }}
+              }
+              · {{ (o.votes === 1 ? 'trip.food.poll.votes_one' : 'trip.food.poll.votes_other') | translate: { count: o.votes } }}
+            </span>
+            @if (open()) {
+              @if (o.mine) {
+                <button app-button variant="secondary" size="s" type="button" [disabled]="busy()" (click)="withdraw.emit()"
+                  [attr.aria-label]="('trip.food.poll.withdraw' | translate) + ': ' + o.name">
+                  {{ 'trip.food.poll.withdraw' | translate }}
+                </button>
+              } @else {
+                <button app-button variant="accent" size="s" type="button" [disabled]="busy()" (click)="vote.emit(o.id)"
+                  [attr.aria-label]="('trip.food.poll.vote' | translate) + ': ' + o.name">
+                  {{ 'trip.food.poll.vote' | translate }}
+                </button>
+              }
+              @if (o.canRemove) {
+                <button type="button" class="tmp__remove" [disabled]="busy()" (click)="removeOption.emit(o.id)"
+                  [attr.aria-label]="('trip.food.poll.remove' | translate) + ': ' + o.name">
+                  {{ 'trip.food.poll.remove' | translate }}
+                </button>
+              }
+            } @else if (toChoose()) {
+              <button app-button variant="confirm" size="s" type="button" [disabled]="busy()" (click)="choose.emit(o.id)"
+                [attr.aria-label]="('trip.food.poll.choose' | translate) + ': ' + o.name">
+                {{ 'trip.food.poll.choose' | translate }}
+              </button>
+            }
+          </div>
+        </li>
+      }
+    </ul>
+  } @else {
+    <p class="tmp__empty">{{ 'trip.food.poll.no_options' | translate }}</p>
+  }
+
+  @if (open()) {
+    <div class="tmp__actions">
+      @if (poll().pendingVoters.length) {
+        <button app-button variant="text" size="s" type="button" [disabled]="busy()" (click)="remind.emit()">
+          <span class="material-symbols-outlined" aria-hidden="true">notifications</span>
+          {{ 'trip.food.poll.remind' | translate }}
+        </button>
+      }
+      @if (poll().canManage) {
+        <button app-button variant="text" size="s" type="button" [disabled]="busy()" (click)="closePoll.emit()">
+          <span class="material-symbols-outlined" aria-hidden="true">lock</span>
+          {{ 'trip.food.poll.close' | translate }}
+        </button>
+      }
+    </div>
+  }
+</section>

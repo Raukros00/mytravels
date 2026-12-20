@@ -1,0 +1,124 @@
+<section class="tfs mercato" aria-labelledby="tfs-title" data-cy="trip-food">
+  <div class="tfs__top">
+    <div class="tfs__heading">
+      <h2 class="tfs__title" id="tfs-title">{{ 'trip.sections.food' | translate }}</h2>
+      <span class="tfs__meta" data-cy="food-count">
+        {{ (counts().all === 1 ? 'trip.food.count_one' : 'trip.food.count_other') | translate: { count: counts().all } }}
+      </span>
+    </div>
+
+    <label class="tfs__search">
+      <span class="tfs__sr">{{ 'trip.food.search_label' | translate }}</span>
+      <span class="material-symbols-outlined tfs__search-icon" aria-hidden="true">search</span>
+      <input type="search" class="tfs__search-input" [placeholder]="'trip.food.search' | translate"
+        [value]="query()" (input)="onQuery($event)" data-cy="food-search">
+      @if (query()) {
+        <button type="button" class="tfs__clear" [attr.aria-label]="'trip.food.clear_search' | translate" (click)="query.set('')">
+          <span class="material-symbols-outlined" aria-hidden="true">close</span>
+        </button>
+      }
+    </label>
+
+    <div class="tfs__filters" role="group" [attr.aria-label]="'trip.food.filters.label' | translate">
+      @for (f of filterItems(); track f.id) {
+        <button app-chip [selected]="filter() === f.id" (click)="filter.set(f.id)" [attr.data-cy]="'food-filter-' + f.id">{{ f.label }}</button>
+      }
+    </div>
+  </div>
+
+  <!-- Voto del pasto (#235): una sezione per voto aperto, poi i pareggi da decidere -->
+  @for (card of pollCards(); track card.poll.id) {
+    <app-trip-meal-poll class="tfs__poll"
+      [poll]="card.poll"
+      [heading]="card.heading"
+      [meta]="card.meta"
+      [people]="people()"
+      [currentUserId]="currentUserId()"
+      [busy]="pollBusy().has(card.poll.id)"
+      (vote)="vote(card.poll.id, $event)"
+      (withdraw)="vote(card.poll.id, null)"
+      (remind)="remind(card.poll.id)"
+      (closePoll)="closePoll(card.poll.id)"
+      (choose)="choose(card.poll.id, $event)"
+      (removeOption)="removeOption(card.poll.id, $event)" />
+  }
+
+  <div class="tfs__list-head">
+    <h3 class="tfs__subtitle">{{ 'trip.food.in_list' | translate }}</h3>
+    <span class="tfs__meta" data-cy="food-order">
+      {{ (byDistance() ? 'trip.food.order_distance' : 'trip.food.order_meal') | translate }}
+    </span>
+  </div>
+  @if (!byDistance() && hasCoordinates()) {
+    <div class="tfs__location">
+      @switch (location.status()) {
+        @case ('asking') {
+          <span class="tfs__meta">{{ 'trip.food.location_asking' | translate }}</span>
+        }
+        @case ('denied') {
+          <span class="tfs__meta">{{ 'trip.food.location_denied' | translate }}</span>
+        }
+        @case ('unavailable') {
+          <span class="tfs__meta">{{ 'trip.food.location_unavailable' | translate }}</span>
+        }
+        @default {
+          <button app-button variant="text" size="s" type="button" (click)="location.enable()" data-cy="food-near-me">
+            <span class="material-symbols-outlined" aria-hidden="true">near_me</span>
+            {{ 'trip.food.use_location' | translate }}
+          </button>
+        }
+      }
+    </div>
+  }
+
+  @if (rows().length) {
+    <ul class="tfs__rows">
+      @for (r of rows(); track r.place.id) {
+        <li>
+          <app-trip-food-row
+            [place]="r.place"
+            [state]="r.state"
+            [distance]="r.distance"
+            [proposer]="r.proposer"
+            [inVote]="r.inVote"
+            [expanded]="r.expanded"
+            [busy]="r.busy"
+            [nearby]="r.nearby"
+            [navigationUrl]="r.navigationUrl"
+            [defaultPeople]="members().length || 2"
+            (toggle)="toggle(r.place.id)"
+            (edit)="editPlace.emit(r.place)"
+            (remove)="confirmDelete(r.place)"
+            (assign)="assignPlace.emit(r.place)"
+            (book)="book(r.place, $event)"
+            (unbook)="unbook(r.place)"
+            (tried)="setTried(r.place, $event)"
+            (propose)="openPropose(r.place)" />
+        </li>
+      }
+    </ul>
+  } @else {
+    <p class="tfs__empty" data-cy="food-empty">
+      {{ (counts().all ? 'trip.food.empty_filtered' : 'trip.food.empty') | translate }}
+    </p>
+  }
+
+  <button app-list-row type="button" surface="dashed" icon="add" iconTone="dashed" class="tfs__add"
+    [title]="'trip.food.add' | translate" (click)="addPlace.emit()" data-cy="food-add"></button>
+</section>
+
+@defer (when proposing()) {
+  <app-trip-propose-modal
+    [isOpen]="!!proposing()"
+    [placeName]="proposing()?.name ?? ''"
+    [days]="days()"
+    [startDate]="trip().startDate"
+    [initialDay]="proposeInitial().day"
+    [initialMeal]="proposeInitial().meal"
+    [openSlots]="openSlots()"
+    [needDeadline]="proposeNeedsDeadline()"
+    [busy]="proposeBusy()"
+    [locale]="locale()"
+    (closed)="proposing.set(null)"
+    (confirmed)="confirmPropose($event)" />
+}

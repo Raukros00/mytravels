@@ -22,14 +22,25 @@ public record ProposalTally(Map<String, List<String>> voters, Map<String, Intege
 
     public static ProposalTally of(List<ProposalOption> options, List<ProposalVote> votes, String kind,
                                    Set<String> memberIds) {
-        Map<String, List<String>> voters = new LinkedHashMap<>();
-        for (ProposalOption o : options) {
-            if (kind.equals(o.getKind())) voters.put(o.getId(), new ArrayList<>());
-        }
+        List<String> optionIds = options.stream().filter(o -> kind.equals(o.getKind())).map(ProposalOption::getId).toList();
+        Map<String, String> byUser = new LinkedHashMap<>();
         for (ProposalVote v : votes) {
-            List<String> list = voters.get(v.getOptionId());
-            if (kind.equals(v.getKind()) && list != null && memberIds.contains(v.getUserId())) list.add(v.getUserId());
+            if (kind.equals(v.getKind())) byUser.put(v.getUserId(), v.getOptionId());
         }
+        return count(optionIds, byUser, memberIds);
+    }
+
+    /**
+     * Conteggio generico, condiviso con i voti del pasto e i sondaggi del viaggio (#235): {@code voteByUser} è il voto
+     * di ogni utente (id dell'opzione). Contano solo i membri attuali e le opzioni elencate.
+     */
+    public static ProposalTally count(List<String> optionIds, Map<String, String> voteByUser, Set<String> memberIds) {
+        Map<String, List<String>> voters = new LinkedHashMap<>();
+        for (String id : optionIds) voters.put(id, new ArrayList<>());
+        voteByUser.forEach((userId, optionId) -> {
+            List<String> list = voters.get(optionId);
+            if (list != null && memberIds.contains(userId)) list.add(userId);
+        });
         Map<String, Integer> counts = new LinkedHashMap<>();
         voters.forEach((id, list) -> counts.put(id, list.size()));
         int max = counts.values().stream().mapToInt(Integer::intValue).max().orElse(0);

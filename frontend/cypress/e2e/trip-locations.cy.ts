@@ -1,5 +1,6 @@
 import { uniq } from '../support/e2e';
 import { GROUPS } from '../support/users';
+import { openSection } from '../support/trip-sections';
 
 /**
  * #102 Coordinate di attività, ristoranti e alloggio: autocompletamento (stesso componente e stesso endpoint
@@ -45,10 +46,6 @@ function openTrip(extra: Record<string, unknown> = {}) {
   });
 }
 
-function openTab(label: string) {
-  cy.contains('.trip-tab-btn', label).click().should('have.class', 'trip-tab-btn--active');
-}
-
 function options(inputId: string) {
   return cy.get(`#${inputId}-options [role="option"]`);
 }
@@ -59,8 +56,8 @@ describe('Posizioni – ristoranti', () => {
   it('il nome suggerisce i locali vicini alla destinazione e la scelta salva indirizzo e coordinate', () => {
     openTrip().then(tripId => {
       stubPoi([CERVECERIA]);
-      openTab('Food & Drink');
-      cy.get('.new-trip-btn').click();
+      openSection('Food');
+      cy.get('[data-cy="food-add"]').click();
       cy.dialog('Aggiungi Posto Dove Mangiare').within(() => {
         cy.get('#food_name').type('Cerveceria');
         cy.wait('@poi').its('request.query').should('deep.include', {
@@ -86,8 +83,8 @@ describe('Posizioni – ristoranti', () => {
       // La ricerca dell'indirizzo scritto (q = indirizzo), con priorità vicino alla destinazione.
       cy.intercept({ method: 'GET', pathname: '/api/v1/places/poi', query: { q: 'Mallorca 236' } },
         { body: { enabled: true, results: [CERVECERIA, HOTEL] } }).as('locate');
-      openTab('Food & Drink');
-      cy.get('.new-trip-btn').click();
+      openSection('Food');
+      cy.get('[data-cy="food-add"]').click();
       cy.dialog('Aggiungi Posto Dove Mangiare').within(() => {
         cy.get('#food_name').type('Da Mario').blur();
         cy.get('#food_address').type('Mallorca 236').blur();
@@ -113,8 +110,8 @@ describe('Posizioni – ristoranti', () => {
   it('nessun risultato o "Annulla": il locale si salva senza coordinate (niente posizioni inventate)', () => {
     openTrip().then(tripId => {
       stubPoi([]);
-      openTab('Food & Drink');
-      cy.get('.new-trip-btn').click();
+      openSection('Food');
+      cy.get('[data-cy="food-add"]').click();
       cy.dialog('Aggiungi Posto Dove Mangiare').within(() => {
         cy.get('#food_name').type('Bar Sconosciuto').blur();
         cy.get('#food_address').type('Via Inesistente 1').blur();
@@ -145,8 +142,8 @@ describe('Posizioni – scelta sulla mappa (#178)', () => {
   it('luogo non trovato: si incolla un link di Google Maps e si salva con quelle coordinate', () => {
     openTrip().then(tripId => {
       stubPoi([]);
-      openTab('Food & Drink');
-      cy.get('.new-trip-btn').click();
+      openSection('Food');
+      cy.get('[data-cy="food-add"]').click();
       cy.dialog('Aggiungi Posto Dove Mangiare').within(() => {
         cy.get('#food_name').type('Cantine Fina').blur();
         cy.get('#food_address').type('Contrada Bausa, Marsala').blur();
@@ -187,8 +184,8 @@ describe('Posizioni – scelta sulla mappa (#178)', () => {
   it('"Annulla" chiude la mappa senza cambiare nulla', () => {
     openTrip().then(tripId => {
       stubPoi([]);
-      openTab('Food & Drink');
-      cy.get('.new-trip-btn').click();
+      openSection('Food');
+      cy.get('[data-cy="food-add"]').click();
       cy.dialog('Aggiungi Posto Dove Mangiare').within(() => {
         cy.get('#food_name').type('Bar del Porto').blur();
         cy.get('#food_address').type('Molo nord').blur();
@@ -212,7 +209,7 @@ describe('Posizioni – alloggio', () => {
   beforeEach(() => cy.login('admin'));
 
   function openAccommodation() {
-    openTab('Logistica');
+    openSection('Piano');
     cy.contains('.filter-pill-btn', 'Alloggio').click();
     cy.contains('.sub-section-title', 'Struttura & Prenotazione').parent().find('button').click();
     return cy.dialog('Dettagli Alloggio & Hotel');
@@ -295,7 +292,7 @@ describe('Posizioni – itinerario', () => {
   it('segnala la tappa senza posizione, la trova sulla mappa e la mostra sulla mappa', () => {
     tripWithStops().then(tripId => {
       cy.contains('.timeline-entry', CERVECERIA.name).find('.timeline-no-location').should('not.exist');
-      cy.contains('.stops-count', '1 tappa sulla mappa');
+      cy.get('[data-cy="stops-map"] .mmap').should('have.attr', 'aria-label').and('contain', '1 luogo');
 
       stubPoi([MUSEO]);
       cy.contains('.timeline-entry', 'Museu Picasso').within(() => {
@@ -309,7 +306,7 @@ describe('Posizioni – itinerario', () => {
       });
       cy.toast('Attrazione aggiornata!').should('be.visible');
       cy.contains('.timeline-entry', 'Museu Picasso').find('.timeline-no-location').should('not.exist');
-      cy.contains('.stops-count', '2 tappe sulla mappa');
+      cy.get('[data-cy="stops-map"] .mmap').should('have.attr', 'aria-label').and('contain', '2 luoghi');
       cy.apiUntil('admin', `/api/v1/trips/${tripId}`, t => {
         const museo = t.activities[0];
         expect(museo.coordinates).to.deep.equal({ lat: MUSEO.lat, lng: MUSEO.lng });
@@ -332,7 +329,7 @@ describe('Posizioni – itinerario', () => {
       });
       cy.toast('Attrazione aggiornata!').should('be.visible');
       cy.contains('.timeline-entry', 'Museu Picasso').find('.timeline-no-location').should('not.exist');
-      cy.contains('.stops-count', '2 tappe sulla mappa');
+      cy.get('[data-cy="stops-map"] .mmap').should('have.attr', 'aria-label').and('contain', '2 luoghi');
       cy.apiUntil('admin', `/api/v1/trips/${tripId}`, t => {
         const museo = t.activities[0];
         expect(museo.coordinates.lat).to.be.closeTo(BARCELLONA.lat, 0.05);

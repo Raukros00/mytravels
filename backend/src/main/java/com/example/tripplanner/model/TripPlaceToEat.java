@@ -63,4 +63,29 @@ public class TripPlaceToEat {
 
     /** Posizione nella giornata decisa dall'utente; null = posizionata in base all'orario. */
     @Column(name = "day_order")  private Integer dayOrder;
+
+    // ── Prenotato e provato (#236) ───────────────────────────────────────────────────────────
+    // Si cambiano solo con gli endpoint dedicati (PlaceStatusService, UPDATE atomici): il PUT del posto e quello
+    // del viaggio non li scrivono (updatable = false), così una modifica del posto non cancella una prenotazione
+    // salvata nel frattempo da un altro membro.
+
+    /** Per quante persone è prenotato; null = non prenotato. */
+    @Column(name = "booked_for", insertable = false, updatable = false) private Integer bookedFor;
+    @Column(name = "booked_by", insertable = false, updatable = false)  private String bookedBy;
+    @Column(name = "booked_at", insertable = false, updatable = false)  private java.time.Instant bookedAt;
+
+    /** Provato segnato a mano; «provato» vale anche quando la tappa è fatta (vedi {@link #isTried()}). */
+    @Column(name = "tried_manually", insertable = false, updatable = false)
+    @Builder.Default
+    private Boolean triedManually = false;
+    @Column(name = "tried_at", insertable = false, updatable = false) private java.time.Instant triedAt;
+
+    /** Chi ha aggiunto il posto (utente autenticato alla creazione); non si modifica. */
+    @Column(name = "added_by", updatable = false) private String addedBy;
+
+    /** Provato: tappa fatta nell'itinerario oppure segnato a mano (#236). Solo in lettura nel JSON. */
+    @com.fasterxml.jackson.annotation.JsonProperty(value = "tried", access = com.fasterxml.jackson.annotation.JsonProperty.Access.READ_ONLY)
+    public boolean isTried() {
+        return Boolean.TRUE.equals(isVisited) || Boolean.TRUE.equals(triedManually);
+    }
 }

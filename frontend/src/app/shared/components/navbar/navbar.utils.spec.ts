@@ -12,25 +12,41 @@ describe('navbar.utils', () => {
     it('nasconde la barra in «Proponi al gruppo» (#202)', () => {
       expect(hidesTabBar('/trips/propose')).toBeTrue();
       expect(hidesTabBar('/trips/propose?groupId=12')).toBeTrue();
-      expect(hidesTabBar('/trips/proposed')).toBeFalse();
+      expect(hidesTabBar('/trips/proposed/altro')).toBeFalse();
     });
 
     it('nasconde la barra nella votazione di una proposta (#203)', () => {
       expect(hidesTabBar('/trips/abc-123/vote')).toBeTrue();
       expect(hidesTabBar('/trips/abc-123/vote?x=1')).toBeTrue();
       expect(hidesTabBar('/trips/abc-123/voters')).toBeFalse();
-      expect(hidesTabBar('/trips/vote')).toBeFalse();
+      expect(hidesTabBar('/trips/vote/altro')).toBeFalse();
     });
 
-    it('la lascia sulle altre pagine dei viaggi', () => {
+    it('la lascia sulla lista dei viaggi e su «Vedi tutti»', () => {
       expect(hidesTabBar('/trips')).toBeFalse();
-      expect(hidesTabBar('/trips/42')).toBeFalse();
-      expect(hidesTabBar('/trips/42/live')).toBeFalse();
+      expect(hidesTabBar('/trips/')).toBeFalse();
+      expect(hidesTabBar('/trips?x=1')).toBeFalse();
+      expect(hidesTabBar('/trips/all')).toBeFalse();
+      expect(hidesTabBar('/trips/all?q=roma')).toBeFalse();
+    });
+
+    it('dentro un viaggio la sostituisce la barra del viaggio (#227)', () => {
+      expect(hidesTabBar('/trips/42')).toBeTrue();
+      expect(hidesTabBar('/trips/42?tab=food')).toBeTrue();
+      expect(hidesTabBar('/trips/42/live')).toBeTrue();
+      for (const s of ['oggi', 'itinerario', 'food', 'spese', 'gruppo', 'piano']) {
+        expect(hidesTabBar(`/trips/42/${s}`)).toBeTrue();
+        expect(hidesTabBar(`/trips/42/${s}?now=2026-07-03T10:30`)).toBeTrue();
+      }
+      expect(hidesTabBar('/trips/42/altro')).toBeFalse();
     });
 
     it('non confonde percorsi che iniziano allo stesso modo', () => {
-      expect(hidesTabBar('/trips/newyork')).toBeFalse();
+      // Un id che inizia come un percorso fisso è comunque un viaggio.
+      expect(hidesTabBar('/trips/newyork')).toBeTrue();
+      expect(hidesTabBar('/trips/allora/food')).toBeTrue();
       expect(hidesTabBar('/groups/new')).toBeFalse();
+      expect(hidesTabBar('/groups/42/food')).toBeFalse();
     });
 
     it('nasconde la barra nell\'ingresso con il codice di un viaggio (#207)', () => {

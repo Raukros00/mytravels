@@ -32,7 +32,7 @@
 <ul class="ok-list">
   @for (s of steps; track s.tab) {
     <li>
-      <a class="ok-row" [routerLink]="['/trips', tripId()]" [queryParams]="{ tab: s.tab }">
+      <a class="ok-row" [routerLink]="['/trips', tripId(), s.tab]">
         <span class="ok-row__ico ok-row__ico--{{ s.tone }}" aria-hidden="true"><span class="material-symbols-outlined">{{ s.icon }}</span></span>
         <span class="ok-row__t"><b>{{ s.title }}</b><span>{{ s.meta }}</span></span>
         <span class="material-symbols-outlined ok-row__go" aria-hidden="true">chevron_right</span>

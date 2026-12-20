@@ -1,5 +1,6 @@
 import itJson from '../../public/i18n/it.json';
 import { uniq } from '../support/e2e';
+import { openSection } from '../support/trip-sections';
 
 /** #121: eliminazione dell'account dal Profilo ("Zona pericolosa"). Solo account creati dal test. */
 const t = itJson.profile;
@@ -122,7 +123,7 @@ describe('Profilo: eliminazione dell\'account (#121)', () => {
 
                 cy.login(stayer);
                 cy.visit(`/trips/${trip.id}`);
-                cy.contains('.trip-tab-btn', 'Spese').click();
+                openSection('Spese');
                 cy.contains('Utente eliminato ha pagato').should('be.visible');
               });
           });

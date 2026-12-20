@@ -1,0 +1,64 @@
+@let p = poll();
+<button type="button" class="tps__row" [attr.aria-expanded]="expanded()" [attr.aria-controls]="panelId()" (click)="toggle()">
+  <span class="tps__circle" aria-hidden="true">
+    @if (time(); as t) { {{ t }} } @else { <span class="material-symbols-outlined">how_to_vote</span> }
+  </span>
+  <span class="tps__body">
+    <span class="tps__name">
+      @if (p.kind === 'meal') {
+        {{ ('trip.polls.meals.' + (p.meal || 'other')) | translate }} · {{ 'trip.polls.to_decide' | translate }}
+      } @else {
+        {{ p.title }}
+      }
+    </span>
+    <span class="tps__meta">
+      @if (p.status !== 'open') {
+        {{ 'trip.polls.tied' | translate }}
+      } @else if (myChoice(); as mine) {
+        {{ 'trip.polls.my_vote' | translate: { name: mine } }}
+      } @else {
+        {{ (p.options.length === 1 ? 'trip.polls.options_one' : 'trip.polls.options_other') | translate: { count: p.options.length } }}
+        @if (deadline(); as d) {
+          · {{ d.key | translate: d.params }}
+        }
+      }
+    </span>
+  </span>
+  <span class="material-symbols-outlined tps__chevron" aria-hidden="true">{{ expanded() ? 'expand_less' : 'expand_more' }}</span>
+</button>
+
+@if (expanded()) {
+  <div class="tps__panel" [id]="panelId()">
+    <p class="tps__count">{{ 'trip.polls.voted_count' | translate: { voted: p.votedCount, total: p.eligibleVoters } }}</p>
+    @if (options().length) {
+      <ul class="tps__options">
+        @for (o of options(); track o.id) {
+          <li class="tps__option" [class.tps__option--mine]="o.mine" [class.tps__option--leading]="o.leading">
+            <span class="tps__option-text">
+              <span class="tps__option-name">{{ o.name }}</span>
+              <span class="tps__option-meta">
+                {{ (o.votes === 1 ? 'trip.polls.votes_one' : 'trip.polls.votes_other') | translate: { count: o.votes } }}
+                @if (o.leading) { · {{ 'trip.polls.leading' | translate }} }
+              </span>
+            </span>
+            @if (p.status === 'open') {
+              @if (o.mine) {
+                <button type="button" class="tps__vote tps__vote--mine" [disabled]="saving()"
+                  [attr.aria-label]="'trip.polls.withdraw_label' | translate: { name: o.name }" (click)="vote.emit(null)">
+                  <span class="material-symbols-outlined" aria-hidden="true">check</span>{{ 'trip.polls.withdraw' | translate }}
+                </button>
+              } @else {
+                <button type="button" class="tps__vote" [disabled]="saving()"
+                  [attr.aria-label]="'trip.polls.vote_label' | translate: { name: o.name }" (click)="vote.emit(o.id)">
+                  {{ 'trip.polls.vote' | translate }}
+                </button>
+              }
+            }
+          </li>
+        }
+      </ul>
+    } @else {
+      <p class="tps__empty">{{ 'trip.polls.no_options' | translate }}</p>
+    }
+  </div>
+}

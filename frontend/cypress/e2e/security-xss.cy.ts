@@ -20,7 +20,10 @@ describe('Sicurezza – testi delle tappe sulla mappa', () => {
         bookingRequired: false, assignedDay: 1, startTime: '10:00', coordinates: { lat: 41.38522, lng: 2.18089 },
       });
       cy.visit(`/trips/${trip.id}`);
-      cy.get('.custom-map-marker').first().click({ force: true });
+      // Mappa delle tappe Mercato (#228): segnaposto numerato, anche nel titolo il nome resta testo.
+      cy.get('[data-cy="stops-map"] .leaflet-marker-icon').should('have.length', 1)
+        .and('have.attr', 'title', `1. ${PAYLOAD} · da fare`)
+        .click({ force: true });
       cy.get('.leaflet-popup-content .popup-title').should('contain.text', PAYLOAD);
       cy.get('.leaflet-popup-content .popup-address').should('contain.text', '"><b>Indirizzo</b>');
       cy.get('.leaflet-popup-content').should('contain.text', NOTES);

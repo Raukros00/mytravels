@@ -122,7 +122,8 @@ public class TripController {
     @PostMapping("/{id}/places-to-eat")
     public ResponseEntity<TripPlaceToEat> addPlaceToEat(@PathVariable String id, @RequestBody TripPlaceToEat place,
                                                         Authentication auth) {
-        return ifMember(id, auth, () -> created(tripService.addPlaceToEat(id, place)));
+        String me = groupAccess.currentUser(auth).map(User::getId).orElse(null);
+        return ifMember(id, auth, () -> created(tripService.addPlaceToEat(id, place, me)));
     }
 
     @PutMapping("/{id}/places-to-eat/{placeId}")

@@ -1,15 +1,23 @@
-<div class="map-wrapper">
+<div class="map-wrapper" [class.mmap]="variant() === 'mercato'" [class.map-wrapper--static]="!interactive()"
+  [attr.role]="ariaLabel() ? 'region' : null" [attr.aria-label]="ariaLabel() || null">
   <div #mapContainer class="leaflet-map-container"></div>
-  
-  @if (stops().length > 0) {
-    <div class="map-floating-bar">
-      <span class="stops-count"><span class="material-symbols-outlined" style="font-size:14px;vertical-align:middle">location_on</span> {{ stops().length }} {{ stops().length === 1 ? 'tappa' : 'tappe' }} sulla mappa</span>
-      @if (showRoute()) {
-        <span class="route-hint">Tracciato percorso giornaliero attivo</span>
-      }
-    </div>
-  } @else {
-    <div class="map-empty-overlay">
+
+  @if (variant() === 'classic') {
+    @if (stops().length > 0) {
+      <div class="map-floating-bar">
+        <span class="stops-count"><span class="material-symbols-outlined" style="font-size:14px;vertical-align:middle">location_on</span> {{ stops().length }} {{ stops().length === 1 ? 'tappa' : 'tappe' }} sulla mappa</span>
+        @if (showRoute()) {
+          <span class="route-hint">Tracciato percorso giornaliero attivo</span>
+        }
+      </div>
+    } @else {
+      <div class="map-empty-overlay">
+        <p>{{ emptyMessage() }}</p>
+      </div>
+    }
+  } @else if (!hasNumberedStops()) {
+    <!-- Mercato: senza tappe con una posizione lo si dice (partenza e alloggio restano visibili sotto). -->
+    <div class="map-empty-overlay mmap-empty">
       <p>{{ emptyMessage() }}</p>
     </div>
   }

@@ -91,13 +91,19 @@ export const routes: Routes = [
         loadComponent: () => import('./features/trips/trip-proposal/proposal-vote/proposal-vote.component').then(m => m.ProposalVoteComponent)
       },
       {
-        // Modalità "In viaggio": guida della giornata (#103).
+        // Vecchia guida "In viaggio" (#103; push, homepage #104): ora è la sezione Oggi del viaggio (#227).
         path: ':id/live',
-        loadComponent: () => import('./features/trips/trip-live/trip-live.component').then(m => m.TripLiveComponent)
+        redirectTo: ':id/oggi'
       },
       {
+        // Il viaggio con le sue sezioni (#227). `/trips/:id` (anche con il vecchio `?tab=`) porta alla sezione
+        // predefinita: la sceglie la pagina, che conosce le date del viaggio.
         path: ':id',
-        loadComponent: () => import('./features/trips/trip-detail/trip-detail.component').then(m => m.TripDetailComponent)
+        loadComponent: () => import('./features/trips/trip-detail/trip-detail.component').then(m => m.TripDetailComponent),
+        children: [
+          { path: '', pathMatch: 'full', children: [] },
+          ...['oggi', 'itinerario', 'food', 'spese', 'gruppo', 'piano'].map(path => ({ path, children: [] }))
+        ]
       }
     ]
   },

@@ -1,0 +1,75 @@
+:host { display: block; }
+
+/* Telefono: indietro · nome e giorno · mappa · menu (le sezioni sono nella barra in basso). */
+.mth {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+  padding: var(--space-2) 0 var(--space-4);
+  font-family: var(--font-sans);
+  color: var(--ink);
+}
+
+.mth__text {
+  flex: 1 1 0;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.mth__title {
+  margin: 0;
+  font: 800 22px/1.1 var(--font-display);
+  letter-spacing: var(--tracking-titolo);
+  color: var(--ink);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.mth__meta {
+  font: var(--type-didascalia);
+  color: var(--ink-muted);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.mth__meta::first-letter { text-transform: uppercase; }
+
+.mth__group,
+.mth__add { display: none; }
+
+.mth__group {
+  align-items: center;
+  min-height: var(--touch-min);
+  border-radius: var(--radius-controllo);
+  text-decoration: none;
+  --avatar-ring: var(--card);
+}
+
+.mth__group:focus-visible {
+  outline: var(--ring-focus) solid var(--focus);
+  outline-offset: 2px;
+}
+
+.mth__add .material-symbols-outlined { font-size: 18px; }
+
+/* Desktop: barra bianca con le schede delle sezioni, gli avatar del gruppo e «Aggiungi». */
+@media (min-width: 768px) {
+  .mth {
+    gap: var(--space-4);
+    margin-bottom: var(--space-6);
+    padding: var(--space-4) var(--space-6);
+    border-radius: var(--radius-contenitore);
+    background: var(--card);
+    box-shadow: var(--shadow-0);
+  }
+
+  .mth__text { flex: 1 1 0; }
+  .mth__title { font-size: 26px; }
+  .mth__group { display: inline-flex; }
+  .mth__add { display: inline-flex; }
+}

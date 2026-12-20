@@ -2,7 +2,7 @@ import { uniq } from '../support/e2e';
 import { GROUPS } from '../support/users';
 
 /**
- * #105 Suggerimenti contestuali nella guida "In viaggio" (/trips/:id/live): inizio tappa, pasti con e senza
+ * #105 Suggerimenti contestuali nella guida "In viaggio" (sezione Oggi, /trips/:id/oggi): inizio tappa, pasti con e senza
  * ristorante, prenotazioni e biglietti, chiusure, ritardi, fine giornata. Ora simulata con cy.clock (solo `Date`).
  * Il motore di regole ha i test unitari in src/app/core/utils/live-suggestions.utils.spec.ts.
  *
@@ -59,12 +59,12 @@ function openAt(trip: SuggestTrip, date: string, time: string, lang?: 'en') {
   const [y, m, d] = date.split('-').map(Number);
   const [h, mi] = time.split(':').map(Number);
   cy.clock(new Date(y, m - 1, d, h, mi), ['Date']);
-  cy.visit(`/trips/${trip.id}/live`, {
+  cy.visit(`/trips/${trip.id}/oggi`, {
     onBeforeLoad(win) {
       if (lang) win.localStorage.setItem('wb_lang', lang);
     }
   });
-  cy.contains('.live-trip-title', trip.title).should('be.visible');
+  cy.contains('h1', trip.title).should('be.visible');
 }
 
 const primary = () => cy.get('[data-cy="suggest-primary"]');

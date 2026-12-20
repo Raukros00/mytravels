@@ -59,6 +59,10 @@ public class Trip implements Persistable<String> {
     @Column(name = "proposed_by")
     private String proposedBy;
 
+    /** Chi ha creato il viaggio (#237, «Organizza il viaggio»): deciso dal server alla creazione, non si modifica. */
+    @Column(name = "created_by", updatable = false)
+    private String createdBy;
+
     @ElementCollection(fetch = FetchType.EAGER)
     @Fetch(FetchMode.SUBSELECT)
     @CollectionTable(name = "trip_votes", joinColumns = @JoinColumn(name = "trip_id"))

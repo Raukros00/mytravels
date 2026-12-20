@@ -6,11 +6,11 @@ import { IconButtonComponent } from '../../../../../shared/components/icon-butto
 import { AvatarUser } from '../../../../../shared/components/user-avatar/user-avatar.component';
 import { departureCountdown, formatLongRange, ticketDay } from '../../trip-create.utils';
 
-/** Primi passi dopo la creazione: aprono il viaggio sulla scheda giusta. */
+/** Primi passi dopo la creazione: aprono il viaggio nella sezione giusta (#227; le cose da vedere sono in Piano). */
 const FIRST_STEPS = [
-  { tab: 'activities', icon: 'add_location_alt', tone: 'crema', title: 'Aggiungi la prima tappa', meta: 'Un posto da vedere o un\'esperienza' },
+  { tab: 'piano', icon: 'add_location_alt', tone: 'crema', title: 'Aggiungi la prima tappa', meta: 'Un posto da vedere o un\'esperienza' },
   { tab: 'food', icon: 'restaurant', tone: 'food', title: 'Chiedi dove mangiare', meta: 'Il gruppo propone, voi votate' },
-  { tab: 'expenses', icon: 'savings', tone: 'tint', title: 'Decidete il budget', meta: 'Quanto a testa e le spese comuni' },
+  { tab: 'spese', icon: 'savings', tone: 'tint', title: 'Decidete il budget', meta: 'Quanto a testa e le spese comuni' },
 ] as const;
 
 /**

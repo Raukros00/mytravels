@@ -1,5 +1,6 @@
 import { uniq } from '../support/e2e';
 import { GROUPS } from '../support/users';
+import { openSection } from '../support/trip-sections';
 
 /**
  * #109 Guida della giornata offline.
@@ -58,8 +59,8 @@ function setClock(localDateTime: string) {
 }
 
 function openGuide(trip: OfflineTrip) {
-  cy.visit(`/trips/${trip.id}/live`, { onBeforeLoad: stubOnLine });
-  cy.contains('.live-trip-title', trip.title).should('be.visible');
+  cy.visit(`/trips/${trip.id}/oggi`, { onBeforeLoad: stubOnLine });
+  cy.contains('h1', trip.title).should('be.visible');
 }
 
 /** Il telefono va offline (o torna online) con la pagina aperta. */
@@ -168,10 +169,10 @@ describe('In viaggio – guida offline', () => {
     });
   });
 
-  it('spesa aggiunta offline nel pianificatore: visibile subito e salvata al ritorno online', () => {
+  it('spesa aggiunta offline nella sezione Spese: visibile subito e salvata al ritorno online', () => {
     createTrip().then(trip => {
-      cy.visit(`/trips/${trip.id}`, { onBeforeLoad: stubOnLine });
-      cy.contains('.trip-tab-btn', 'Spese').click();
+      cy.visit(`/trips/${trip.id}/itinerario`, { onBeforeLoad: stubOnLine });
+      openSection('Spese');
       cy.contains('Nessuna spesa registrata').should('be.visible');
 
       goOffline();
@@ -182,7 +183,7 @@ describe('In viaggio – guida offline', () => {
         cy.contains('button', 'Aggiungi spesa').click();
       });
       cy.toast(/Sei offline: salvato sul telefono/).should('be.visible');
-      cy.contains('.exp-item-title', 'Gelato offline').should('be.visible');
+      cy.contains('[data-cy="expense-title"]', 'Gelato offline').should('be.visible');
       cy.get('[data-cy="offline-pending"]').should('contain.text', '1 modifica in attesa');
 
       // Modificata ancora offline: al server arriva una sola creazione con l'ultimo importo.
@@ -199,7 +200,7 @@ describe('In viaggio – guida offline', () => {
         expect(e[0]).to.include({ title: 'Gelato offline', amount: 15 });
       });
       cy.get('[data-cy="offline-banner"]').should('not.exist');
-      cy.contains('.exp-item-title', 'Gelato offline').should('have.length', 1);
+      cy.contains('[data-cy="expense-title"]', 'Gelato offline').should('have.length', 1);
     });
   });
 });

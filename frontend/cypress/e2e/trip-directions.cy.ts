@@ -52,7 +52,7 @@ function openAt(trip: DirTrip, time: string, opts: OpenOptions = {}) {
   const [y, m, d] = DAY1.split('-').map(Number);
   const [h, mi] = time.split(':').map(Number);
   cy.clock(new Date(y, m - 1, d, h, mi), ['Date']);
-  cy.visit(`/trips/${trip.id}/live`, {
+  cy.visit(`/trips/${trip.id}/oggi`, {
     onBeforeLoad(win) {
       if (opts.device) Object.defineProperty(win.navigator, 'userAgent', { get: () => UA[opts.device!] });
       if (win.navigator.permissions) {
@@ -62,7 +62,7 @@ function openAt(trip: DirTrip, time: string, opts: OpenOptions = {}) {
       cy.stub(win.navigator.geolocation, 'watchPosition').as('watchPosition');
     }
   });
-  cy.contains('.live-trip-title', trip.title).should('be.visible');
+  cy.contains('h1', trip.title).should('be.visible');
 }
 
 const coord = (p: { lat: number; lng: number }) => `${p.lat},${p.lng}`;

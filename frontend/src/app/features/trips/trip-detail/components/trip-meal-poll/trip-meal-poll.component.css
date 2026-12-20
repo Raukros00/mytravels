@@ -1,0 +1,93 @@
+:host { display: block; }
+
+.tmp {
+  padding: 16px 14px 14px;
+  border-radius: var(--radius-contenitore);
+  background: var(--tint);
+  font-family: var(--font-sans);
+  color: var(--ink);
+}
+
+.tmp__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  padding: 0 4px 8px;
+}
+.tmp__title { margin: 0; font: var(--type-titolo-2); letter-spacing: var(--tracking-titolo); color: var(--ink); }
+.tmp__tag {
+  display: inline-flex;
+  align-items: center;
+  min-height: 26px;
+  padding: 0 12px;
+  border-radius: var(--radius-controllo);
+  background: var(--accent);
+  color: var(--on-accent);
+  font: var(--type-micro);
+}
+.tmp__tag--closed { background: var(--crema); }
+
+.tmp__options {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  gap: 10px;
+}
+
+/* Proposta: cerchio incastrato sopra la card (iniziali di chi propone, spunta se votata). */
+.tmp__option { position: relative; padding-top: 28px; min-width: 0; }
+.tmp__circle {
+  position: absolute;
+  left: 50%;
+  top: 0;
+  margin-left: -30px;
+  z-index: 1;
+  width: 60px;
+  height: 60px;
+  box-sizing: border-box;
+  border-radius: var(--radius-icona);
+  border: 6px solid var(--tint);
+  background: var(--secondary);
+  color: var(--on-secondary);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font: 800 15px var(--font-sans);
+}
+.tmp__option--mine .tmp__circle { background: var(--confirm); color: var(--on-confirm); }
+.tmp__body {
+  height: 100%;
+  box-sizing: border-box;
+  border-radius: var(--radius-contenitore);
+  background: var(--card);
+  box-shadow: var(--shadow-0);
+  padding: 36px 12px 14px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  text-align: center;
+}
+.tmp__option--mine .tmp__body { box-shadow: 0 0 0 2px var(--ink); }
+.tmp__option--winner .tmp__body { box-shadow: 0 0 0 2px var(--confirm); }
+.tmp__name { font: 700 15px/1.25 var(--font-sans); overflow-wrap: anywhere; }
+.tmp__meta { font: var(--type-didascalia); color: var(--ink-muted); margin-bottom: 8px; }
+.tmp__remove {
+  min-height: var(--touch-min);
+  border: none;
+  background: none;
+  color: var(--ink-muted);
+  font: 600 13px var(--font-sans);
+  text-decoration: underline;
+  cursor: pointer;
+}
+.tmp__remove:focus-visible { outline: var(--ring-focus) solid var(--focus); outline-offset: 2px; }
+
+.tmp__empty { margin: 0; padding: 4px; font: var(--type-testo-m); color: var(--ink-body); }
+
+.tmp__actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: var(--space-2); margin-top: var(--space-2); }
+.tmp__actions .material-symbols-outlined { font-size: 18px; }
