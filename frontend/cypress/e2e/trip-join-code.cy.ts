@@ -240,6 +240,9 @@ describe('Unisciti con un codice (#207)', () => {
           // Il codice sta nella sezione Gruppo del viaggio (#227).
           cy.visit(`/trips/${trip.id}`);
           openSection('Gruppo');
+          // #234: per l'admin il codice si apre da «Invita qualcuno».
+          cy.get('#trip-invite').should('not.be.visible');
+          cy.get('[data-cy="crew-invite"]').should('have.attr', 'aria-expanded', 'false').click();
           cy.contains('h2', t.manage.title).scrollIntoView().should('be.visible');
           cy.contains(t.manage.none).should('be.visible');
 
@@ -275,6 +278,7 @@ describe('Unisciti con un codice (#207)', () => {
           // L'admin lo disattiva: per i membri la sezione sparisce.
           cy.login('admin');
           cy.visit(`/trips/${trip.id}/gruppo`);
+          cy.get('[data-cy="crew-invite"]').click();
           cy.contains('h2', t.manage.title).scrollIntoView();
           cy.contains('button', t.manage.revoke).click();
           cy.get('.jc-confirm').contains('button', t.manage.revoke).click();

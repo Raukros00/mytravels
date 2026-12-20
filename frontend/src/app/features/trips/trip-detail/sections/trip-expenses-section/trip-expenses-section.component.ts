@@ -8,6 +8,7 @@ import { ListRowComponent } from '../../../../../shared/components/list-row/list
 import { ProgressBarComponent } from '../../../../../shared/components/progress-bar/progress-bar.component';
 import { TagKind } from '../../../../../shared/components/tag/tag.component';
 import { TripPaymentsStore } from '../../data-access/trip-payments.store';
+import { TripTeamStore } from '../../data-access/trip-team.store';
 import { DebtItem, TripDebtListComponent } from '../../components/trip-debt-list/trip-debt-list.component';
 import { ExpenseItem, TripExpenseListComponent } from '../../components/trip-expense-list/trip-expense-list.component';
 import { TripBudgetComponent } from '../../components/trip-budget/trip-budget.component';
@@ -43,6 +44,7 @@ const TAGS: Record<BudgetCategory, TagKind> = {
 })
 export class TripExpensesSectionComponent {
   private readonly payments = inject(TripPaymentsStore);
+  private readonly team = inject(TripTeamStore);
   private readonly i18n = inject(I18nService);
   private readonly translate = inject(TranslateService);
 
@@ -61,7 +63,11 @@ export class TripExpensesSectionComponent {
     effect(() => {
       const id = this.trip().id;
       void this.trip().expenses;
-      untracked(() => this.payments.load(id));
+      untracked(() => {
+        this.payments.load(id);
+        // Regola «Dividi le spese in parti uguali» (#234) pronta per la modale delle spese.
+        this.team.loadRules(id);
+      });
     });
   }
 

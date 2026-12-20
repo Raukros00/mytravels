@@ -653,6 +653,45 @@
       "member": "Member",
       "open": "Open the group {{name}}"
     },
+    "crew": {
+      "avatars": "The group {{name}}",
+      "since": "together since {{year}}",
+      "trips_one": "1 trip",
+      "trips_other": "{{count}} trips",
+      "tried_one": "1 place tried",
+      "tried_other": "{{count}} places tried",
+      "people_one": "1 person",
+      "people_other": "{{count}} people",
+      "invite": "Invite someone",
+      "roles": {
+        "organizer": "Organizes the trip",
+        "treasurer": "Keeps the accounts",
+        "places_one": "Proposed 1 place",
+        "places_other": "Proposed {{count}} places"
+      },
+      "decisions": {
+        "title": "Open decisions",
+        "waiting_one": "1 vote for you",
+        "waiting_other": "{{count}} votes for you",
+        "empty": "No open decisions: when someone proposes a place or a poll, you'll find it here.",
+        "proposals_one": "1 proposal",
+        "proposals_other": "{{count}} proposals",
+        "votes": "{{voted}} of {{total}} voted",
+        "voted": "you voted",
+        "choose": "Choose {{name}}"
+      },
+      "rules": {
+        "title": "Trip rules",
+        "splitEqually": "Split expenses equally",
+        "splitEqually_meta": "You can always change a share",
+        "autoCloseVotes": "Close votes automatically",
+        "autoCloseVotes_meta": "{{hours}} hours before the stop time",
+        "notifyOnProposals": "Notify me when someone proposes",
+        "notifyOnProposals_meta": "A notification for every new vote or proposed place",
+        "readonly": "Rules are changed by the trip organizer and the group admins.",
+        "saved": "Trip rules updated"
+      }
+    },
     "food": {
       "count_one": "1 place on the list",
       "count_other": "{{count}} places on the list",

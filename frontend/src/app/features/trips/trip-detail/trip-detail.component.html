@@ -124,13 +124,13 @@
         }
 
         @case ('gruppo') {
-          <app-trip-group-section
+          <!-- Gruppo (#234): chi c'è con i ruoli, invita, decisioni aperte, regole del viaggio -->
+          <app-trip-crew-section
             [tripId]="t.id"
-            [members]="groupMembers()"
-            [groupId]="group()?.id ?? null"
-            [groupName]="group()?.name ?? ''"
+            [group]="group()"
             [currentUserId]="currentUserId()"
-            [isAdmin]="isGroupAdmin()" />
+            [isAdmin]="isGroupAdmin()"
+            [foodLink]="sectionLink('food')" />
         }
 
         @case ('piano') {
@@ -234,6 +234,7 @@
   [members]="expenseMembers()"
   [currentUserId]="currentUserId()"
   [currency]="trip()?.currency || 'EUR'"
+  [splitEqually]="splitEqually()"
   (closed)="isExpenseModalOpen.set(false)"
   (saved)="saveExpense($event)" />
 

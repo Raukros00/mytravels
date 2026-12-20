@@ -1,0 +1,67 @@
+<div class="tcs mercato" data-cy="trip-group">
+  <div class="tcs__main">
+    @if (group(); as g) {
+      <section class="tcs__panel tcs__panel--tint" data-cy="crew-group" [attr.aria-label]="g.name">
+        <app-avatar-group [users]="members()" [max]="5" [size]="44" [label]="'trip.crew.avatars' | translate: { name: g.name }" />
+        <span class="tcs__group">
+          <span class="tcs__group-name">{{ g.name }}</span>
+          @if (groupMeta()) { <span class="tcs__meta" data-cy="crew-group-meta">{{ groupMeta() }}</span> }
+        </span>
+      </section>
+    }
+
+    <section class="tcs__block" aria-labelledby="tcs-title">
+      <div class="tcs__head">
+        <h2 class="tcs__title" id="tcs-title">{{ 'trip.group.title' | translate }}</h2>
+        <span class="tcs__meta">{{ (members().length === 1 ? 'trip.crew.people_one' : 'trip.crew.people_other') | translate: { count: members().length } }}</span>
+      </div>
+      <ul class="tcs__list">
+        @for (p of people(); track p.member.id) {
+          <li app-list-row [title]="p.name" [meta]="p.roles" data-cy="crew-member">
+            <app-user-avatar rowStart variant="mercato" [user]="p.member" [size]="44" />
+          </li>
+        }
+      </ul>
+      @if (isAdmin()) {
+        <button app-list-row type="button" surface="dashed" icon="person_add" iconTone="dashed"
+          [title]="'trip.crew.invite' | translate" [attr.aria-expanded]="inviteOpen()" aria-controls="trip-invite"
+          (click)="inviteOpen.set(!inviteOpen())" data-cy="crew-invite"></button>
+      }
+      <!-- #207: codice per far entrare altre persone (gli admin lo generano, i membri lo vedono se è attivo) -->
+      <div id="trip-invite" [class.tcs__invite--closed]="isAdmin() && !inviteOpen()">
+        @defer (on idle) {
+          <app-trip-join-code [tripId]="tripId()" [isAdmin]="isAdmin()" />
+        } @placeholder {
+          <div aria-hidden="true"></div>
+        }
+      </div>
+      @if (group(); as g) {
+        <a app-button variant="secondary" size="s" class="tcs__open" [routerLink]="['/groups', g.id]">
+          {{ 'trip.group.open' | translate: { name: g.name } }}
+        </a>
+      }
+    </section>
+  </div>
+
+  <div class="tcs__side">
+    <section class="tcs__block" aria-labelledby="tcs-decisions">
+      <div class="tcs__head">
+        <h2 class="tcs__title" id="tcs-decisions">{{ 'trip.crew.decisions.title' | translate }}</h2>
+        @if (waitingForMe()) {
+          <span class="tcs__meta" data-cy="decisions-waiting">
+            {{ (waitingForMe() === 1 ? 'trip.crew.decisions.waiting_one' : 'trip.crew.decisions.waiting_other') | translate: { count: waitingForMe() } }}
+          </span>
+        }
+      </div>
+      <app-trip-decisions [items]="decisions()" [foodLink]="foodLink()" [busy]="pollBusy()"
+        (vote)="vote($event)" (choose)="choose($event)" />
+    </section>
+
+    @if (rules(); as r) {
+      <section class="tcs__block" aria-labelledby="tcs-rules" data-cy="trip-rules">
+        <h2 class="tcs__title" id="tcs-rules">{{ 'trip.crew.rules.title' | translate }}</h2>
+        <app-trip-rules [rules]="r" [saving]="saving()" (change)="changeRules($event)" />
+      </section>
+    }
+  </div>
+</div>

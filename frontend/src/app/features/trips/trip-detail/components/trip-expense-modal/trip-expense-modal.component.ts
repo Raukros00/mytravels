@@ -37,6 +37,8 @@ export class TripExpenseModalComponent {
   readonly members = input<ExpenseMember[]>([]);
   readonly currentUserId = input<string | undefined>();
   readonly currency = input('EUR');
+  /** #234 regola del viaggio «Dividi le spese in parti uguali»: modo iniziale di una spesa nuova. */
+  readonly splitEqually = input(true);
   readonly closed = output<void>();
   readonly saved = output<ExpenseFormValue>();
 
@@ -107,7 +109,7 @@ export class TripExpenseModalComponent {
       const paidBy = members.find(m => m.id === me && !m.former)?.id ?? members.find(m => !m.former)?.id ?? '';
       this.form.reset({ title: '', amount: null, category: 'food', date: today(), paidBy, notes: '' });
       this.selected.set(members.filter(m => !m.former).map(m => m.id));
-      this.mode.set('equal');
+      this.mode.set(this.splitEqually() ? 'equal' : 'custom');
       this.customInputs.set({});
     }
   }
