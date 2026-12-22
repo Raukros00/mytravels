@@ -1,11 +1,9 @@
 import { TripActivity, TripPlaceToEat } from '../../../core/models/trip.model';
-import { TripPoll } from './models/trip-poll.model';
+import { TripPoll } from '../../../core/models/trip-poll.model';
 import {
-  clockTime,
   filterFoodPlaces,
   foodCounts,
   foodPlaceState,
-  isSameLocalDay,
   localDeadlineIso,
   matchesFoodQuery,
   mealPollTitleKey,
@@ -24,9 +22,8 @@ function place(id: string, extra: Partial<TripPlaceToEat> = {}): TripPlaceToEat 
 function poll(id: string, extra: Partial<TripPoll> = {}): TripPoll {
   return {
     id, tripId: 't', kind: 'meal', title: 'Cena', day: 1, date: '2026-11-14', meal: 'dinner', startTime: '20:00',
-    status: 'open', deadline: '2026-11-14T17:00:00Z', createdBy: 'u1', createdAt: '2026-11-13T10:00:00Z', closedAt: null,
-    closedReason: null, canManage: false, options: [], tied: false, winnerOptionId: null, eligibleVoters: 4, votedCount: 0,
-    pendingVoters: [], myOptionId: null, lastReminderAt: null, serverTime: '2026-11-14T10:00:00Z', ...extra
+    status: 'open', deadline: '2026-11-14T17:00:00Z', createdBy: 'u1', canManage: false, options: [], tied: false,
+    winnerOptionId: null, eligibleVoters: 4, votedCount: 0, pendingVoters: [], myOptionId: null, ...extra
   };
 }
 
@@ -55,11 +52,12 @@ describe('trip-food.utils', () => {
     it('aperti ordinati per scadenza, senza sondaggi e chiusi', () => {
       const list = [
         poll('b', { deadline: '2026-11-15T17:00:00Z' }),
+        poll('e', { deadline: null }),
         poll('a'),
         poll('c', { kind: 'poll' }),
         poll('d', { status: 'decided' })
       ];
-      expect(openMealPolls(list).map(p => p.id)).toEqual(['a', 'b']);
+      expect(openMealPolls(list).map(p => p.id)).toEqual(['a', 'b', 'e']);
     });
 
     it('pareggi da decidere solo per chi può', () => {
@@ -136,15 +134,6 @@ describe('trip-food.utils', () => {
       expect(mealPollTitleKey({ meal: 'dinner', date: '2026-11-14' }, '2026-11-14')).toBe('trip.food.poll.title.dinner_today');
       expect(mealPollTitleKey({ meal: 'lunch', date: '2026-11-15' }, '2026-11-14')).toBe('trip.food.poll.title.lunch_tomorrow');
       expect(mealPollTitleKey({ meal: null, date: null }, '2026-11-14')).toBe('trip.food.poll.title.dinner_day');
-    });
-
-    it('ora locale e stesso giorno (Europe/Rome)', () => {
-      expect(clockTime('2026-11-14T17:00:00Z')).toBe('18:00');
-      expect(clockTime('2026-07-14T16:30:00Z')).toBe('18:30');
-      expect(clockTime(null)).toBe('');
-      expect(clockTime('boh')).toBe('');
-      expect(isSameLocalDay('2026-11-14T23:30:00Z', new Date(2026, 10, 14, 9))).toBeFalse();
-      expect(isSameLocalDay('2026-11-14T17:00:00Z', new Date(2026, 10, 14, 9))).toBeTrue();
     });
 
     it('scadenza con il fuso locale', () => {
