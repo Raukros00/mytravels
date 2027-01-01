@@ -97,3 +97,8 @@ export function applyMyVote(poll: TripPoll, optionId: string | null, myId: strin
 export function optionName(option: { label: string | null; placeName: string | null }): string {
   return option.placeName || option.label || '';
 }
+
+/** Sostituisce (o aggiunge in fondo) un voto nell'elenco, mantenendo l'ordine. */
+export function upsertPoll(polls: readonly TripPoll[], poll: TripPoll): TripPoll[] {
+  return polls.some(p => p.id === poll.id) ? polls.map(p => p.id === poll.id ? poll : p) : [...polls, poll];
+}

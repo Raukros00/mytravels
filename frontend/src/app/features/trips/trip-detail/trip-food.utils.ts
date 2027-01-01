@@ -2,7 +2,7 @@ import { FoodCategory, GeoPoint, TripActivity, TripPlaceToEat } from '../../../c
 import { addDaysIso } from '../../../core/utils/date.utils';
 import { haversineMeters, hasCoords } from '../../../core/utils/geo.utils';
 import { PlaceStatus } from './models/place-status.model';
-import { TripPoll } from './models/trip-poll.model';
+import { TripPoll } from '../../../core/models/trip-poll.model';
 
 /** Filtri della sezione Food (#232): Tutto · Da votare · Prenotati · Provati. */
 export type FoodFilter = 'all' | 'vote' | 'booked' | 'tried';
@@ -47,13 +47,12 @@ export function foodPlaceState(place: TripPlaceToEat, status?: PlaceStatus | nul
 export function openMealPolls(polls: readonly TripPoll[]): TripPoll[] {
   return polls
     .filter(p => p.kind === 'meal' && p.status === 'open')
-    .sort((a, b) => a.deadline.localeCompare(b.deadline) || a.id.localeCompare(b.id));
+    .sort(byDeadline);
 }
 
 /** Voti del pasto chiusi in pareggio (o senza opzioni) che l'utente deve decidere. */
 export function tiedMealPollsToDecide(polls: readonly TripPoll[]): TripPoll[] {
-  return polls.filter(p => p.kind === 'meal' && p.status === 'closed' && p.canManage)
-    .sort((a, b) => a.deadline.localeCompare(b.deadline));
+  return polls.filter(p => p.kind === 'meal' && p.status === 'closed' && p.canManage).sort(byDeadline);
 }
 
 /** Posti proposti nei voti del pasto aperti («Da votare»). */
@@ -157,20 +156,6 @@ export function mealPollTitleKey(poll: Pick<TripPoll, 'meal' | 'date'>, today: s
   return `trip.food.poll.title.${meal}_${pollWhen(poll.date, today)}`;
 }
 
-/** Ora locale `HH:mm` di un istante ISO; vuota se non si legge. */
-export function clockTime(iso: string | null | undefined): string {
-  if (!iso) return '';
-  const d = new Date(iso);
-  if (isNaN(d.getTime())) return '';
-  return `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
-}
-
-/** La scadenza cade oggi (ora locale)? Se no si mostra anche il giorno. */
-export function isSameLocalDay(iso: string, now: Date): boolean {
-  const d = new Date(iso);
-  return d.getFullYear() === now.getFullYear() && d.getMonth() === now.getMonth() && d.getDate() === now.getDate();
-}
-
 /** Attività salvate entro `radius` metri dal posto, le più vicine prima. */
 export function nearbyActivities(place: TripPlaceToEat, activities: readonly TripActivity[], radius = 1500): { activity: TripActivity; meters: number }[] {
   const origin = place.coordinates;
@@ -196,6 +181,11 @@ export function localDeadlineIso(date: string, time: string): string | null {
   const abs = Math.abs(offset);
   const pad = (n: number) => String(n).padStart(2, '0');
   return `${m[1]}-${m[2]}-${m[3]}T${t[1]}:${t[2]}:00${sign}${pad(Math.floor(abs / 60))}:${pad(abs % 60)}`;
+}
+
+/** Prima i voti che si chiudono prima (senza scadenza in fondo). */
+function byDeadline(a: TripPoll, b: TripPoll): number {
+  return (a.deadline ?? '9999').localeCompare(b.deadline ?? '9999') || a.id.localeCompare(b.id);
 }
 
 function normalize(s: string): string {

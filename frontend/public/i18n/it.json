@@ -653,6 +653,45 @@
       "member": "Nel gruppo",
       "open": "Apri il gruppo {{name}}"
     },
+    "crew": {
+      "avatars": "Il gruppo {{name}}",
+      "since": "insieme dal {{year}}",
+      "trips_one": "1 viaggio",
+      "trips_other": "{{count}} viaggi",
+      "tried_one": "1 posto provato",
+      "tried_other": "{{count}} posti provati",
+      "people_one": "1 persona",
+      "people_other": "{{count}} persone",
+      "invite": "Invita qualcuno",
+      "roles": {
+        "organizer": "Organizza il viaggio",
+        "treasurer": "Tiene i conti",
+        "places_one": "Ha proposto 1 posto",
+        "places_other": "Ha proposto {{count}} posti"
+      },
+      "decisions": {
+        "title": "Decisioni aperte",
+        "waiting_one": "1 voto per te",
+        "waiting_other": "{{count}} voti per te",
+        "empty": "Nessuna decisione aperta: quando qualcuno propone un posto o un sondaggio, lo trovi qui.",
+        "proposals_one": "1 proposta",
+        "proposals_other": "{{count}} proposte",
+        "votes": "{{voted}} voti su {{total}}",
+        "voted": "hai votato",
+        "choose": "Scegli {{name}}"
+      },
+      "rules": {
+        "title": "Regole del viaggio",
+        "splitEqually": "Dividi le spese in parti uguali",
+        "splitEqually_meta": "Puoi sempre cambiare la quota di una spesa",
+        "autoCloseVotes": "Chiudi i voti in automatico",
+        "autoCloseVotes_meta": "{{hours}} ore prima dell'orario della tappa",
+        "notifyOnProposals": "Avvisami quando qualcuno propone",
+        "notifyOnProposals_meta": "Una notifica per ogni nuovo voto o posto proposto",
+        "readonly": "Le regole le cambiano l'organizzatore del viaggio e gli admin del gruppo.",
+        "saved": "Regole del viaggio aggiornate"
+      }
+    },
     "food": {
       "count_one": "1 posto in lista",
       "count_other": "{{count}} posti in lista",

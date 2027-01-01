@@ -36,7 +36,8 @@ describe('Viaggio – sezioni e testata (#227)', () => {
     openSection('Spese');
     cy.contains('Nessuna spesa registrata').should('be.visible');
     openSection('Gruppo');
-    cy.get('[data-cy="trip-group"]').should('contain.text', USERS.admin.name).and('contain.text', 'Amministra il gruppo');
+    // Chi ha creato il viaggio lo organizza (#237); il ruolo arriva da GET …/crew.
+    cy.contains('[data-cy="crew-member"]', USERS.admin.name).should('contain.text', 'Organizza il viaggio');
     openSection('Piano');
     cy.contains('[data-cy="trip-plan"] h2', 'Piano').should('be.visible');
     cy.contains('[data-cy="plan-logistics"] h3', 'Logistica').should('be.visible');
