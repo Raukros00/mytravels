@@ -2,6 +2,7 @@ import { uniq } from '../support/e2e';
 import { GROUPS, TRIPS } from '../support/users';
 import { openSection, shouldBeInSection } from '../support/trip-sections';
 import { foodFilter, foodNames, foodRow, openFoodRow } from '../support/trip-food';
+import { activityNames, activityRow, addActivityButton, editLogistics, openActivityRow, planFlights, planHotel, planTransfers } from '../support/trip-plan';
 
 /** Apre il dettaglio di un viaggio cercandolo per titolo tra quelli del gruppo. */
 function visitTripByTitle(groupName: string, title: string) {
@@ -41,7 +42,7 @@ describe('Dettaglio viaggio – dati demo (sola lettura)', () => {
     openSection('Food');
     foodNames().should('have.length', 5);
     openSection('Piano');
-    cy.get('.item-feed-title').should('have.length', 6);
+    activityNames().should('have.length', 6);
   });
 
   it('l\'itinerario mostra un giorno per ogni data e le tappe del giorno', () => {
@@ -76,26 +77,31 @@ describe('Dettaglio viaggio – dati demo (sola lettura)', () => {
     foodNames().should('have.length', 5);
   });
 
-  it('Attività: elenco e ricerca', () => {
+  it('Attività: elenco diviso tra da pianificare e già nei giorni, e ricerca', () => {
     openSection('Piano');
-    cy.contains('.section-title', 'Cose da Vedere & Fare').should('be.visible');
-    cy.get('.item-feed-title').should('have.length', 6);
-    cy.get('.search-input').type('picasso');
-    cy.get('.item-feed-title').should('have.length', 1).and('have.text', 'Museu Picasso');
+    cy.contains('[data-cy="plan-activities"] h3', 'Cose da vedere').should('be.visible');
+    activityNames().should('have.length', 6);
+    // Le tappe nei giorni restano raggiungibili (con il loro giorno) sotto quelle da pianificare.
+    cy.get('[data-cy="plan-count"]').should('contain.text', '6 cose da vedere');
+    activityRow('Museu Picasso').find('[data-cy="activity-day"]').should('contain.text', 'Giorno 2');
+    cy.get('[data-cy="plan-search"]').type('picasso');
+    activityNames().should('have.length', 1).and('have.text', 'Museu Picasso');
+    cy.get('button[aria-label="Cancella la ricerca"]').click();
+    activityNames().should('have.length', 6);
+    cy.get('[data-cy="plan-search"]').type('nessuna-cosa-così');
+    cy.get('[data-cy="plan-empty"]').should('contain.text', 'Nessuna cosa da vedere corrisponde');
   });
 
   it('Logistica: voli, alloggio e trasporti', () => {
     openSection('Piano');
-    cy.contains('.flight-airline-name', 'Vueling').should('be.visible');
-    cy.contains('VY6140').should('be.visible');
-
-    cy.contains('.filter-pill-btn', 'Alloggio').click();
-    cy.contains('.hotel-title', 'Hotel Arts Barcelona').should('be.visible');
-    cy.contains('ARTS-2026-BCN').should('be.visible');
-
-    cy.contains('.filter-pill-btn', 'Trasporti').click();
-    cy.contains('.info-title', 'Abbonamenti & Pass').should('be.visible');
-    cy.contains('T-Casual').should('be.visible');
+    // Voli, alloggio e spostamenti sono tutti visibili insieme.
+    planFlights().find('[data-cy="plan-flight-outbound"]').should('be.visible')
+      .and('contain.text', 'Vueling').and('contain.text', 'VY6140');
+    planHotel().find('[data-cy="plan-hotel-name"]').should('have.text', 'Hotel Arts Barcelona');
+    planHotel().should('contain.text', 'ARTS-2026-BCN');
+    planHotel().contains('a', "Indicazioni per l'alloggio").should('have.attr', 'href').and('contain', 'google.com/maps');
+    planTransfers().contains('Abbonamenti e pass').should('be.visible');
+    planTransfers().should('contain.text', 'T-Casual');
   });
 
   it('Spese: senza spese mostra lo stato vuoto', () => {
@@ -124,8 +130,8 @@ describe('Dettaglio viaggio – modifiche', () => {
 
   it('aggiunge un\'attività, la pianifica in un giorno e la rimuove', () => {
     openSection('Piano');
-    cy.contains('Nessuna attrazione trovata').should('be.visible');
-    cy.contains('button', 'Aggiungi Attrazione o Esperienza').click();
+    cy.get('[data-cy="plan-empty"]').should('contain.text', 'Nessuna cosa da vedere');
+    addActivityButton().click();
 
     cy.dialog('Aggiungi Attrazione').within(() => {
       cy.contains('button', 'Salva Attrazione').should('be.disabled');
@@ -141,10 +147,9 @@ describe('Dettaglio viaggio – modifiche', () => {
     cy.get('[role="dialog"]').should('not.exist');
     cy.toast('Attrazione "Museo Egizio" aggiunta!').should('be.visible');
 
-    cy.contains('.item-feed-card', 'Museo Egizio').within(() => {
-      cy.contains('.meta-pill', 'Nel backlog');
-      cy.contains('.meta-pill', 'Museo');
-      cy.contains('.meta-pill', 'Biglietto €18');
+    cy.get('[data-cy="plan-to-plan"]').within(() => {
+      activityRow('Museo Egizio').should('contain.text', 'Museo').and('contain.text', 'Biglietto €18');
+      activityRow('Museo Egizio').find('[data-cy="activity-day"]').should('not.exist');
     });
     savedTrip(tripId, t => {
       expect(t.activities).to.have.length(1);
@@ -152,7 +157,7 @@ describe('Dettaglio viaggio – modifiche', () => {
     });
 
     // Pianifica nel giorno 2
-    cy.contains('.item-feed-card', 'Museo Egizio').contains('button', 'Pianifica').click();
+    openActivityRow('Museo Egizio').contains('button', 'Pianifica').click();
     cy.dialog('Pianifica nel Giorno').within(() => {
       cy.contains('strong', 'Museo Egizio');
       cy.get('select').select('2');
@@ -160,7 +165,10 @@ describe('Dettaglio viaggio – modifiche', () => {
       cy.get('#assign_end').type('12:00');
       cy.contains('button', 'Conferma').click();
     });
-    cy.contains('.item-feed-card', 'Museo Egizio').contains('.meta-pill', 'Giorno 2');
+    cy.get('[data-cy="plan-planned"]').within(() => {
+      activityRow('Museo Egizio').find('[data-cy="activity-day"]').should('contain.text', 'Giorno 2').and('contain.text', '10:00–12:00');
+    });
+    cy.get('[data-cy="plan-to-plan"]').should('not.exist');
     savedTrip(tripId, t => expect(t.activities[0]).to.include({ assignedDay: 2, startTime: '10:00', endTime: '12:00', timeSlot: '10:00 - 12:00' }));
 
     // Compare nell'itinerario del giorno 2
@@ -171,9 +179,9 @@ describe('Dettaglio viaggio – modifiche', () => {
     // Rimozione, dopo conferma
     openSection('Piano');
     cy.on('window:confirm', () => true);
-    cy.contains('.item-feed-card', 'Museo Egizio').find('button[title="Elimina attività"]').click();
+    openActivityRow('Museo Egizio').find('button[aria-label="Elimina attività: Museo Egizio"]').click();
     cy.toast('Attrazione rimossa dal viaggio.').should('be.visible');
-    cy.contains('.item-feed-title', 'Museo Egizio').should('not.exist');
+    cy.contains('[data-cy="activity-name"]', 'Museo Egizio').should('not.exist');
     savedTrip(tripId, t => expect(t.activities).to.have.length(0));
   });
 
@@ -231,8 +239,8 @@ describe('Dettaglio viaggio – modifiche', () => {
 
   it('salva i dettagli dell\'alloggio', () => {
     openSection('Piano');
-    cy.contains('.filter-pill-btn', 'Alloggio').click();
-    cy.contains('.sub-section-title', 'Struttura & Prenotazione').parent().find('button').click();
+    planHotel().should('contain.text', 'Nessun alloggio inserito');
+    editLogistics('hotel');
 
     cy.dialog('Dettagli Alloggio & Hotel').within(() => {
       cy.get('#accom_name').clear().type('Hotel Principi di Piemonte');
@@ -241,27 +249,29 @@ describe('Dettaglio viaggio – modifiche', () => {
       cy.contains('button', 'Salva Alloggio').click();
     });
     cy.toast('Dettagli hotel aggiornati!').should('be.visible');
-    cy.contains('.hotel-title', 'Hotel Principi di Piemonte').should('be.visible');
+    planHotel().find('[data-cy="plan-hotel-name"]').should('have.text', 'Hotel Principi di Piemonte');
+    planHotel().should('contain.text', 'PDP-777');
     savedTrip(tripId, t => expect(t.accommodation).to.include({ name: 'Hotel Principi di Piemonte', bookingCode: 'PDP-777' }));
   });
 
   it('salva i voli di andata', () => {
     openSection('Piano');
-    cy.contains('.sub-section-title', 'Biglietti e Voli').parent().find('button').click();
+    planFlights().should('contain.text', 'Nessun volo inserito');
+    editLogistics('flights');
     cy.dialog('Dettagli Voli A/R').within(() => {
       cy.get('input[formControlName="outAirline"]').clear().type('ITA Airways');
       cy.get('input[formControlName="outFlightNum"]').clear().type('AZ1415');
       cy.contains('button', 'Salva Voli').click();
     });
     cy.toast('Dettagli voli salvati!').should('be.visible');
-    cy.contains('.flight-airline-name', 'ITA Airways').should('be.visible');
+    planFlights().find('[data-cy="plan-flight-outbound"]').should('contain.text', 'ITA Airways').and('contain.text', 'AZ1415');
     savedTrip(tripId, t => expect(t.flights?.outboundFlight).to.include({ airline: 'ITA Airways', flightNumber: 'AZ1415' }));
   });
 
   it('salva le informazioni sui trasporti', () => {
     openSection('Piano');
-    cy.contains('.filter-pill-btn', 'Trasporti').click();
-    cy.contains('.sub-section-title', 'Spostamenti Aeroporto').parent().find('button').click();
+    planTransfers().should('contain.text', 'Nessuno spostamento inserito');
+    editLogistics('transfers');
     cy.dialog('Spostamenti Aeroporto → Hotel').within(() => {
       cy.get('select').first().select('train');
       cy.get('input[formControlName="estimatedDuration"]').clear().type('45 minuti');

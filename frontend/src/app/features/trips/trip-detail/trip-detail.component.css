@@ -1,7 +1,4 @@
 .not-found-title{font-family:var(--wb-font-display)}
-/* Piano (#238): logistica e cose da vedere una sotto l'altra, finché la sezione non viene ridisegnata. */
-.plan-block{margin-bottom:2rem}
-.plan-title{margin:0 0 .75rem;font:var(--type-titolo-2);letter-spacing:var(--tracking-titolo);color:var(--ink)}
 
 /* Posto della guida di Oggi mentre si carica. */
 .section-placeholder{min-height:60vh}

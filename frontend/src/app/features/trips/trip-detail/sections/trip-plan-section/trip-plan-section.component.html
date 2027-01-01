@@ -1,0 +1,84 @@
+<section class="tps mercato" aria-labelledby="tps-title" data-cy="trip-plan">
+  <div class="tps__heading">
+    <h2 class="tps__title" id="tps-title">{{ 'trip.sections.piano' | translate }}</h2>
+    <span class="tps__meta">{{ 'trip.plan.subtitle' | translate }}</span>
+  </div>
+
+  <div class="tps__grid">
+    <!-- Logistica: voli, alloggio, spostamenti -->
+    <section class="tps__block" aria-labelledby="tps-logistics-title" data-cy="plan-logistics">
+      <h3 class="tps__subtitle" id="tps-logistics-title">{{ 'trip.plan.logistics' | translate }}</h3>
+      <app-trip-plan-logistics
+        [trip]="trip()"
+        [locale]="locale()"
+        (editFlights)="editFlights.emit()"
+        (editHotel)="editHotel.emit()"
+        (editTransfers)="editTransfers.emit()" />
+    </section>
+
+    <!-- Cose da vedere: prima le da pianificare, poi quelle già nei giorni -->
+    <section class="tps__block" aria-labelledby="tps-activities-title" data-cy="plan-activities">
+      <div class="tps__head">
+        <h3 class="tps__subtitle" id="tps-activities-title">{{ 'trip.plan.activities' | translate }}</h3>
+        <span class="tps__meta" data-cy="plan-count">
+          {{ (counts().total === 1 ? 'trip.plan.count_one' : 'trip.plan.count_other') | translate: { count: counts().total, toPlan: counts().toPlan } }}
+        </span>
+      </div>
+
+      <!-- #183 Luoghi reali da visitare attorno alla destinazione -->
+      <button app-button variant="secondary" size="s" type="button" class="tps__suggest" (click)="suggest.emit()" data-cy="plan-suggest">
+        <span class="material-symbols-outlined" aria-hidden="true">auto_awesome</span>
+        {{ 'trip.plan.suggest' | translate }}
+      </button>
+
+      @if (counts().total) {
+        <label class="tps__search">
+          <span class="tps__sr">{{ 'trip.plan.search_label' | translate }}</span>
+          <span class="material-symbols-outlined tps__search-icon" aria-hidden="true">search</span>
+          <input type="search" class="tps__search-input" [placeholder]="'trip.plan.search' | translate"
+            [value]="query()" (input)="onQuery($event)" data-cy="plan-search">
+          @if (query()) {
+            <button type="button" class="tps__clear" [attr.aria-label]="'trip.plan.clear_search' | translate" (click)="query.set('')">
+              <span class="material-symbols-outlined" aria-hidden="true">close</span>
+            </button>
+          }
+        </label>
+      }
+
+      @if (!counts().total) {
+        <p class="tps__empty" data-cy="plan-empty">{{ 'trip.plan.empty' | translate }}</p>
+      } @else if (!groups().toPlan.length && !groups().planned.length) {
+        <p class="tps__empty" data-cy="plan-empty">{{ 'trip.plan.empty_search' | translate }}</p>
+      } @else {
+        <h4 class="tps__group">{{ 'trip.plan.to_plan' | translate: { count: groups().toPlan.length } }}</h4>
+        @if (groups().toPlan.length) {
+          <ul class="tps__rows" data-cy="plan-to-plan">
+            @for (a of groups().toPlan; track a.id) {
+              <li>
+                <app-trip-activity-row [activity]="a" [expanded]="expandedId() === a.id" [navigationUrl]="navUrl(a)"
+                  (toggle)="toggle(a.id)" (assign)="assignActivity.emit(a)" (edit)="editActivity.emit(a)" (remove)="deleteActivity.emit(a.id)" />
+              </li>
+            }
+          </ul>
+        } @else {
+          <p class="tps__hint">{{ 'trip.plan.all_planned' | translate }}</p>
+        }
+
+        @if (groups().planned.length) {
+          <h4 class="tps__group">{{ 'trip.plan.planned' | translate: { count: groups().planned.length } }}</h4>
+          <ul class="tps__rows" data-cy="plan-planned">
+            @for (a of groups().planned; track a.id) {
+              <li>
+                <app-trip-activity-row [activity]="a" [expanded]="expandedId() === a.id" [navigationUrl]="navUrl(a)"
+                  (toggle)="toggle(a.id)" (assign)="assignActivity.emit(a)" (edit)="editActivity.emit(a)" (remove)="deleteActivity.emit(a.id)" />
+              </li>
+            }
+          </ul>
+        }
+      }
+
+      <button app-list-row type="button" surface="dashed" icon="add" iconTone="dashed"
+        [title]="'trip.plan.add' | translate" (click)="addActivity.emit()" data-cy="plan-add"></button>
+    </section>
+  </div>
+</section>

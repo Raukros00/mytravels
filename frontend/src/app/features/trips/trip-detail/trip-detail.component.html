@@ -134,28 +134,17 @@
         }
 
         @case ('piano') {
-          <!-- Piano (#238): logistica e cose da vedere non ancora pianificate -->
-          <section class="plan-block" aria-labelledby="plan-logistics-title">
-            <h2 id="plan-logistics-title" class="plan-title">{{ 'trip.plan.logistics' | translate }}</h2>
-            <app-trip-logistics-tab
-              [trip]="t"
-              [(subTab)]="activeLogisticsTab"
-              (editFlights)="isFlightsModalOpen.set(true)"
-              (editHotel)="isAccommodationModalOpen.set(true)"
-              (editTransfers)="isTransfersModalOpen.set(true)" />
-          </section>
-
-          <section class="plan-block" aria-labelledby="plan-activities-title">
-            <h2 id="plan-activities-title" class="plan-title">{{ 'trip.plan.activities' | translate }}</h2>
-            <app-trip-activities-tab
-              [activities]="t.activities"
-              [(searchQuery)]="activitySearchQuery"
-              (addActivity)="openActivityModal()"
-              (suggest)="openSuggestions()"
-              (editActivity)="openActivityModal($event)"
-              (assignActivity)="openAssignDayModal($event, 'activity')"
-              (deleteActivity)="deleteActivity($event)" />
-          </section>
+          <!-- Piano (#238): logistica e cose da vedere, prima quelle da pianificare -->
+          <app-trip-plan-section
+            [trip]="t"
+            (editFlights)="isFlightsModalOpen.set(true)"
+            (editHotel)="isAccommodationModalOpen.set(true)"
+            (editTransfers)="isTransfersModalOpen.set(true)"
+            (addActivity)="openActivityModal()"
+            (suggest)="openSuggestions()"
+            (editActivity)="openActivityModal($event)"
+            (assignActivity)="openAssignDayModal($event, 'activity')"
+            (deleteActivity)="deleteActivity($event)" />
         }
       }
 

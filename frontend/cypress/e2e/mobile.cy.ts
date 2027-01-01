@@ -299,8 +299,13 @@ describe('Mobile – sezioni del viaggio (#227)', () => {
     cy.get('[data-cy="trip-group"]').should('be.visible').and('contain.text', USERS.admin.name);
     tripNav().find('a[aria-current="page"]').should('not.exist');
     openSectionFromMenu('Piano');
-    cy.contains('h2', 'Logistica').should('be.visible');
-    cy.contains('h2', 'Cose da vedere').should('be.visible');
+    cy.contains('[data-cy="plan-logistics"] h3', 'Logistica').should('be.visible');
+    cy.contains('[data-cy="plan-activities"] h3', 'Cose da vedere').should('be.visible');
+    cy.document().then(doc => {
+      expect(doc.documentElement.scrollWidth, 'Piano: nessuno scorrimento orizzontale').to.be.at.most(doc.documentElement.clientWidth);
+    });
+    // L'aggiunta di una cosa da vedere è raggiungibile anche su telefono.
+    cy.get('[data-cy="plan-add"]').should('be.visible');
 
     // Fuori dal viaggio torna la barra dell'app.
     cy.get('a[aria-label="Torna ai viaggi"]').click();
