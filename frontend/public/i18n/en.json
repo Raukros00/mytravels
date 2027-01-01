@@ -643,7 +643,11 @@
       "next_day": "The day after · {{date}}",
       "next_empty": "Nothing planned yet.",
       "leg_walk": "{{distance}} · ~{{minutes}} min walk",
-      "leg_transit": "{{distance}} · by public transport"
+      "leg_transit": "{{distance}} · by public transport",
+      "mark_todo": "Mark as to do again",
+      "actions_label": "Actions: {{name}}",
+      "done_toast": "\"{{name}}\" done ✓",
+      "todo_toast": "\"{{name}}\" back to do."
     },
     "group": {
       "title": "Who's coming",

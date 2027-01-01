@@ -1,10 +1,12 @@
 import { TestTrip, addPlace, inDays, tripWith } from '../support/trip-api';
 import { shouldBeInSection } from '../support/trip-sections';
+import { openStop, stopDone } from '../support/trip-itinerary';
 
 /**
  * #231 Itinerario in stile Mercato: giorni del viaggio (data, tappe, «oggi», volo), la giornata con «3 tappe ·
  * 1 fatta · km a piedi», spostamenti tra le tappe, la cena «da decidere» (#235) con il voto, «Modifica» (#179),
- * «Aggiungi una tappa» e, su desktop, l'anteprima di domani. Ordine, orari, sposta, partenza e posizioni restano
+ * «Aggiungi una tappa» e, su desktop, l'anteprima di domani. #248: tappe a righe compatte con il segno «Fatta» e il
+ * menu della riga con le azioni. Ordine, orari, sposta, partenza e posizioni restano
  * in trip-schedule, trip-move, trip-day-start e trip-locations. Logica in trip-itinerary.utils.spec.ts.
  *
  * Viaggio di 5 giorni tra 10 giorni (date vere per le scadenze dei voti); nel browser oggi è il giorno 2 alle 10:00.
@@ -80,7 +82,13 @@ describe('Itinerario (#231)', () => {
     openItinerary(trip);
     cy.get('[data-cy="itinerary-summary"]').should('contain.text', '3 tappe · 1 fatta').and('match', /km a piedi/);
     stop('Castelo').should('have.class', 'timeline-entry--completed').and('contain.text', 'Fatta');
+    // #248 Righe del design: la fatta ha il segno nel cerchio e l'orario nel dettaglio, le altre l'orario nel cerchio.
+    stopDone('Castelo').should('have.attr', 'aria-pressed', 'true').find('.material-symbols-outlined').should('have.text', 'check');
+    stop('Castelo').find('.tsr__meta').should('contain.text', '09:00 · Monumento · Fatta');
+    stopDone('Miradouro').should('have.attr', 'aria-pressed', 'false').and('contain.text', '11:00');
     stop('Taberna').should('contain.text', 'Pranzo').and('contain.text', 'prenotato per 2');
+    // Le azioni non sono più una fila di link sotto ogni tappa: stanno nel menu della riga.
+    stop('Taberna').contains('button', 'Orario').should('not.exist');
     stop('Miradouro').find('[data-cy="itinerary-leg"]').should('contain.text', 'a piedi');
     stop('Taberna').find('[data-cy="itinerary-leg"]').should('contain.text', 'con i mezzi');
     cy.get('[data-cy="itinerary-day"] ol > li').last().should('have.attr', 'data-cy', 'poll-stop')
@@ -99,13 +107,72 @@ describe('Itinerario (#231)', () => {
 
   it('«Modifica» apre la tappa (#179) e «Aggiungi una tappa» porta alle cose da vedere', () => {
     openItinerary(trip);
-    stop('Miradouro').find('button[aria-label="Modifica: Miradouro"]').click();
+    openStop('Miradouro').find('button[aria-label="Modifica: Miradouro"]').click();
     cy.dialog('Modifica Attrazione').within(() => {
       cy.get('#act_name').should('have.value', 'Miradouro');
       cy.contains('button', 'Annulla').click();
     });
     cy.get('[data-cy="itinerary-add"]').click();
     shouldBeInSection('Piano');
+  });
+
+  it('#248 il menu della riga: dettagli e tutte le azioni, una tappa aperta alla volta', () => {
+    openItinerary(trip);
+    openStop('Taberna').within(() => {
+      cy.get('[data-cy="stop-panel"]').should('be.visible');
+      cy.get('.timeline-time').should('have.text', '13:00–14:00');
+      cy.contains('a', 'Indicazioni').should('have.attr', 'href').and('contain', 'google.com/maps');
+      cy.get('button[aria-label="Orario: Taberna"]').should('be.visible');
+      cy.get('button[aria-label="Sposta a un altro giorno: Taberna"]').should('be.visible');
+      cy.get('button[aria-label="Modifica: Taberna"]').should('be.visible');
+      cy.get('button[aria-label="Rimetti tra le idee: Taberna"]').should('be.visible');
+      cy.get('button[aria-label="Sposta prima: Taberna"]').should('be.enabled');
+      cy.get('button[aria-label="Sposta dopo: Taberna"]').should('be.disabled');
+    });
+    openStop('Miradouro');
+    stop('Taberna').find('[data-cy="stop-menu"]').should('have.attr', 'aria-expanded', 'false');
+    stop('Taberna').find('[data-cy="stop-panel"]').should('not.exist');
+    // Un altro tocco la chiude.
+    stop('Miradouro').find('[data-cy="stop-menu"]').click().should('have.attr', 'aria-expanded', 'false');
+    stop('Miradouro').find('[data-cy="stop-panel"]').should('not.exist');
+  });
+
+  it('#248 il segno «Fatta»: un tocco la segna fatta (attrazione e locale), un altro la rimette da fare', () => {
+    const base = `/api/v1/trips/${trip.tripId}`;
+    openItinerary(trip);
+    stopDone('Miradouro').should('have.attr', 'aria-label', 'Segna come fatta: Miradouro').click();
+    cy.toast('"Miradouro" fatta ✓').should('be.visible');
+    stop('Miradouro').should('have.class', 'timeline-entry--completed').and('contain.text', 'Fatta');
+    stopDone('Miradouro').should('have.attr', 'aria-pressed', 'true');
+    cy.get('[data-cy="itinerary-summary"]').should('contain.text', '3 tappe · 2 fatte');
+    cy.apiUntil('admin', base, (t: any) =>
+      expect(t.activities.find((a: any) => a.name === 'Miradouro')).to.include({ isCompleted: true, isSkipped: false }));
+
+    stopDone('Taberna').click();
+    cy.toast('"Taberna" fatta ✓').should('be.visible');
+    cy.apiUntil('admin', base, (t: any) => expect(t.placesToEat.find((p: any) => p.name === 'Taberna')).to.include({ isVisited: true }));
+
+    // Di nuovo da fare: torna com'era (anche per gli altri test).
+    stopDone('Miradouro').should('have.attr', 'aria-label', 'Segna di nuovo da fare: Miradouro').click();
+    cy.toast('"Miradouro" di nuovo da fare.').should('be.visible');
+    stop('Miradouro').should('not.have.class', 'timeline-entry--completed');
+    stopDone('Taberna').click();
+    cy.get('[data-cy="itinerary-summary"]').should('contain.text', '3 tappe · 1 fatta');
+    cy.apiUntil('admin', base, (t: any) => {
+      expect(t.activities.find((a: any) => a.name === 'Miradouro')).to.include({ isCompleted: false });
+      expect(t.placesToEat.find((p: any) => p.name === 'Taberna')).to.include({ isVisited: false });
+    });
+  });
+
+  it('#248 se il server rifiuta «Fatta», la tappa torna com\'era con un avviso', () => {
+    cy.intercept('PUT', `/api/v1/trips/${trip.tripId}/activities/*`, { statusCode: 503, body: {} }).as('save');
+    openItinerary(trip);
+    stopDone('Miradouro').click();
+    cy.wait('@save');
+    cy.toast('Non è stato possibile aggiornare l\'attrazione: modifica annullata.').should('be.visible');
+    stop('Miradouro').should('not.have.class', 'timeline-entry--completed');
+    stopDone('Miradouro').should('have.attr', 'aria-pressed', 'false');
+    cy.get('.toast-container').should('not.contain.text', '"Miradouro" fatta ✓');
   });
 
   it('su desktop l\'anteprima di domani, con il sondaggio da votare; un tocco apre il giorno', () => {
@@ -125,6 +192,9 @@ describe('Itinerario (#231)', () => {
     cy.visit(`/trips/${trip.tripId}/itinerario`, { onBeforeLoad: win => win.localStorage.setItem('wb_lang', 'en') });
     cy.contains('.day-chip-btn', 'Day 2').should('contain.text', '3 stops · today');
     cy.get('[data-cy="itinerary-summary"]').should('contain.text', '3 stops · 1 done');
+    stopDone('Miradouro').should('have.attr', 'aria-label', 'Mark as done: Miradouro');
+    stop('Castelo').find('.tsr__meta').should('contain.text', '09:00 · Monument · Done');
+    openStop('Miradouro').contains('button', 'Time').should('be.visible');
     cy.get('[data-cy="itinerary-add"]').should('contain.text', 'Add a stop');
   });
 
@@ -135,7 +205,13 @@ describe('Itinerario (#231)', () => {
     cy.get('#trip-map').then($map => cy.get('[data-cy="itinerary-day"]').then($day => {
       expect($map[0].compareDocumentPosition($day[0]) & Node.DOCUMENT_POSITION_FOLLOWING, 'mappa prima delle tappe').to.be.greaterThan(0);
     }));
-    stop('Miradouro').find('button[aria-label="Sposta prima: Miradouro"]').should('be.visible');
+    stopDone('Miradouro').then($b => {
+      const r = $b[0].getBoundingClientRect();
+      expect(r.width, 'area di tocco del segno «Fatta»').to.be.at.least(44);
+      expect(r.height, 'area di tocco del segno «Fatta»').to.be.at.least(44);
+    });
+    openStop('Miradouro').find('button[aria-label="Sposta prima: Miradouro"]').should('be.visible');
+    stop('Miradouro').contains('a', 'Indicazioni').should('be.visible');
     cy.document().then(doc => expect(doc.documentElement.scrollWidth).to.be.lte(doc.documentElement.clientWidth));
   });
 });

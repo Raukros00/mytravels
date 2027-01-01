@@ -86,6 +86,7 @@
             (daySelected)="selectedDay.set($event)"
             (addStep)="openPlanFromBacklogModal()"
             (unassignItem)="unassignFromDay($event)"
+            (toggleDone)="toggleStopDone($event)"
             (editItem)="editStop($event)"
             (editTime)="editStopTime($event)"
             (moveItem)="movingStop.set({ type: $event.type, id: $event.id })"

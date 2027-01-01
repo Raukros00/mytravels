@@ -822,6 +822,22 @@ export class TripDetailComponent {
     }
   }
 
+  /**
+   * Segno «Fatta» di una tappa dell'itinerario (#248): fatta, oppure di nuovo da fare (anche se era saltata).
+   * Come nella guida Oggi: endpoint della singola tappa, aggiornamento subito e ripristino se il server rifiuta.
+   */
+  protected toggleStopDone(item: TimelineItem): void {
+    const t = this.trip();
+    if (!t) return;
+    const done = !item.isCompleted;
+    const message = this.translate.instant(done ? 'trip.itinerary.done_toast' : 'trip.itinerary.todo_toast', { name: item.name });
+    if (item.type === 'activity') {
+      this.tripService.updateActivity(t.id, item.id, { isCompleted: done, isSkipped: false }, message);
+    } else {
+      this.tripService.updatePlaceToEat(t.id, item.id, { isVisited: done, isSkipped: false }, message);
+    }
+  }
+
   /** Modifica della tappa dall'itinerario (#179): la modale dell'attività o del locale. */
   protected editStop(item: TimelineItem): void {
     if (item.type === 'activity')

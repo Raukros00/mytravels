@@ -82,79 +82,9 @@
 .iti-stops::before {
   content: ""; position: absolute; left: 25px; top: 26px; bottom: 26px; border-left: var(--ring-tratteggio) dashed var(--dash);
 }
-.timeline-entry { position: relative; display: flex; flex-direction: column; gap: 2px; }
-.iti-leg {
-  position: relative; margin: 0 0 4px 44px; display: flex; align-items: center; gap: 4px;
-  font: var(--type-didascalia); color: var(--ink-muted);
-}
-.iti-leg .material-symbols-outlined { font-size: 16px; }
-.iti-stop { display: flex; align-items: flex-start; }
-.iti-dot {
-  position: relative; z-index: 1; flex-shrink: 0; width: 52px; height: 52px; margin-top: 4px;
-  display: flex; align-items: center; justify-content: center;
-  border-radius: var(--radius-icona); border: var(--ring-incastro) solid var(--bg);
-  background: var(--secondary); color: var(--on-secondary); font: 700 12px var(--font-sans);
-}
-.iti-dot--food { background: var(--cat-food); }
-.iti-dot .material-symbols-outlined { font-size: 20px; }
-.timeline-entry--completed .iti-dot { background: var(--confirm); color: var(--on-confirm); }
-.timeline-entry--skipped .iti-dot { background: var(--lino-100); color: var(--ink-muted); }
-.iti-body {
-  flex: 1; min-width: 0; min-height: 60px; margin-left: -24px; padding: 8px 8px 8px 34px;
-  display: flex; flex-direction: column; justify-content: center; gap: 2px;
-  border-radius: var(--radius-contenitore); background: var(--card); box-shadow: var(--shadow-0);
-}
-.iti-body-top { display: flex; align-items: flex-start; gap: var(--space-2); }
-.timeline-name { flex: 1; min-width: 0; margin: 0; padding-top: 4px; font: 600 15px/1.3 var(--font-sans); color: var(--ink); letter-spacing: 0; overflow-wrap: anywhere; }
-.timeline-entry--completed .timeline-name, .timeline-entry--skipped .timeline-name { color: var(--ink-muted); text-decoration: line-through; }
-.iti-order { flex-shrink: 0; display: flex; align-items: center; gap: 2px; }
-.timeline-drag-handle { font-size: 20px; color: var(--ink-muted); cursor: grab; }
-.order-btn {
-  width: 36px; height: 36px; display: inline-flex; align-items: center; justify-content: center;
-  border: 0; border-radius: var(--radius-icona); background: var(--bg); color: var(--ink); cursor: pointer;
-}
-.order-btn .material-symbols-outlined { font-size: 18px; }
-.order-btn:disabled { opacity: .35; cursor: default; }
-.order-btn:focus-visible { outline: var(--ring-focus) solid var(--focus); outline-offset: 2px; }
-
-.iti-meta { margin: 0; padding-right: 8px; font: var(--type-didascalia); color: var(--ink-muted); overflow-wrap: anywhere; }
-.timeline-time { color: var(--ink); font-weight: 700; }
-.timeline-time-default {
-  margin-left: 4px; padding: 0 8px; border-radius: var(--radius-controllo); background: var(--lino-100); color: var(--ink-muted); font: var(--type-micro);
-}
-.badge-completed { color: var(--success); font-weight: 700; }
-.badge-skipped { font-weight: 700; }
-.iti-detail { margin: 0; padding-right: 8px; display: flex; align-items: flex-start; gap: 4px; font: var(--type-didascalia); color: var(--ink-muted); overflow-wrap: anywhere; }
-.iti-detail .material-symbols-outlined { font-size: 16px; }
-.iti-notes { white-space: pre-line; color: var(--ink-body); }
-.iti-chips { margin: 2px 0 0; display: flex; flex-wrap: wrap; gap: 6px; }
-.meta-pill {
-  display: inline-flex; align-items: center; min-height: 26px; padding: 0 10px; border-radius: var(--radius-controllo);
-  background: var(--lino-100); color: var(--ink); font: var(--type-micro);
-}
-.meta-pill--warn { background: var(--warning-bg); }
-.timeline-overlap {
-  margin: 2px 8px 0 0; padding: 6px 10px; display: flex; align-items: center; gap: 6px;
-  border-radius: var(--radius-contenitore); background: var(--warning-bg); color: var(--ink); font: var(--type-didascalia);
-}
-.timeline-overlap .material-symbols-outlined { font-size: 16px; }
-.timeline-no-location {
-  margin: 4px 8px 0 0; padding: 8px 10px; border-radius: var(--radius-contenitore); background: var(--info-bg);
-  display: flex; flex-direction: column; gap: 6px;
-}
-.timeline-no-location-text { margin: 0; display: flex; align-items: center; gap: 6px; font: var(--type-didascalia); color: var(--ink); }
-.timeline-no-location-text .material-symbols-outlined { font-size: 16px; }
-
-.iti-actions { display: flex; flex-wrap: wrap; gap: 0 var(--space-2); padding-left: 44px; }
-.iti-link {
-  min-height: 44px; padding: 0 6px; display: inline-flex; align-items: center; border: 0; background: none;
-  color: var(--ink); font: var(--type-didascalia); font-weight: 700; text-decoration: underline; text-underline-offset: 3px; cursor: pointer;
-}
-.iti-link:hover { color: var(--action); }
-.iti-link:focus-visible { outline: var(--ring-focus) solid var(--focus); outline-offset: 2px; border-radius: var(--radius-controllo); }
-
+.timeline-entry { position: relative; }
 .timeline-entry--dragging { opacity: .45; }
-.timeline-entry--drop-target .iti-body { box-shadow: 0 0 0 2px var(--accent-strong), var(--shadow-1); }
+.timeline-entry--drop-target { --tsr-shadow: 0 0 0 2px var(--accent-strong), var(--shadow-1); }
 
 .iti-empty {
   display: flex; flex-direction: column; align-items: flex-start; gap: 4px; padding: var(--space-5);
@@ -189,11 +119,6 @@
 .iti-next-cta { font: 700 13px var(--font-sans); }
 .iti-next-empty { margin: 0; font: var(--type-testo-m); color: var(--ink-muted); }
 
-/* Il trascinamento è solo per il mouse: sui touch restano le frecce. */
-@media (hover: none), (max-width: 860px) {
-  .timeline-drag-handle { display: none; }
-}
-
 @media (min-width: 768px) {
   .map-placeholder { height: 260px; }
   .day-chip-btn { flex-direction: row; justify-content: flex-start; gap: 12px; min-height: 76px; padding: 0 16px; min-width: 150px; text-align: left; }
@@ -212,8 +137,8 @@
     grid-column: 1; grid-row: 1; padding: var(--space-6); border-radius: var(--radius-contenitore);
     background: var(--card); box-shadow: var(--shadow-0); --tps-ring: var(--card);
   }
-  .iti-day .iti-dot { border-color: var(--card); }
-  .iti-day .iti-body, .iti-day .day-start-card { background: var(--bg); }
+  .iti-day { --tsr-ring: var(--card); --tsr-body: var(--bg); }
+  .iti-day .day-start-card { background: var(--bg); }
   .iti-next {
     display: block; padding: var(--space-5) var(--space-6);
     border-radius: var(--radius-contenitore); background: var(--card); box-shadow: var(--shadow-0);

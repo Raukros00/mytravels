@@ -1,5 +1,6 @@
 import { uniq } from '../support/e2e';
 import { GROUPS } from '../support/users';
+import { openStop } from '../support/trip-itinerary';
 
 /**
  * #112 Spostare le tappe tra i giorni: "Da recuperare", pannello "Sposta" con carico, fasce libere, avvisi di
@@ -131,14 +132,14 @@ describe('Spostare le tappe tra i giorni', () => {
     at(DAY2, '10:00');
     cy.visit(`/trips/${trip.id}/itinerario`);
     cy.contains('button', 'Giorno 4').click();
-    cy.contains('.timeline-entry', 'Fori Imperiali').find('.timeline-time').should('have.text', '16:00–18:00');
+    openStop('Fori Imperiali').find('.timeline-time').should('have.text', '16:00–18:00');
   });
 
   it('dal pianificatore, prima della partenza: "Sposta" su una tappa e "Rimetti tra le idee"', () => {
     at('2030-08-20', '10:00');
     cy.visit(`/trips/${trip.id}`);
     cy.get('[data-cy="planner-recover"]').should('not.exist');
-    cy.contains('.timeline-entry', 'Fori Imperiali').find('button[aria-label="Sposta a un altro giorno: Fori Imperiali"]').click();
+    openStop('Fori Imperiali').find('button[aria-label="Sposta a un altro giorno: Fori Imperiali"]').click();
     // Prima della partenza ci sono tutti gli altri giorni.
     panel().find('.move-day').should('have.length', 3);
     dayOption(4).should('contain.text', 'Consigliato');

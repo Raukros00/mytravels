@@ -4,9 +4,9 @@ import { TimelineItem, buildDayTimeline, getNavigationUrl, mealOf } from '../../
 import { moveStop } from '../../../../../core/utils/day-schedule.utils';
 import { MapStopPoint } from '../../../../../shared/components/map/map.model';
 import { TripStopsMapComponent } from '../trip-stops-map/trip-stops-map.component';
-import { PoiLocateComponent } from '../../../../../shared/components/poi-autocomplete/poi-locate.component';
+import { TripStopRowComponent } from '../trip-stop-row/trip-stop-row.component';
 import { ButtonComponent } from '../../../../../shared/components/button/button.component';
-import { GeoPoint, Trip, TripDayStart, TripPlaceToEat } from '../../../../../core/models/trip.model';
+import { GeoPoint, Trip, TripActivity, TripDayStart, TripPlaceToEat } from '../../../../../core/models/trip.model';
 import { TripPoll } from '../../../../../core/models/trip-poll.model';
 import { I18nService } from '../../../../../core/services/i18n.service';
 import { formatDistance } from '../../../../../core/utils/geo.utils';
@@ -19,8 +19,10 @@ import {
   dayTitle,
   formatKm,
   itineraryRows,
+  circleTime,
   pendingDayPolls,
   startMinutes,
+  stopMeta,
   walkingMeters
 } from './trip-itinerary.utils';
 
@@ -34,13 +36,14 @@ export interface ItineraryVote {
  * Itinerario del viaggio in stile Mercato (#231): giorni del viaggio (data, tappe, «oggi», volo), la giornata
  * scelta («5 tappe · 2 fatte · 6,4 km a piedi») con partenza (#181), tappe a cerchi e pillole, spostamenti, tappe
  * «da decidere» dei voti (#235) e «Aggiungi una tappa»; mappa sopra le tappe (#228) e, su desktop, il giorno dopo.
- * Restano ordine con frecce e trascinamento (#101), orari, sposta tra i giorni (#112), posizione (#178) e modifica
- * (#179). Presentazionale: i salvataggi li fa il dettaglio del viaggio.
+ * Le tappe sono righe compatte (#248, `app-trip-stop-row`) con il segno «Fatta» e, al tocco, dettagli e azioni:
+ * ordine con frecce (e trascinamento, #101), orari, sposta tra i giorni (#112), modifica (#179), rimetti tra le
+ * idee; posizione mancante (#178) sempre visibile. Presentazionale: i salvataggi li fa il dettaglio del viaggio.
  */
 @Component({
   selector: 'app-trip-itinerary',
   standalone: true,
-  imports: [TranslatePipe, TripStopsMapComponent, PoiLocateComponent, ButtonComponent, TripPollStopComponent],
+  imports: [TranslatePipe, TripStopsMapComponent, TripStopRowComponent, ButtonComponent, TripPollStopComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './trip-itinerary.component.html',
   styleUrl: './trip-itinerary.component.css'
@@ -85,6 +88,8 @@ export class TripItineraryComponent {
   readonly editStart = output<void>();
   readonly removeStart = output<void>();
   readonly vote = output<ItineraryVote>();
+  /** Segno «Fatta» della tappa (#248): fatta / di nuovo da fare, come nella guida Oggi. */
+  readonly toggleDone = output<TimelineItem>();
 
   /** Trascinamento solo con il mouse: sui touch (dove il trascinamento HTML non funziona) ci sono le frecce. */
   protected readonly canDrag = typeof matchMedia === 'function' && matchMedia('(hover: hover) and (pointer: fine)').matches;
@@ -92,6 +97,8 @@ export class TripItineraryComponent {
   /** Tappa trascinata e posizione su cui si trova. */
   protected readonly dragIndex = signal<number | null>(null);
   protected readonly dropIndex = signal<number | null>(null);
+  /** Tappa aperta con dettagli e azioni (`tipo:id`), una alla volta. */
+  protected readonly openStop = signal<string | null>(null);
   /** Annuncio per gli screen reader dopo uno spostamento. */
   protected readonly moveAnnouncement = signal('');
 
@@ -178,14 +185,34 @@ export class TripItineraryComponent {
     ]);
   }
 
-  /** Sottotitolo della tappa: pasto o visita, posti prenotati (#236). */
+  /**
+   * Riga di dettaglio della tappa: orario (se il cerchio mostra il segno o l'orario è un testo libero), pasto o
+   * categoria, posti prenotati (#236), fatta o saltata. Lo spostamento lo aggiunge la riga.
+   */
   protected itemMeta(item: TimelineItem): string {
+    this.i18n.currentLang();
     const meal = item.type === 'food' ? mealOf(item.raw as TripPlaceToEat) : null;
+    const category = item.type === 'activity' ? (item.raw as TripActivity).category : null;
     const people = item.type === 'food' ? (item.raw as TripPlaceToEat).bookedFor : null;
-    return joinMeta([
-      meal ? this.translate.instant(`trip.polls.meals.${meal}`) : this.translate.instant('trip.itinerary.visit'),
-      people ? this.translate.instant('live.guide.booked_for', { count: people }) : null
-    ]);
+    const kind = meal
+      ? this.translate.instant(`trip.polls.meals.${meal}`)
+      : category && category !== 'other'
+        ? this.translate.instant(`trip.plan.categories.${category}`)
+        : this.translate.instant('trip.itinerary.visit');
+    return stopMeta({
+      timeLabel: item.timeLabel,
+      timeInCircle: !item.isCompleted && !!circleTime(item.timeLabel),
+      kind,
+      booked: people ? this.translate.instant('live.guide.booked_for', { count: people }) : null,
+      status: item.isCompleted
+        ? this.translate.instant('live.guide.status.done')
+        : item.isSkipped ? this.translate.instant('live.guide.status.skipped') : null
+    });
+  }
+
+  protected toggleStop(item: TimelineItem): void {
+    const key = `${item.type}:${item.id}`;
+    this.openStop.update(open => (open === key ? null : key));
   }
 
   /** Spostamento verso la tappa: «870 m · ~14 min a piedi» o «12 km · con i mezzi». */
@@ -204,11 +231,6 @@ export class TripItineraryComponent {
 
   protected navUrl(name: string, address?: string): string {
     return getNavigationUrl(name, address);
-  }
-
-  /** Testo da cercare sulla mappa: l'indirizzo, o il nome se manca. */
-  protected locateQuery(item: TimelineItem): string {
-    return item.address?.trim() || item.name;
   }
 
   protected located(item: TimelineItem, coordinates: GeoPoint): void {

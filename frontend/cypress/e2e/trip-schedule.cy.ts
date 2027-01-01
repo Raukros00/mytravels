@@ -1,6 +1,7 @@
 import { uniq } from '../support/e2e';
 import { GROUPS, TRIPS } from '../support/users';
 import { shouldBeInSection } from '../support/trip-sections';
+import { itineraryStop, openStop } from '../support/trip-itinerary';
 
 /**
  * #101 Orari strutturati (startTime/endTime) e ordine delle tappe nella giornata (dayOrder).
@@ -31,10 +32,8 @@ function stopNames() {
     .invoke('map', (el: HTMLElement) => el.textContent!.trim());
 }
 
-/** Tappa per nome (nel titolo: l'avviso di sovrapposizione cita anche il nome delle altre tappe). */
-function stop(name: string) {
-  return cy.contains('.timeline-entry .timeline-name', name).closest('.timeline-entry');
-}
+/** Tappa per nome; `openStop` la apre con orario, frecce e azioni (#248). */
+const stop = itineraryStop;
 
 /**
  * Viaggio di 2 giorni con, nel giorno 1: Duomo 09:00–11:00, Pinacoteca (fascia "15.00-17.00" scritta a mano,
@@ -129,14 +128,14 @@ describe('Orari delle tappe – itinerario', () => {
 
   it('mostra le tappe in ordine di orario, con il pranzo nella sequenza e le tappe senza orario in fondo', () => {
     stopNames().should('deep.equal', ['Duomo', 'Trattoria', 'Pinacoteca', 'Giro libero']);
-    stop('Duomo').find('.timeline-time').should('have.text', '09:00–11:00');
-    stop('Pinacoteca').find('.timeline-time').should('have.text', '15:00–17:00');
-    stop('Trattoria').within(() => {
+    openStop('Duomo').find('.timeline-time').should('have.text', '09:00–11:00');
+    openStop('Pinacoteca').find('.timeline-time').should('have.text', '15:00–17:00');
+    openStop('Trattoria').within(() => {
       cy.get('.timeline-time').should('have.text', '12:30–14:00');
       cy.contains('.timeline-time-default', 'indicativo').should('be.visible');
     });
     // Testo libero non convertibile: mostrato com'è.
-    stop('Giro libero').find('.timeline-time').should('have.text', 'pomeriggio');
+    openStop('Giro libero').find('.timeline-time').should('have.text', 'pomeriggio');
     cy.get('.timeline-overlap').should('not.exist');
 
     // L'orario indicativo del pranzo non viene salvato.
@@ -146,7 +145,7 @@ describe('Orari delle tappe – itinerario', () => {
   });
 
   it('modifica gli orari dalla modale, con validazione e avviso di sovrapposizione', () => {
-    stop('Duomo').contains('button', 'Orario').click();
+    openStop('Duomo').contains('button', 'Orario').click();
     cy.dialog('Pianifica nel Giorno').within(() => {
       cy.get('#assign_start').should('have.value', '09:00');
       cy.get('#assign_end').should('have.value', '11:00');
@@ -175,7 +174,7 @@ describe('Orari delle tappe – itinerario', () => {
     stopNames().should('deep.equal', ['Duomo', 'Trattoria', 'Pinacoteca', 'Giro libero']);
 
     // Pranzo spostato alle 13:00–14:00: il Duomo (12:00–13:00) non si sovrappone più.
-    stop('Trattoria').contains('button', 'Orario').click();
+    openStop('Trattoria').contains('button', 'Orario').click();
     cy.dialog('Pianifica nel Giorno').within(() => {
       cy.contains('#assign_time_hint', 'indicativo del pasto (12:30–14:00)');
       cy.get('#assign_start').should('have.value', '');
@@ -185,7 +184,7 @@ describe('Orari delle tappe – itinerario', () => {
     });
     cy.toast('Locale aggiornato!').should('be.visible');
     cy.get('.timeline-overlap').should('not.exist');
-    stop('Trattoria').within(() => {
+    openStop('Trattoria').within(() => {
       cy.get('.timeline-time').should('have.text', '13:00–14:00');
       cy.get('.timeline-time-default').should('not.exist');
     });
@@ -195,7 +194,7 @@ describe('Orari delle tappe – itinerario', () => {
   });
 
   it('una nota libera senza orari resta come testo; togliere gli orari li azzera', () => {
-    stop('Pinacoteca').contains('button', 'Orario').click();
+    openStop('Pinacoteca').contains('button', 'Orario').click();
     cy.dialog('Pianifica nel Giorno').within(() => {
       cy.get('#assign_start').should('have.value', '15:00');
       cy.get('#assign_note').should('have.value', '');
@@ -208,17 +207,17 @@ describe('Orari delle tappe – itinerario', () => {
       expect(t.activities.find((a: any) => a.name === 'Pinacoteca'))
         .to.include({ startTime: null, endTime: null, timeSlot: 'dopo pranzo' });
     });
-    stop('Pinacoteca').find('.timeline-time').should('have.text', 'dopo pranzo');
+    openStop('Pinacoteca').find('.timeline-time').should('have.text', 'dopo pranzo');
     // Senza orario né ordine scelto: in fondo.
     stopNames().should('deep.equal', ['Duomo', 'Trattoria', 'Giro libero', 'Pinacoteca']);
   });
 
   it('riordina con le frecce, salva l\'ordine con una sola richiesta e lo mantiene dopo il ricaricamento', () => {
     cy.intercept('PUT', `/api/v1/trips/${trip.id}/days/1/order`).as('order');
-    stop('Duomo').find('button[aria-label="Sposta prima: Duomo"]').should('be.disabled');
-    stop('Giro libero').find('button[aria-label="Sposta dopo: Giro libero"]').should('be.disabled');
+    openStop('Duomo').find('button[aria-label="Sposta prima: Duomo"]').should('be.disabled');
+    openStop('Giro libero').find('button[aria-label="Sposta dopo: Giro libero"]').should('be.disabled');
 
-    stop('Pinacoteca').find('button[aria-label="Sposta prima: Pinacoteca"]').click();
+    openStop('Pinacoteca').find('button[aria-label="Sposta prima: Pinacoteca"]').click();
     stopNames().should('deep.equal', ['Duomo', 'Pinacoteca', 'Trattoria', 'Giro libero']);
     cy.wait('@order').then(({ request, response }) => {
       expect(response!.statusCode).to.eq(200);
@@ -237,7 +236,7 @@ describe('Orari delle tappe – itinerario', () => {
   });
 
   it('una tappa con orario aggiunta dopo il riordino si inserisce in base all\'orario', () => {
-    stop('Giro libero').find('button[aria-label="Sposta prima: Giro libero"]').click();
+    openStop('Giro libero').find('button[aria-label="Sposta prima: Giro libero"]').click();
     stopNames().should('deep.equal', ['Duomo', 'Trattoria', 'Giro libero', 'Pinacoteca']);
     cy.apiUntil('admin', `/api/v1/trips/${trip.id}`, t => {
       expect(t.activities.find((a: any) => a.name === 'Pinacoteca').dayOrder).to.eq(3);
@@ -262,7 +261,7 @@ describe('Orari delle tappe – itinerario', () => {
 
   it('se il salvataggio dell\'ordine fallisce, l\'ordine torna com\'era con un avviso', () => {
     cy.intercept('PUT', `/api/v1/trips/${trip.id}/days/1/order`, { statusCode: 503, body: {} }).as('order');
-    stop('Trattoria').find('button[aria-label="Sposta dopo: Trattoria"]').click();
+    openStop('Trattoria').find('button[aria-label="Sposta dopo: Trattoria"]').click();
     cy.wait('@order');
     cy.toast('Non è stato possibile salvare l\'ordine delle tappe').should('be.visible');
     stopNames().should('deep.equal', ['Duomo', 'Trattoria', 'Pinacoteca', 'Giro libero']);
@@ -279,22 +278,22 @@ describe('Orari delle tappe – mobile', () => {
     createDayTrip().then(trip => {
       visitItinerary(trip);
       cy.get('.timeline-drag-handle').should('not.be.visible');
-      stop('Trattoria').find('button[aria-label="Sposta dopo: Trattoria"]').should('be.visible').then($btn => {
+      openStop('Trattoria').find('button[aria-label="Sposta dopo: Trattoria"]').should('be.visible').then($btn => {
         const r = $btn[0].getBoundingClientRect();
-        expect(r.width, 'area di tocco').to.be.at.least(36);
-        expect(r.height, 'area di tocco').to.be.at.least(36);
+        expect(r.width, 'area di tocco').to.be.at.least(44);
+        expect(r.height, 'area di tocco').to.be.at.least(44);
       });
-      stop('Trattoria').find('button[aria-label="Sposta dopo: Trattoria"]').click();
+      openStop('Trattoria').find('button[aria-label="Sposta dopo: Trattoria"]').click();
       stopNames().should('deep.equal', ['Duomo', 'Pinacoteca', 'Trattoria', 'Giro libero']);
 
-      stop('Giro libero').contains('button', 'Orario').click();
+      openStop('Giro libero').contains('button', 'Orario').click();
       cy.dialog('Pianifica nel Giorno').within(() => {
         cy.get('#assign_start').should('be.visible').type('08:00');
         cy.get('#assign_end').should('be.visible').type('08:30');
         cy.contains('button', 'Conferma').click();
       });
       cy.toast('Attrazione aggiornata!').should('be.visible');
-      stop('Giro libero').find('.timeline-time').should('have.text', '08:00–08:30');
+      openStop('Giro libero').find('.timeline-time').should('have.text', '08:00–08:30');
       // Con l'orario cambiato la tappa si riposiziona in base all'orario.
       stopNames().should('deep.equal', ['Giro libero', 'Duomo', 'Pinacoteca', 'Trattoria']);
     });

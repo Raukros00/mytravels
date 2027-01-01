@@ -125,6 +125,36 @@ export function startMinutes(timeLabel: string | null | undefined): number | nul
   return match ? toMinutes(`${match[1]}:${match[2]}`) : null;
 }
 
+/** Orario nel cerchio della tappa: l'inizio («10:00–12:30» → «10:00»), null se non è un orario. */
+export function circleTime(timeLabel: string | null | undefined): string | null {
+  return /^(\d{2}:\d{2})/.exec(timeLabel ?? '')?.[1] ?? null;
+}
+
+export interface StopMetaInput {
+  timeLabel?: string | null;
+  /** Il cerchio mostra già l'orario (tappa da fare con un orario). */
+  timeInCircle: boolean;
+  /** Pasto o categoria («Pranzo», «Museo»). */
+  kind: string;
+  /** «prenotato per 4» (#236). */
+  booked?: string | null;
+  /** «Fatta» / «Saltata». */
+  status?: string | null;
+}
+
+/**
+ * Riga di dettaglio della tappa, come nel design: «Pranzo · prenotato per 4», «11:00 · Monumento · Fatta»
+ * (fatta: il cerchio mostra il segno, l'orario passa qui), «pomeriggio · Visita» (testo libero).
+ */
+export function stopMeta(input: StopMetaInput): string {
+  const label = input.timeLabel?.trim() || null;
+  const time = input.timeInCircle ? null : circleTime(label) ?? label;
+  return [time, input.kind, input.booked, input.status]
+    .filter((p): p is string => !!p && !!p.trim())
+    .map(p => p.trim())
+    .join(' · ');
+}
+
 /** Voti «da decidere» di un giorno: pasti e sondaggi aperti o in pareggio (i decisi sono già tappe). */
 export function pendingDayPolls(polls: readonly TripPoll[], day: number): TripPoll[] {
   return polls
