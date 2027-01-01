@@ -49,10 +49,27 @@ export interface TripPoll {
   pendingVoters: string[];
   /** Il voto dell'utente; null = non ha votato («voti che aspettano te»). */
   myOptionId: string | null;
+  /** Ultimo «Ricordaglielo». */
+  lastReminderAt?: string | null;
 }
 
 export interface TripPollList {
   polls: TripPoll[];
   /** Voti aperti in cui l'utente non ha ancora votato. */
   waitingForMe: number;
+}
+
+/** Nuovo voto del pasto: giorno, pasto, orario della tappa, scadenza facoltativa (default: regole del viaggio). */
+export interface CreateMealPollRequest {
+  kind: 'meal';
+  day: number;
+  meal: string;
+  startTime?: string | null;
+  deadline?: string | null;
+  options: { placeId: string }[];
+}
+
+export interface PollRemindResponse {
+  sent: number;
+  lastReminderAt: string | null;
 }

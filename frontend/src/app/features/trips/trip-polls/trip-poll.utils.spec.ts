@@ -7,7 +7,8 @@ import {
   localTime,
   optionName,
   pendingMealPolls,
-  pollTime
+  pollTime,
+  upsertPoll
 } from './trip-poll.utils';
 
 const option = (id: string, extra: Partial<TripPollOption> = {}): TripPollOption => ({
@@ -100,5 +101,11 @@ describe('trip-poll.utils', () => {
   it('optionName: il posto proposto o il testo del sondaggio', () => {
     expect(optionName({ placeName: 'Taberna', label: null })).toBe('Taberna');
     expect(optionName({ placeName: null, label: 'Sintra' })).toBe('Sintra');
+  });
+
+  it('upsertPoll sostituisce o aggiunge in fondo', () => {
+    const list = [poll('a'), poll('b')];
+    expect(upsertPoll(list, poll('b', { title: 'X' })).map(p => p.title)).toEqual([null, 'X']);
+    expect(upsertPoll(list, poll('c')).map(p => p.id)).toEqual(['a', 'b', 'c']);
   });
 });

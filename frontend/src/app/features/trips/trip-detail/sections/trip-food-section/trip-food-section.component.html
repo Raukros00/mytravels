@@ -34,7 +34,7 @@
       [meta]="card.meta"
       [people]="people()"
       [currentUserId]="currentUserId()"
-      [busy]="pollBusy().has(card.poll.id)"
+      [busy]="pollBusy()(card.poll.id)"
       (vote)="vote(card.poll.id, $event)"
       (withdraw)="vote(card.poll.id, null)"
       (remind)="remind(card.poll.id)"

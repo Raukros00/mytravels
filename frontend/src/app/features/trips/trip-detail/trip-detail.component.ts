@@ -122,7 +122,8 @@ import {
 } from './components/trip-add-sheet/trip-add-sheet.component';
 import { TripMenuSheetComponent } from './components/trip-menu-sheet/trip-menu-sheet.component';
 import { TripTodayCoverComponent } from './components/trip-today-cover/trip-today-cover.component';
-import { TripGroupSectionComponent } from './components/trip-group-section/trip-group-section.component';
+import { TripCrewSectionComponent } from './sections/trip-crew-section/trip-crew-section.component';
+import { TripTeamStore } from './data-access/trip-team.store';
 import { TripPollsStore } from '../trip-polls/data-access/trip-polls.store';
 import {
   MOBILE_BAR_SECTIONS,
@@ -168,7 +169,7 @@ import {
     TripAddSheetComponent,
     TripMenuSheetComponent,
     TripTodayCoverComponent,
-    TripGroupSectionComponent,
+    TripCrewSectionComponent,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './trip-detail.component.html',
@@ -350,6 +351,9 @@ export class TripDetailComponent {
   protected readonly isTransfersModalOpen = signal(false);
   protected readonly isAccommodationModalOpen = signal(false);
   protected readonly isExpenseModalOpen = signal(false);
+  private readonly team = inject(TripTeamStore);
+  /** Regola del viaggio per le spese nuove (#234); senza regole caricate, in parti uguali come prima. */
+  protected readonly splitEqually = computed(() => this.team.rules()?.splitEqually ?? true);
   protected readonly editingExpense = signal<TripExpense | null>(null);
   /** Tappa di cui è aperto il pannello "Sposta" (#112). */
   protected readonly movingStop = signal<StopRef | null>(null);
@@ -887,6 +891,9 @@ export class TripDetailComponent {
 
   // Expense actions
   protected openExpenseModal(expense: TripExpense | null = null): void {
+    // #234 «Dividi le spese in parti uguali»: la regola del viaggio decide come parte una spesa nuova.
+    const t = this.trip();
+    if (t && !expense) this.team.loadRules(t.id);
     this.editingExpense.set(expense);
     this.isExpenseModalOpen.set(true);
   }
