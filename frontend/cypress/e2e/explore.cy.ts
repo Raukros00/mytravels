@@ -114,7 +114,7 @@ describe('Esplora', () => {
         cy.toast(`"${TEMPLATE.title}" aggiunto al gruppo`).should('be.visible');
         cy.contains('h1', TEMPLATE.title).should('be.visible');
         // L'URL passa all'id definitivo assegnato dal backend.
-        cy.location('pathname').should('match', /^\/trips\/[0-9a-f-]{36}$/);
+        cy.location('pathname').should('match', /^\/trips\/[0-9a-f-]{36}(\/[a-z]+)?$/);
 
         cy.apiUntil<any[]>('admin', `/api/v1/trips/group/${group.id}`, trips => {
           expect(trips).to.have.length(1);

@@ -124,7 +124,7 @@ describe('Profilo: eliminazione dell\'account (#121)', () => {
                 cy.login(stayer);
                 cy.visit(`/trips/${trip.id}`);
                 openSection('Spese');
-                cy.contains('Utente eliminato ha pagato').should('be.visible');
+                cy.contains('pagato da Utente eliminato').should('be.visible');
               });
           });
         });

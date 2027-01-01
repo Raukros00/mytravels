@@ -78,7 +78,7 @@ describe('Itinerario (#231)', () => {
 
   it('la giornata: riepilogo, tappe fatte, dettagli, spostamenti e la cena da decidere in fondo', () => {
     openItinerary(trip);
-    cy.get('[data-cy="itinerary-summary"]').should('contain.text', '3 tappe · 1 fatta').and('match', /km a piedi/);
+    cy.get('[data-cy="itinerary-summary"]').should('contain.text', '3 tappe · 1 fatta').invoke('text').should('match', /km a piedi/);
     stop('Castelo').should('have.class', 'timeline-entry--completed').and('contain.text', 'Fatta');
     stop('Taberna').should('contain.text', 'Pranzo').and('contain.text', 'prenotato per 2');
     stop('Miradouro').find('[data-cy="itinerary-leg"]').should('contain.text', 'a piedi');

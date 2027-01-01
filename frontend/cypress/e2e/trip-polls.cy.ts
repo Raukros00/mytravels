@@ -1,5 +1,5 @@
 import { moveProposalClock, resetProposalClock } from '../support/proposals';
-import { expectNoPush, rawPushes, receivedPushes, resetPushPreferences, subscribeDevice } from '../support/push';
+import { expectNoPush, receivedPushes, resetPushPreferences, subscribeDevice } from '../support/push';
 import { addPlace, expectError, expectHidden, inDays, parallel, rawApi, tripWith } from '../support/trip-api';
 import { USERS } from '../support/users';
 
@@ -304,13 +304,18 @@ describe('API – voti sui posti del pasto e sondaggi del viaggio (#235)', () =>
 
                   // Alla scadenza: «ha vinto …» a tutti.
                   moveProposalClock(4 * 3600);
-                  runPollJob().its('closed').should('eq', 1);
+                  // Il job chiude anche i voti scaduti lasciati da altre spec: conta che ci sia questo.
+                  runPollJob().its('closed').should('be.gte', 1);
+                  cy.api('admin', 'GET', `${polls(t.tripId)}/${poll.id}`).its('status').should('eq', 'decided');
+                  // Sofia è anche in viaggi di altre spec: lo stesso passaggio del job chiude i loro voti scaduti,
+                  // quindi si guardano solo i messaggi di questo voto.
                   receivedPushes(sofia, 2).then(list => {
-                    expect(list[1].payload.notification.body).to.eq('«Cena di stasera»: ha vinto Taberna da Rua das Flores 🎉');
-                    expect(list[1].payload.notification.tag).to.eq(tag);
+                    const ours = list.filter(p => p.payload.notification.tag === tag);
+                    expect(ours.map(p => p.payload.notification.body)).to.include('«Cena di stasera»: ha vinto Taberna da Rua das Flores 🎉');
                   });
                   cy.wait(1000);
-                  rawPushes(sofia).should('have.length', 2);
+                  receivedPushes(sofia, 2).then(list =>
+                    expect(list.filter(p => p.payload.notification.tag === tag), 'nuovo voto e chiusura, una volta sola').to.have.length(2));
                 });
               });
             });

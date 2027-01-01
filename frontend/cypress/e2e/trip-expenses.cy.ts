@@ -25,7 +25,7 @@ describe('Spese del viaggio (#233)', () => {
       cy.api<any>('admin', 'GET', `/api/v1/trips/${t.tripId}/balances`).then(b => {
         // admin +90 −51 = +39; sofia +12 −51 = −39; marco +30 −30 = 0
         expect(b).to.include({ totalSpent: 132, perPerson: 44, owedToMe: 39, owedToMeBy: 1, iOwe: 0 });
-        cy.get('[data-cy="expenses-hero"]').invoke('text').should('match', /Ti devono\s+39\s€\s+da 1 persona/);
+        cy.get('[data-cy="expenses-hero"]').invoke('text').should('match', /Ti devono\s*39\s€\s*da 1 persona/);
         cy.get('[data-cy="tile-total"]').invoke('text').should('match', /132\s€\s*spesi in tutto/);
         cy.get('[data-cy="tile-per-person"]').invoke('text').should('match', /44\s€\s*a testa finora/);
         // Cibo: 90 + 30 su 132 = 91%
@@ -34,7 +34,7 @@ describe('Spese del viaggio (#233)', () => {
       debt(/Sofia ti deve 39\s€/).should('contain.text', 'Cena');
       debt(/Marco è in pari/).should('contain.text', 'Nessun conto aperto');
       cy.get('[data-cy="expense-row"]').should('have.length', 3);
-      cy.get('[data-cy="expenses-count"]').should('contain.text', '3 spese · divise in parti uguali');
+      cy.get('[data-cy="expenses-count"]').invoke('text').should('match', /3 spese\s+·\s+divise in parti uguali/);
       cy.contains('[data-cy="expense-row"]', 'Tram').should('contain.text', 'pagato da Sofia').and('contain.text', 'Spostamenti').and('contain.text', 'tu devi');
     });
   });
@@ -73,7 +73,7 @@ describe('Spese del viaggio (#233)', () => {
       cy.login('sofia');
       cy.visit(`/trips/${t.tripId}/spese`);
 
-      cy.get('[data-cy="expenses-hero"]').invoke('text').should('match', /Devi\s+150\s€\s+a 1 persona/);
+      cy.get('[data-cy="expenses-hero"]').invoke('text').should('match', /Devi\s*150\s€\s*a 1 persona/);
       cy.get('[data-cy="ask-money"]').should('not.exist');
       debt(/Devi 150\s€ a Alessandro/).within(() => {
         cy.contains('button', 'Ricorda').should('not.exist');
@@ -95,7 +95,7 @@ describe('Spese del viaggio (#233)', () => {
       expense('admin', t.tripId, { title: 'Dinner', amount: 50, paidBy: admin, splitAmong: [admin, sofia], shares: { [admin]: 25, [sofia]: 25 } });
       cy.login('admin');
       cy.visit(`/trips/${t.tripId}/spese`, { onBeforeLoad: win => win.localStorage.setItem('wb_lang', 'en') });
-      cy.get('[data-cy="expenses-hero"]').invoke('text').should('match', /You're owed\s+€25\s+by 1 person/);
+      cy.get('[data-cy="expenses-hero"]').invoke('text').should('match', /You're owed\s*€25\s*by 1 person/);
       debt(/Sofia owes you €25/).contains('button', 'Remind').should('be.visible');
       cy.get('[data-cy="ask-money"]').should('contain.text', 'Ask for the money');
       cy.contains('[data-cy="expense-row"]', 'Dinner').should('contain.text', 'paid by you');

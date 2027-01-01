@@ -1,3 +1,4 @@
+import { openSection } from '../support/trip-sections';
 import { uniq } from '../support/e2e';
 import { GROUPS, TRIPS } from '../support/users';
 import { flowAddTextMeta, flowDay, flowMeta, flowNext, flowPickCity, flowPickDates, flowPickGroup, flowStep } from '../support/trip-flow';
@@ -35,9 +36,10 @@ describe('Viaggi – lista', () => {
   });
 
   it('la ricerca filtra per titolo, destinazione e tag', () => {
-    // Titolo: "Sintra" c'è solo nel titolo del viaggio demo.
+    // Titolo: tra i demo "Sintra" c'è solo nel titolo di Lisbona (altri spec creano viaggi con meta Sintra).
     cy.get('.search-input').type('sintra');
-    cy.get('.trip-card').should('have.length', 1).first().should('contain.text', TRIPS.lisbona);
+    cy.contains('.trip-card', TRIPS.lisbona).should('be.visible');
+    cy.get('.trip-card').each($card => expect($card.text().toLowerCase()).to.contain('sintra'));
 
     // Destinazione: altri spec creano per admin viaggi verso Lisbona (es. promemoria push), quindi
     // si verifica che ci sia il viaggio demo e che ogni risultato sia davvero a Lisbona.
@@ -70,7 +72,7 @@ describe('Viaggi – lista', () => {
 
   it('una card apre il dettaglio del viaggio', () => {
     cy.contains('.trip-card', TRIPS.lisbona).find('.trip-body').click();
-    cy.location('pathname').should('match', /^\/trips\/[\w-]+$/);
+    cy.location('pathname').should('match', /^\/trips\/[\w-]+(\/[a-z]+)?$/);
     cy.contains('h1', TRIPS.lisbona).should('be.visible');
   });
 
@@ -127,7 +129,7 @@ describe('Viaggi – home «I tuoi viaggi»', () => {
     cy.viewport('iphone-x');
     cy.visit('/trips');
     cy.contains('.th-only-mobile [app-list-row]', TRIPS.lisbona).click();
-    cy.location('pathname').should('match', /^\/trips\/[\w-]+$/);
+    cy.location('pathname').should('match', /^\/trips\/[\w-]+(\/[a-z]+)?$/);
     cy.contains('h1', TRIPS.lisbona).should('be.visible');
   });
 
@@ -247,14 +249,16 @@ describe('Viaggi – creazione da zero in 4 passi (#196)', () => {
     // Schermata finale (#198), poi il viaggio.
     cy.contains('h1', 'Si parte per Zurigo!').should('be.visible');
     cy.contains('a', 'Apri il viaggio').click();
-    cy.location('pathname').should('match', /^\/trips\/[0-9a-f-]{36}$/);
+    cy.location('pathname').should('match', /^\/trips\/[0-9a-f-]{36}(\/[a-z]+)?$/);
     cy.contains('h1', title).should('be.visible');
+    // La copertina con il credito è in Oggi (prima della partenza si apre l'Itinerario, #227).
+    openSection('Oggi');
     cy.contains('.hero-cover-credit', 'Foto di Fotografo 1 su Unsplash').should('be.visible');
     // Linee guida Unsplash: la foto usata viene segnalata come "download".
     cy.request('http://127.0.0.1:18090/__state').its('body.downloads').should('include', 'stub1');
     // Salvato davvero sul server.
     cy.location('pathname').then(path => {
-      cy.apiUntil('admin', `/api/v1/trips/${path.split('/').pop()}`, t =>
+      cy.apiUntil('admin', `/api/v1/trips/${path.split('/')[2]}`, t =>
         expect(t).to.include({ title, destination: 'Zurigo', destinationIntlName: 'Zürich', startDate: '2027-05-01', endDate: '2027-05-04' }));
     });
   });

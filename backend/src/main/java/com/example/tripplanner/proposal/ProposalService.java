@@ -27,6 +27,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.time.Duration;
 import java.time.Instant;
+import java.time.temporal.ChronoUnit;
 import java.time.OffsetDateTime;
 import java.time.format.DateTimeParseException;
 import java.util.ArrayList;
@@ -93,8 +94,9 @@ public class ProposalService {
         this.em = em;
     }
 
+    /** Ora ai microsecondi, come la salva Postgres: la risposta che chiude e le letture dopo danno lo stesso istante. */
     Instant now() {
-        return clock.instant();
+        return clock.instant().truncatedTo(ChronoUnit.MICROS);
     }
 
     /** Stato caricato sotto lock (o in sola lettura per la vista). */

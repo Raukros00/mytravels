@@ -167,7 +167,9 @@ describe('Punto di partenza – itinerario', () => {
     createTrip().then(trip => {
       cy.api('admin', 'PUT', `/api/v1/trips/${trip.id}/days/3/start`, { name: 'Aeroporto di Trapani', travelMode: 'driving' });
       openItinerary(trip);
-      cy.get('button[aria-label="Modifica viaggio"]').click();
+      // Dal menu della testata (#227): in Itinerario non c'è la foto con «Modifica viaggio» di Oggi.
+      cy.get('button[aria-label="Menu del viaggio"]').click();
+      cy.get('[role="dialog"]').contains('button', 'Modifica il viaggio').click();
       cy.dialog('Modifica viaggio').within(() => {
         cy.get('#edit_end').clear().type('2030-11-05');
         cy.get('[data-cy="edit-stops-outside"]').should('contain', 'Partenza: Aeroporto di Trapani');

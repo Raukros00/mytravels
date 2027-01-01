@@ -140,6 +140,8 @@ describe('Mappa delle tappe (#228)', () => {
   it('su telefono la mappa resta nello schermo e la pagina non scorre in orizzontale', () => {
     cy.viewport('iphone-x');
     openAt(trip, 'oggi');
+    // Su telefono la mappa è sotto «Adesso»: si carica quando entra nello schermo (@defer on viewport).
+    cy.get('.today-map').scrollIntoView();
     map().scrollIntoView().should('be.visible').then($m => {
       const r = $m[0].getBoundingClientRect();
       const width = $m[0].ownerDocument.documentElement.clientWidth;

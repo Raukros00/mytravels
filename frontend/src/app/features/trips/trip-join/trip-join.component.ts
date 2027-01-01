@@ -155,8 +155,15 @@ export class TripJoinComponent {
           this.router.navigate(['/trips', res.tripId]);
           return;
         }
-        this.preview.set({ ...p, requestStatus: 'pending' });
+        const sent: TripCodePreview = { ...p, requestStatus: 'pending' };
+        this.preview.set(sent);
         this.status.set('sent');
+        // Il browser conserva lo stato della navigazione anche ricaricando: va aggiornato, altrimenti
+        // dopo un ricaricamento si rivedrebbe l'anteprima di prima, senza la richiesta.
+        const state = (history.state ?? {}) as NavState;
+        if (state.tripCode?.code === this.routeCode()) {
+          history.replaceState({ ...state, tripCode: { code: this.routeCode(), preview: sent } }, '');
+        }
         this.focusTitle();
       },
       error: err => {
