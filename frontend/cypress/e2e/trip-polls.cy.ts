@@ -309,10 +309,15 @@ describe('API – voti sui posti del pasto e sondaggi del viaggio (#235)', () =>
                   cy.api('admin', 'GET', `${polls(t.tripId)}/${poll.id}`).its('status').should('eq', 'decided');
                   // Sofia è anche in viaggi di altre spec: lo stesso passaggio del job chiude i loro voti scaduti,
                   // quindi si guardano solo i messaggi di questo voto.
-                  receivedPushes(sofia, 2).then(list => {
-                    const ours = list.filter(p => p.payload.notification.tag === tag);
-                    expect(ours.map(p => p.payload.notification.body)).to.include('«Cena di stasera»: ha vinto Taberna da Rua das Flores 🎉');
-                  });
+                  const won = '«Cena di stasera»: ha vinto Taberna da Rua das Flores 🎉';
+                  const waitWon = (attempt = 0): void => {
+                    receivedPushes(sofia, 2).then(list => {
+                      const bodies = list.filter(p => p.payload.notification.tag === tag).map(p => p.payload.notification.body);
+                      if (!bodies.includes(won) && attempt < 40) cy.wait(250).then(() => waitWon(attempt + 1));
+                      else expect(bodies).to.include(won);
+                    });
+                  };
+                  waitWon();
                   cy.wait(1000);
                   receivedPushes(sofia, 2).then(list =>
                     expect(list.filter(p => p.payload.notification.tag === tag), 'nuovo voto e chiusura, una volta sola').to.have.length(2));
