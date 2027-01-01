@@ -241,3 +241,20 @@
   .now-time { font-size: 88px; line-height: 74px; }
   .now-hero { padding: 26px 28px 24px; }
 }
+
+/*
+ * Su telefono «Adesso» è una fascia paprika attaccata sotto la testata del viaggio, a tutta larghezza e con gli
+ * angoli arrotondati solo in basso, come la schermata «Si parte per…» (F_Crea_Fatto). I contenitori di mezzo
+ * diventano trasparenti per poterla mettere in cima; gli altri blocchi tengono il loro ordine.
+ */
+@media (max-width: 767.98px) {
+  .today-grid, .today-lead { display: contents; }
+  .today-lead > * { order: 1; }
+  .today-lead > .live-now { order: -1; margin-top: calc(-1 * var(--space-2)); }
+  .now-hero {
+    /* 16 px = margine laterale della pagina (.app-container). */
+    margin-inline: calc(-1 * var(--space-4));
+    padding: 24px calc(var(--space-4) + 6px) 24px;
+    border-radius: 0 0 var(--radius-superficie) var(--radius-superficie);
+  }
+}
