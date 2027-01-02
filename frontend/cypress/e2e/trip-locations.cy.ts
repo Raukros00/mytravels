@@ -1,6 +1,7 @@
 import { uniq } from '../support/e2e';
 import { GROUPS } from '../support/users';
 import { openSection } from '../support/trip-sections';
+import { editLogistics } from '../support/trip-plan';
 
 /**
  * #102 Coordinate di attività, ristoranti e alloggio: autocompletamento (stesso componente e stesso endpoint
@@ -210,8 +211,7 @@ describe('Posizioni – alloggio', () => {
 
   function openAccommodation() {
     openSection('Piano');
-    cy.contains('.filter-pill-btn', 'Alloggio').click();
-    cy.contains('.sub-section-title', 'Struttura & Prenotazione').parent().find('button').click();
+    editLogistics('hotel');
     return cy.dialog('Dettagli Alloggio & Hotel');
   }
 

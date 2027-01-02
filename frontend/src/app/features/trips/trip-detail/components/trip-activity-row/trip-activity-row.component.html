@@ -1,0 +1,79 @@
+<article class="tar" [class.tar--open]="expanded()" data-cy="activity-row">
+  <button type="button" class="tar__head" [attr.aria-expanded]="expanded()" [attr.aria-controls]="panelId()" (click)="toggle.emit()">
+    <span class="tar__disc" aria-hidden="true"><span class="material-symbols-outlined">explore</span></span>
+    <span class="tar__text">
+      <span class="tar__name" data-cy="activity-name">{{ activity().name }}</span>
+      <span class="tar__line">
+        <app-tag kind="activity">{{ 'trip.plan.categories.' + activity().category | translate }}</app-tag>
+        <span class="tar__meta">
+          @if (area()) { <span>{{ area() }}</span> }
+          @if (activity().ticketsRequired) {
+            <span>{{ price() ? ('trip.plan.activity.ticket_price' | translate: { price: price() }) : ('trip.plan.activity.ticket' | translate) }}</span>
+          } @else {
+            <span>{{ 'trip.plan.activity.free' | translate }}</span>
+          }
+        </span>
+      </span>
+      @if (activity().assignedDay || activity().bookingRequired) {
+        <span class="tar__badges">
+          @if (activity().assignedDay) {
+            <app-tag kind="neutral" data-cy="activity-day">
+              <span class="material-symbols-outlined tar__badge-icon" aria-hidden="true">calendar_today</span>
+              {{ 'trip.plan.activity.day' | translate: { day: activity().assignedDay } }}@if (time()) { · {{ time() }} }
+            </app-tag>
+          }
+          @if (activity().bookingRequired) {
+            <app-tag kind="now">{{ 'trip.plan.activity.booking' | translate }}</app-tag>
+          }
+        </span>
+      }
+    </span>
+    <span class="material-symbols-outlined tar__chevron" aria-hidden="true">{{ expanded() ? 'expand_less' : 'expand_more' }}</span>
+  </button>
+
+  @if (expanded()) {
+    <div class="tar__panel" [id]="panelId()">
+      @if (activity().address) {
+        <p class="tar__detail"><span class="material-symbols-outlined" aria-hidden="true">location_on</span>{{ activity().address }}</p>
+      }
+      @if (activity().openingHours) {
+        <p class="tar__detail"><span class="material-symbols-outlined" aria-hidden="true">schedule</span>{{ activity().openingHours }}</p>
+      }
+      @if (activity().closingDays) {
+        <p class="tar__detail"><span class="material-symbols-outlined" aria-hidden="true">event_busy</span>{{ 'trip.plan.activity.closed' | translate: { days: activity().closingDays } }}</p>
+      }
+      @if (activity().bookingUrl) {
+        <p class="tar__detail">
+          <span class="material-symbols-outlined" aria-hidden="true">link</span>
+          <a class="tar__link" [href]="activity().bookingUrl" target="_blank" rel="noopener">{{ 'trip.plan.activity.booking_link' | translate }}</a>
+        </p>
+      }
+      @if (activity().notes) {
+        <p class="tar__detail tar__notes">{{ activity().notes }}</p>
+      }
+
+      <div class="tar__actions">
+        <button app-button variant="secondary" size="s" type="button" (click)="assign.emit()" data-cy="activity-assign">
+          <span class="material-symbols-outlined" aria-hidden="true">calendar_add_on</span>
+          {{ activity().assignedDay ? ('trip.plan.activity.change_day' | translate: { day: activity().assignedDay }) : ('trip.plan.activity.plan' | translate) }}
+        </button>
+        @if (navigationUrl()) {
+          <a app-button variant="secondary" size="s" [href]="navigationUrl()" target="_blank" rel="noopener">
+            <span class="material-symbols-outlined" aria-hidden="true">directions</span>
+            {{ 'trip.plan.activity.directions' | translate }}
+          </a>
+        }
+        <button app-button variant="text" size="s" type="button" (click)="edit.emit()"
+          [attr.aria-label]="'trip.plan.activity.edit_label' | translate: { name: activity().name }">
+          <span class="material-symbols-outlined" aria-hidden="true">edit</span>
+          {{ 'trip.plan.activity.edit' | translate }}
+        </button>
+        <button app-button variant="text" size="s" [danger]="true" type="button" (click)="remove.emit()"
+          [attr.aria-label]="'trip.plan.activity.delete_label' | translate: { name: activity().name }">
+          <span class="material-symbols-outlined" aria-hidden="true">delete</span>
+          {{ 'trip.plan.activity.delete' | translate }}
+        </button>
+      </div>
+    </div>
+  }
+</article>

@@ -1,6 +1,7 @@
 import { uniq } from '../support/e2e';
 import { GROUPS } from '../support/users';
-import { openSection } from '../support/trip-sections';
+import { openSection, openSectionFromMenu } from '../support/trip-sections';
+import { activityNames } from '../support/trip-plan';
 
 /**
  * #183 "Suggerisci cosa visitare": luoghi reali attorno alla destinazione (Wikipedia finta in e2e/api-stubs.py,
@@ -120,7 +121,11 @@ describe('Suggerimenti – interfaccia', () => {
         cy.contains('button', 'Aggiungi 2 attività').click();
       });
       cy.toast('2 attività aggiunte al viaggio!').should('be.visible');
-      cy.contains('.item-feed-title', 'Mozia').should('be.visible');
+      // Aggiunte tra le cose da pianificare (senza giorno).
+      cy.get('[data-cy="plan-to-plan"]').within(() => {
+        activityNames().should('have.length', 2);
+        cy.contains('[data-cy="activity-name"]', 'Mozia').should('be.visible');
+      });
       cy.apiUntil('admin', `/api/v1/trips/${trip.id}`, t => {
         const names = t.activities.map((a: any) => a.name).sort();
         expect(names).to.deep.eq(['Cantine Florio', 'Mozia']);
@@ -145,14 +150,15 @@ describe('Suggerimenti – interfaccia', () => {
     cy.viewport('iphone-x');
     createTrip({ destinationLat: null, destinationLng: null }).then(trip => {
       cy.visit(`/trips/${trip.id}`);
-      openSection('Piano');
+      // Su telefono Piano è nel menu della testata.
+      openSectionFromMenu('Piano');
       cy.contains('button', 'Suggerisci cosa visitare').click();
       cy.contains('[role="status"]', 'serve una destinazione scelta dall\'elenco delle città').should('be.visible');
       cy.contains('button', 'Annulla').click();
     });
     createTrip({ destinationLat: 37.84, destinationLng: 12.44 }).then(trip => {
       cy.visit(`/trips/${trip.id}`);
-      openSection('Piano');
+      openSectionFromMenu('Piano');
       cy.contains('button', 'Suggerisci cosa visitare').click();
       cy.get('.sugg-item').should('have.length.greaterThan', 0);
       cy.document().then(doc => {

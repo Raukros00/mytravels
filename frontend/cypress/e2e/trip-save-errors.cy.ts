@@ -2,6 +2,7 @@ import { uniq } from '../support/e2e';
 import { GROUPS } from '../support/users';
 import { flowAddTextMeta, flowDay, flowMeta, flowNext, flowPickDates, flowPickGroup, flowStep } from '../support/trip-flow';
 import { openSection } from '../support/trip-sections';
+import { activityRow, addActivityButton, editLogistics, openActivityRow, planHotel } from '../support/trip-plan';
 
 /**
  * Salvataggi dei viaggi quando il backend risponde con un errore (simulato con cy.intercept):
@@ -15,7 +16,7 @@ function savedTrip(id: string, assert: (trip: any) => void) {
 }
 
 function addActivity(name: string) {
-  cy.contains('button', 'Aggiungi Attrazione o Esperienza').click();
+  addActivityButton().click();
   cy.dialog('Aggiungi Attrazione').within(() => {
     cy.get('#act_name').type(name);
     cy.contains('button', 'Salva Attrazione').click();
@@ -128,8 +129,8 @@ describe('Viaggi – modifiche con errori del server', () => {
     addActivity('Mole Antonelliana');
     cy.wait('@addActivity');
     cy.toast('Non è stato possibile aggiungere l\'attrazione "Mole Antonelliana"').should('be.visible');
-    cy.contains('.item-feed-title', 'Mole Antonelliana').should('not.exist');
-    cy.contains('Nessuna attrazione trovata').should('be.visible');
+    cy.contains('[data-cy="activity-name"]', 'Mole Antonelliana').should('not.exist');
+    cy.get('[data-cy="plan-empty"]').should('contain.text', 'Nessuna cosa da vedere');
     cy.contains('.toast-item', 'aggiunta!').should('not.exist');
   });
 
@@ -137,14 +138,14 @@ describe('Viaggi – modifiche con errori del server', () => {
     cy.api('admin', 'POST', `/api/v1/trips/${tripId}/activities`, { name: 'Museo del Cinema', category: 'museum' });
     cy.reload();
     openSection('Piano');
-    cy.contains('.item-feed-title', 'Museo del Cinema').should('be.visible');
+    cy.contains('[data-cy="activity-name"]', 'Museo del Cinema').should('be.visible');
 
     cy.intercept('DELETE', '/api/v1/trips/*/activities/*', SERVER_ERROR).as('delete');
     cy.on('window:confirm', () => true);
-    cy.contains('.item-feed-card', 'Museo del Cinema').find('button[title="Elimina attività"]').click();
+    openActivityRow('Museo del Cinema').find('button[aria-label="Elimina attività: Museo del Cinema"]').click();
     cy.wait('@delete');
     cy.toast('Non è stato possibile rimuovere l\'attrazione').should('be.visible');
-    cy.contains('.item-feed-title', 'Museo del Cinema').should('be.visible');
+    cy.contains('[data-cy="activity-name"]', 'Museo del Cinema').should('be.visible');
     savedTrip(tripId, t => expect(t.activities).to.have.length(1));
   });
 
@@ -173,8 +174,7 @@ describe('Viaggi – modifiche con errori del server', () => {
   it('l\'alloggio non salvato torna ai dati precedenti', () => {
     cy.intercept('PUT', '/api/v1/trips/*/accommodation', SERVER_ERROR).as('save');
     openSection('Piano');
-    cy.contains('.filter-pill-btn', 'Alloggio').click();
-    cy.contains('.sub-section-title', 'Struttura & Prenotazione').parent().find('button').click();
+    editLogistics('hotel');
     cy.dialog('Dettagli Alloggio & Hotel').within(() => {
       cy.get('#accom_name').clear().type('Hotel Mai Salvato');
       cy.get('#accom_address').clear().type('Via Roma, 1, Torino');
@@ -182,7 +182,7 @@ describe('Viaggi – modifiche con errori del server', () => {
     });
     cy.wait('@save');
     cy.toast('Non è stato possibile salvare l\'alloggio').should('be.visible');
-    cy.contains('.hotel-title', 'Hotel Mai Salvato').should('not.exist');
+    planHotel().should('not.contain.text', 'Hotel Mai Salvato').and('contain.text', 'Nessun alloggio inserito');
     savedTrip(tripId, t => expect(t.accommodation?.name ?? null).not.to.eq('Hotel Mai Salvato'));
   });
 
@@ -194,7 +194,7 @@ describe('Viaggi – modifiche con errori del server', () => {
     cy.intercept('PUT', '/api/v1/trips/*/activities/*').as('updateActivity');
     openSection('Piano');
     addActivity('Parco del Valentino');
-    cy.contains('.item-feed-card', 'Parco del Valentino').contains('button', 'Pianifica').click();
+    openActivityRow('Parco del Valentino').contains('button', 'Pianifica').click();
     cy.dialog('Pianifica nel Giorno').within(() => {
       cy.get('select').select('2');
       cy.contains('button', 'Conferma').click();
@@ -203,7 +203,7 @@ describe('Viaggi – modifiche con errori del server', () => {
     cy.wait('@addActivity').its('response.statusCode').should('eq', 201);
     // La modifica parte solo dopo la creazione, quindi non riceve un 404.
     cy.wait('@updateActivity').its('response.statusCode').should('eq', 200);
-    cy.contains('.item-feed-card', 'Parco del Valentino').contains('.meta-pill', 'Giorno 2');
+    activityRow('Parco del Valentino').find('[data-cy="activity-day"]').should('contain.text', 'Giorno 2');
     savedTrip(tripId, t => {
       expect(t.activities).to.have.length(1);
       expect(t.activities[0]).to.include({ name: 'Parco del Valentino', assignedDay: 2 });

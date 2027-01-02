@@ -59,11 +59,7 @@ import {
 } from './components/trip-expenses-tab/trip-expenses.utils';
 import { TripItineraryComponent } from './components/trip-itinerary/trip-itinerary.component';
 import { TripFoodSectionComponent } from './sections/trip-food-section/trip-food-section.component';
-import { TripActivitiesTabComponent } from './components/trip-activities-tab/trip-activities-tab.component';
-import {
-  LogisticsSubTab,
-  TripLogisticsTabComponent,
-} from './components/trip-logistics-tab/trip-logistics-tab.component';
+import { TripPlanSectionComponent } from './sections/trip-plan-section/trip-plan-section.component';
 import {
   NewActivityValue,
   TripActivityModalComponent,
@@ -147,8 +143,7 @@ import {
     TripExpenseModalComponent,
     TripItineraryComponent,
     TripFoodSectionComponent,
-    TripActivitiesTabComponent,
-    TripLogisticsTabComponent,
+    TripPlanSectionComponent,
     TripActivityModalComponent,
     TripPlaceModalComponent,
     TripEditModalComponent,
@@ -322,7 +317,6 @@ export class TripDetailComponent {
     return t ? (this.groupService.getGroupById(t.groupId) ?? null) : null;
   });
   protected readonly groupMembers = computed(() => this.group()?.members ?? []);
-  protected readonly activeLogisticsTab = signal<LogisticsSubTab>('flights');
   /** Giorno di oggi durante il viaggio, altrimenti il primo: l'Itinerario si apre lì (#231). */
   private readonly defaultDay = computed(() => {
     const info = this.dayInfo();
@@ -330,7 +324,6 @@ export class TripDetailComponent {
   });
   protected readonly selectedDay = linkedSignal(() => this.defaultDay());
   protected readonly foodSearchQuery = signal('');
-  protected readonly activitySearchQuery = signal('');
 
   // Modal state
   protected readonly isActivityModalOpen = signal(false);

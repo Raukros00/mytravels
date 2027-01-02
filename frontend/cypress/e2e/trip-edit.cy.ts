@@ -1,6 +1,7 @@
 import { uniq } from '../support/e2e';
 import { GROUPS } from '../support/users';
 import { openSection } from '../support/trip-sections';
+import { activityRow, addActivityButton, openActivityRow } from '../support/trip-plan';
 import { openFoodRow } from '../support/trip-food';
 
 /**
@@ -127,7 +128,7 @@ describe('Modifica di attività e ristoranti', () => {
       });
       cy.reload();
       openSection('Piano');
-      cy.get('button[aria-label="Modifica attività: Museu Picasso"]').click();
+      openActivityRow('Museu Picasso').find('button[aria-label="Modifica attività: Museu Picasso"]').click();
       cy.dialog('Modifica Attrazione').within(() => {
         cy.get('#act_name').should('have.value', 'Museu Picasso').clear().type('Museo Picasso');
         cy.get('#act_address').should('have.value', 'Carrer de Montcada 15');
@@ -137,7 +138,9 @@ describe('Modifica di attività e ristoranti', () => {
         cy.contains('button', 'Salva modifiche').click();
       });
       cy.toast('Attrazione aggiornata!').should('be.visible');
-      cy.contains('.item-feed-title', 'Museo Picasso').should('be.visible');
+      cy.contains('[data-cy="activity-name"]', 'Museo Picasso').should('be.visible');
+      // Giorno e orario restano: la riga è ancora tra quelle già nei giorni.
+      activityRow('Museo Picasso').find('[data-cy="activity-day"]').should('contain.text', 'Giorno 2').and('contain.text', '10:00');
       cy.apiUntil('admin', `/api/v1/trips/${id}`, t => {
         expect(t.activities).to.have.length(1);
         expect(t.activities[0]).to.include({
@@ -147,7 +150,7 @@ describe('Modifica di attività e ristoranti', () => {
       });
 
       // Riaperta per aggiungerne una nuova: il form è vuoto.
-      cy.get('.new-trip-btn').click();
+      addActivityButton().click();
       cy.dialog('Aggiungi Attrazione / Cosa da Vedere').within(() => {
         cy.get('#act_name').should('have.value', '');
         cy.contains('button', 'Annulla').click();

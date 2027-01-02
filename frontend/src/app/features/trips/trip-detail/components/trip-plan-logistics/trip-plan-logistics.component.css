@@ -1,0 +1,121 @@
+:host { display: block; }
+
+.tpl {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-3);
+  align-items: start;
+  font-family: var(--font-sans);
+  color: var(--ink);
+}
+
+.tpl__card {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  padding: 14px;
+  border-radius: var(--radius-contenitore);
+  background: var(--card);
+  box-shadow: var(--shadow-0);
+  min-width: 0;
+}
+
+.tpl__head { display: flex; align-items: center; gap: var(--space-3); }
+.tpl__disc {
+  width: 44px;
+  height: 44px;
+  flex-shrink: 0;
+  border-radius: var(--radius-icona);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.tpl__disc .material-symbols-outlined { font-size: 22px; }
+.tpl__disc--transport { background: var(--cat-spostamenti); }
+.tpl__disc--stay { background: var(--cat-alloggio); box-shadow: inset 0 0 0 1px var(--basilico-300); }
+.tpl__title { margin: 0; flex-grow: 1; min-width: 0; font: 700 16px/1.3 var(--font-sans); }
+.tpl__head .material-symbols-outlined { font-size: 18px; }
+.tpl__head .tpl__disc .material-symbols-outlined { font-size: 22px; }
+
+.tpl__list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: var(--space-2); }
+.tpl__flight {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 12px 14px;
+  border-radius: 18px;
+  background: var(--bg);
+}
+.tpl__flight-label { display: flex; align-items: center; gap: 6px; font: var(--type-etichetta); }
+.tpl__flight-label .material-symbols-outlined { font-size: 18px; color: var(--ink-muted); }
+.tpl__route { display: flex; align-items: center; gap: 8px; font: var(--type-titolo-2); letter-spacing: var(--tracking-titolo); }
+.tpl__arrow { font-size: 20px; color: var(--ink-muted); }
+.tpl__meta { display: flex; flex-wrap: wrap; font: var(--type-didascalia); color: var(--ink-muted); }
+.tpl__meta > span + span::before { content: "·"; margin: 0 4px; }
+.tpl__muted { font: var(--type-didascalia); color: var(--ink-muted); }
+
+.tpl__code { font: var(--type-didascalia); color: var(--ink-muted); }
+.tpl__code strong { font: var(--type-etichetta); color: var(--ink); letter-spacing: .04em; margin-left: 4px; }
+
+.tpl__body { display: flex; flex-direction: column; gap: var(--space-3); }
+.tpl__name { margin: 0; font: 700 17px/1.3 var(--font-sans); overflow-wrap: anywhere; }
+.tpl__detail {
+  margin: 0;
+  display: flex;
+  align-items: flex-start;
+  gap: 6px;
+  font: var(--type-testo-m);
+  color: var(--ink-body);
+  overflow-wrap: anywhere;
+}
+.tpl__detail .material-symbols-outlined { font-size: 18px; color: var(--ink-muted); margin-top: 2px; }
+
+.tpl__tiles { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-2); }
+.tpl__tiles--3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.tpl__tile {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+  padding: 10px 12px;
+  border-radius: 18px;
+  background: var(--bg);
+}
+.tpl__tile-label { font: var(--type-micro); text-transform: uppercase; letter-spacing: .04em; color: var(--ink-muted); }
+.tpl__tile-value { font: 700 15px/1.3 var(--font-sans); overflow-wrap: anywhere; }
+
+.tpl__note, .tpl__info {
+  margin: 0;
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-2);
+  padding: 10px 12px;
+  border-radius: 18px;
+  background: var(--crema);
+  font: var(--type-testo-m);
+  color: var(--ink-body);
+}
+.tpl__info { background: var(--bg); }
+.tpl__info--warn { background: var(--crema); }
+.tpl__note .material-symbols-outlined, .tpl__info .material-symbols-outlined { font-size: 18px; color: var(--ink-muted); margin-top: 2px; }
+.tpl__info p { margin: 2px 0 0; overflow-wrap: anywhere; }
+.tpl__info-title { font: var(--type-etichetta); color: var(--ink); }
+
+/* La mappa classica ha la sua altezza (340, 420 da tablet): il segnaposto la riserva. */
+.tpl__map { border-radius: 18px; overflow: hidden; }
+.tpl__map--placeholder { height: 340px; background: var(--bg); }
+.tpl__nav { align-self: flex-start; }
+.tpl__nav .material-symbols-outlined { font-size: 18px; }
+
+.tpl__empty { margin: 0; padding: var(--space-3) var(--space-4); border-radius: 18px; background: var(--crema); font: var(--type-testo-m); color: var(--ink-body); }
+
+@media (max-width: 380px) {
+  .tpl__tiles--3 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+
+@media (min-width: 900px) {
+  .tpl { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .tpl__card[data-cy="plan-hotel"] { grid-row: span 2; grid-column: 2; }
+  .tpl__card[data-cy="plan-flights"] { grid-column: 1; }
+  .tpl__card[data-cy="plan-transfers"] { grid-column: 1; }
+}

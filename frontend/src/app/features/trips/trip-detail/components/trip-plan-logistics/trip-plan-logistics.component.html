@@ -1,0 +1,161 @@
+<div class="tpl">
+  <!-- Voli -->
+  <article class="tpl__card" aria-labelledby="tpl-flights-title" data-cy="plan-flights">
+    <header class="tpl__head">
+      <span class="tpl__disc tpl__disc--transport" aria-hidden="true"><span class="material-symbols-outlined">flight</span></span>
+      <h4 class="tpl__title" id="tpl-flights-title">{{ 'trip.plan.flights.title' | translate }}</h4>
+      <button app-button variant="text" size="s" type="button" (click)="editFlights.emit()"
+        [attr.aria-label]="'trip.plan.flights.edit' | translate" data-cy="plan-edit-flights">
+        <span class="material-symbols-outlined" aria-hidden="true">edit</span>
+        {{ 'trip.plan.edit' | translate }}
+      </button>
+    </header>
+
+    @if (flights().length) {
+      <ul class="tpl__list">
+        @for (f of flights(); track f.direction) {
+          <li class="tpl__flight" [attr.data-cy]="'plan-flight-' + f.direction">
+            <span class="tpl__flight-label">
+              <span class="material-symbols-outlined" aria-hidden="true">{{ f.direction === 'outbound' ? 'flight_takeoff' : 'flight_land' }}</span>
+              {{ 'trip.plan.flights.' + f.direction | translate }}
+              @if (f.flight.flightNumber) { <span class="tpl__muted">· {{ f.flight.flightNumber }}</span> }
+            </span>
+            <span class="tpl__route">
+              <strong>{{ f.from || '—' }}</strong>
+              <span class="material-symbols-outlined tpl__arrow" aria-hidden="true">arrow_forward</span>
+              <strong>{{ f.to || '—' }}</strong>
+            </span>
+            <span class="tpl__meta">
+              @if (f.flight.airline) { <span data-cy="plan-flight-airline">{{ f.flight.airline }}</span> }
+              @if (f.departure) { <span>{{ f.departure }}</span> }
+              @if (f.arrival) { <span>{{ 'trip.plan.flights.arrives' | translate: { time: f.arrival } }}</span> }
+            </span>
+            @if (f.flight.bookingReference) {
+              <span class="tpl__code">{{ 'trip.plan.flights.pnr' | translate }} <strong>{{ f.flight.bookingReference }}</strong></span>
+            }
+          </li>
+        }
+      </ul>
+    } @else {
+      <p class="tpl__empty">{{ 'trip.plan.flights.empty' | translate }}</p>
+    }
+  </article>
+
+  <!-- Alloggio -->
+  <article class="tpl__card" aria-labelledby="tpl-hotel-title" data-cy="plan-hotel">
+    <header class="tpl__head">
+      <span class="tpl__disc tpl__disc--stay" aria-hidden="true"><span class="material-symbols-outlined">hotel</span></span>
+      <h4 class="tpl__title" id="tpl-hotel-title">{{ 'trip.plan.hotel.title' | translate }}</h4>
+      <button app-button variant="text" size="s" type="button" (click)="editHotel.emit()"
+        [attr.aria-label]="'trip.plan.hotel.edit' | translate" data-cy="plan-edit-hotel">
+        <span class="material-symbols-outlined" aria-hidden="true">edit</span>
+        {{ 'trip.plan.edit' | translate }}
+      </button>
+    </header>
+
+    @if (hotel(); as h) {
+      <div class="tpl__body">
+        <p class="tpl__name" data-cy="plan-hotel-name">{{ h.name || ('trip.plan.hotel.no_name' | translate) }}</p>
+        @if (h.address) {
+          <p class="tpl__detail"><span class="material-symbols-outlined" aria-hidden="true">location_on</span>{{ h.address }}</p>
+        }
+        <div class="tpl__tiles">
+          <div class="tpl__tile">
+            <span class="tpl__tile-label">{{ 'trip.plan.hotel.check_in' | translate }}</span>
+            <strong class="tpl__tile-value">{{ checks().inDate || '—' }}</strong>
+            @if (checks().inTime) { <span class="tpl__muted">{{ 'trip.plan.hotel.from' | translate: { time: checks().inTime } }}</span> }
+          </div>
+          <div class="tpl__tile">
+            <span class="tpl__tile-label">{{ 'trip.plan.hotel.check_out' | translate }}</span>
+            <strong class="tpl__tile-value">{{ checks().outDate || '—' }}</strong>
+            @if (checks().outTime) { <span class="tpl__muted">{{ 'trip.plan.hotel.by' | translate: { time: checks().outTime } }}</span> }
+          </div>
+        </div>
+        @if (h.bookingCode) {
+          <span class="tpl__code">{{ 'trip.plan.hotel.booking_code' | translate }} <strong>{{ h.bookingCode }}</strong></span>
+        }
+        @if (h.phoneOrContact) {
+          <p class="tpl__detail"><span class="material-symbols-outlined" aria-hidden="true">call</span>{{ h.phoneOrContact }}</p>
+        }
+        @if (h.notes) {
+          <p class="tpl__note"><span class="material-symbols-outlined" aria-hidden="true">info</span>{{ h.notes }}</p>
+        }
+        @if (hotelCenter(); as center) {
+          <!-- Posizione dell'alloggio (#178): la mappa si carica quando arriva sullo schermo -->
+          @defer (on viewport) {
+            <div class="tpl__map" data-cy="plan-hotel-map">
+              <app-interactive-map [stops]="hotelMapStops()" [defaultCenter]="center" [defaultZoom]="15" [showRoute]="false"
+                [ariaLabel]="'trip.plan.hotel.map_label' | translate: { name: h.name }" />
+            </div>
+          } @placeholder {
+            <div class="tpl__map tpl__map--placeholder" aria-hidden="true"></div>
+          }
+        }
+        <a app-button variant="secondary" size="s" [href]="hotelNavUrl()" target="_blank" rel="noopener" class="tpl__nav">
+          <span class="material-symbols-outlined" aria-hidden="true">directions</span>
+          {{ 'trip.plan.hotel.directions' | translate }}
+        </a>
+      </div>
+    } @else {
+      <p class="tpl__empty">{{ 'trip.plan.hotel.empty' | translate }}</p>
+    }
+  </article>
+
+  <!-- Spostamenti dall'aeroporto -->
+  <article class="tpl__card" aria-labelledby="tpl-transfers-title" data-cy="plan-transfers">
+    <header class="tpl__head">
+      <span class="tpl__disc tpl__disc--transport" aria-hidden="true"><span class="material-symbols-outlined">{{ transferIcon() }}</span></span>
+      <h4 class="tpl__title" id="tpl-transfers-title">{{ 'trip.plan.transfers.title' | translate }}</h4>
+      <button app-button variant="text" size="s" type="button" (click)="editTransfers.emit()"
+        [attr.aria-label]="'trip.plan.transfers.edit' | translate" data-cy="plan-edit-transfers">
+        <span class="material-symbols-outlined" aria-hidden="true">edit</span>
+        {{ 'trip.plan.edit' | translate }}
+      </button>
+    </header>
+
+    @if (transfers(); as tr) {
+      <div class="tpl__body">
+        <div class="tpl__tiles tpl__tiles--3">
+          <div class="tpl__tile">
+            <span class="tpl__tile-label">{{ 'trip.plan.transfers.option' | translate }}</span>
+            <strong class="tpl__tile-value" data-cy="plan-transfer-option">{{ transferKey() | translate }}</strong>
+          </div>
+          <div class="tpl__tile">
+            <span class="tpl__tile-label">{{ 'trip.plan.transfers.duration' | translate }}</span>
+            <strong class="tpl__tile-value">{{ tr.estimatedDuration || '—' }}</strong>
+          </div>
+          <div class="tpl__tile">
+            <span class="tpl__tile-label">{{ 'trip.plan.transfers.cost' | translate }}</span>
+            <strong class="tpl__tile-value">{{ tr.estimatedCost || '—' }}</strong>
+          </div>
+        </div>
+        @if (tr.passDetails) {
+          <div class="tpl__info">
+            <span class="material-symbols-outlined" aria-hidden="true">confirmation_number</span>
+            <div><strong class="tpl__info-title">{{ 'trip.plan.transfers.pass' | translate }}</strong><p>{{ tr.passDetails }}</p></div>
+          </div>
+        }
+        @if (tr.specialTickets) {
+          <div class="tpl__info">
+            <span class="material-symbols-outlined" aria-hidden="true">local_activity</span>
+            <div><strong class="tpl__info-title">{{ 'trip.plan.transfers.tickets' | translate }}</strong><p>{{ tr.specialTickets }}</p></div>
+          </div>
+        }
+        @if (tr.instructions) {
+          <div class="tpl__info">
+            <span class="material-symbols-outlined" aria-hidden="true">route</span>
+            <div><strong class="tpl__info-title">{{ 'trip.plan.transfers.instructions' | translate }}</strong><p>{{ tr.instructions }}</p></div>
+          </div>
+        }
+        @if (tr.taxiVsUberAdvice) {
+          <div class="tpl__info tpl__info--warn">
+            <span class="material-symbols-outlined" aria-hidden="true">local_taxi</span>
+            <div><strong class="tpl__info-title">{{ 'trip.plan.transfers.taxi' | translate }}</strong><p>{{ tr.taxiVsUberAdvice }}</p></div>
+          </div>
+        }
+      </div>
+    } @else {
+      <p class="tpl__empty">{{ 'trip.plan.transfers.empty' | translate }}</p>
+    }
+  </article>
+</div>
