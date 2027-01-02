@@ -1,6 +1,7 @@
 import { TripPoll } from '../../../../../core/models/trip-poll.model';
 import {
   MAX_WALK_METERS,
+  circleTime,
   dayChips,
   dayLegs,
   dayTitle,
@@ -9,6 +10,7 @@ import {
   itineraryRows,
   pendingDayPolls,
   startMinutes,
+  stopMeta,
   walkingMeters
 } from './trip-itinerary.utils';
 
@@ -87,5 +89,21 @@ describe('trip-itinerary.utils', () => {
     const rows = itineraryRows(items, polls);
     expect(rows.map(r => r.key)).toEqual(['a', 'poll:pranzo', 'b', 'c', 'poll:cena', 'poll:sondaggio']);
     expect(rows.filter(r => r.item).map(r => r.index)).toEqual([0, 1, 2]);
+  });
+
+  it('circleTime: l\'inizio dell\'orario per il cerchio della tappa', () => {
+    expect(circleTime('10:00–12:30')).toBe('10:00');
+    expect(circleTime('09:30')).toBe('09:30');
+    expect(circleTime('pomeriggio')).toBeNull();
+    expect(circleTime(undefined)).toBeNull();
+  });
+
+  it('stopMeta: riga di dettaglio, con l\'orario solo se non è già nel cerchio', () => {
+    expect(stopMeta({ timeLabel: '13:30–15:00', timeInCircle: true, kind: 'Pranzo', booked: 'prenotato per 4' }))
+      .toBe('Pranzo · prenotato per 4');
+    expect(stopMeta({ timeLabel: '11:00–12:00', timeInCircle: false, kind: 'Monumento', status: 'Fatta' }))
+      .toBe('11:00 · Monumento · Fatta');
+    expect(stopMeta({ timeLabel: 'pomeriggio', timeInCircle: false, kind: 'Visita' })).toBe('pomeriggio · Visita');
+    expect(stopMeta({ timeLabel: '', timeInCircle: false, kind: 'Visita', booked: null, status: ' ' })).toBe('Visita');
   });
 });

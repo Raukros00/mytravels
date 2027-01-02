@@ -1,0 +1,114 @@
+@let it = item();
+<div class="tsr__row">
+  <button type="button" class="tsr__circle" [class.tsr__circle--food]="it.type === 'food'" data-cy="stop-done"
+    [attr.aria-pressed]="!!it.isCompleted"
+    [attr.aria-label]="(it.isCompleted ? 'live.guide.restore_label' : 'live.guide.mark_done_label') | translate: { name: it.name }"
+    [title]="(it.isCompleted ? 'trip.itinerary.mark_todo' : 'live.guide.mark_done') | translate"
+    (click)="toggleDone.emit()">
+    @if (it.isCompleted) {
+      <span class="material-symbols-outlined" aria-hidden="true">check</span>
+    } @else if (time(); as t) {
+      <span aria-hidden="true">{{ t }}</span>
+    } @else {
+      <span class="material-symbols-outlined" aria-hidden="true">{{ it.type === 'food' ? 'restaurant' : 'attractions' }}</span>
+    }
+  </button>
+  <button type="button" class="tsr__body" data-cy="stop-menu" [attr.aria-expanded]="expanded()" [attr.aria-controls]="panelId()"
+    (click)="toggle.emit()">
+    <span class="tsr__text">
+      <span class="timeline-name">{{ it.name }}</span>
+      <span class="tsr__meta">
+        @if (meta()) { <span>{{ meta() }}</span> }
+        @if (leg(); as l) {
+          <span class="tsr__leg" data-cy="itinerary-leg">
+            <span class="material-symbols-outlined" aria-hidden="true">{{ legWalk() ? 'directions_walk' : 'directions_transit' }}</span>{{ l }}
+          </span>
+        }
+      </span>
+    </span>
+    @if (dragHandle()) {
+      <span class="timeline-drag-handle material-symbols-outlined" aria-hidden="true" [title]="'trip.itinerary.drag' | translate">drag_indicator</span>
+    }
+    <span class="material-symbols-outlined tsr__chevron" aria-hidden="true">{{ expanded() ? 'expand_less' : 'expand_more' }}</span>
+  </button>
+</div>
+
+@if (it.overlapsWith.length) {
+  <p class="timeline-overlap tsr__note" role="note">
+    <span class="material-symbols-outlined" aria-hidden="true">warning</span>
+    {{ 'trip.itinerary.overlap' | translate: { names: it.overlapsWith.join(', ') } }}
+  </p>
+}
+@if (!it.hasLocation) {
+  <div class="timeline-no-location tsr__note">
+    <p class="timeline-no-location-text">
+      <span class="material-symbols-outlined" aria-hidden="true">location_off</span>
+      {{ 'trip.itinerary.no_location' | translate }}
+    </p>
+    <app-poi-locate [query]="locateQuery()" [near]="near()" [stopName]="it.name" (located)="located.emit($event)" />
+  </div>
+}
+
+@if (expanded()) {
+  <div class="tsr__panel" [id]="panelId()" data-cy="stop-panel">
+    <p class="tsr__detail">
+      <span class="material-symbols-outlined" aria-hidden="true">schedule</span>
+      <span class="timeline-time">{{ it.timeLabel || ('trip.itinerary.flexible' | translate) }}</span>
+      @if (it.isDefaultTime) {
+        <span class="timeline-time-default" [title]="'trip.itinerary.default_time_hint' | translate">{{ 'trip.itinerary.default_time' | translate }}</span>
+      }
+    </p>
+    @if (it.address) {
+      <p class="tsr__detail"><span class="material-symbols-outlined" aria-hidden="true">location_on</span>{{ it.address }}</p>
+    }
+    @if (it.priceInfo || it.bookingInfo) {
+      <p class="tsr__chips">
+        @if (it.priceInfo) { <span class="meta-pill">{{ it.priceInfo }}</span> }
+        @if (it.bookingInfo) { <span class="meta-pill meta-pill--warn">{{ it.bookingInfo }}</span> }
+      </p>
+    }
+    @if (it.notes) {
+      <p class="tsr__detail tsr__notes">{{ it.notes }}</p>
+    }
+
+    <div class="tsr__actions" role="group" [attr.aria-label]="'trip.itinerary.actions_label' | translate: { name: it.name }">
+      <a app-button variant="secondary" size="s" [href]="navigationUrl()" target="_blank" rel="noopener"
+        [attr.aria-label]="'live.guide.directions_label' | translate: { name: it.name }">
+        <span class="material-symbols-outlined" aria-hidden="true">directions</span>
+        {{ 'live.guide.directions' | translate }}
+      </a>
+      <button app-button variant="secondary" size="s" type="button" (click)="editTime.emit()"
+        [attr.aria-label]="'trip.itinerary.time_label' | translate: { name: it.name }">
+        <span class="material-symbols-outlined" aria-hidden="true">schedule</span>
+        {{ 'trip.itinerary.time' | translate }}
+      </button>
+      <button app-button variant="secondary" size="s" type="button" (click)="moveItem.emit()"
+        [attr.aria-label]="'live.guide.move_label' | translate: { name: it.name }">
+        <span class="material-symbols-outlined" aria-hidden="true">event_repeat</span>
+        {{ 'live.guide.move' | translate }}
+      </button>
+      <button app-button variant="text" size="s" type="button" (click)="editItem.emit()"
+        [attr.aria-label]="'trip.itinerary.edit_label' | translate: { name: it.name }">
+        <span class="material-symbols-outlined" aria-hidden="true">edit</span>
+        {{ 'trip.itinerary.edit' | translate }}
+      </button>
+      <button app-button variant="text" size="s" type="button" (click)="unassign.emit()"
+        [attr.aria-label]="'trip.itinerary.unassign_label' | translate: { name: it.name }">
+        <span class="material-symbols-outlined" aria-hidden="true">undo</span>
+        {{ 'trip.itinerary.unassign' | translate }}
+      </button>
+      <span class="tsr__order">
+        <button type="button" class="order-btn" [disabled]="first()"
+          [attr.aria-label]="'trip.itinerary.move_up' | translate: { name: it.name }" [title]="'trip.itinerary.move_up_title' | translate"
+          (click)="moveUp.emit()">
+          <span class="material-symbols-outlined" aria-hidden="true">arrow_upward</span>
+        </button>
+        <button type="button" class="order-btn" [disabled]="last()"
+          [attr.aria-label]="'trip.itinerary.move_down' | translate: { name: it.name }" [title]="'trip.itinerary.move_down_title' | translate"
+          (click)="moveDown.emit()">
+          <span class="material-symbols-outlined" aria-hidden="true">arrow_downward</span>
+        </button>
+      </span>
+    </div>
+  </div>
+}

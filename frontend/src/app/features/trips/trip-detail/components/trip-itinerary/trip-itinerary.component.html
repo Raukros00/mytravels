@@ -140,92 +140,26 @@
                 (dragover)="onDragOver($event, i)"
                 (drop)="onDrop($event, i)"
                 (dragend)="onDragEnd()">
-                @if (legLabel(i); as leg) {
-                  <p class="iti-leg" data-cy="itinerary-leg">
-                    <span class="material-symbols-outlined" aria-hidden="true">{{ legIsWalk(i) ? 'directions_walk' : 'directions_transit' }}</span>
-                    {{ leg }}
-                  </p>
-                }
-                <div class="iti-stop">
-                  <span class="iti-dot" [class.iti-dot--food]="item.type === 'food'" aria-hidden="true">
-                    @if (item.isCompleted) {
-                      <span class="material-symbols-outlined">check</span>
-                    } @else if (wrapped.startMinutes !== null) {
-                      {{ (item.timeLabel ?? '').slice(0, 5) }}
-                    } @else {
-                      <span class="material-symbols-outlined">{{ item.type === 'food' ? 'restaurant' : 'attractions' }}</span>
-                    }
-                  </span>
-                  <div class="iti-body">
-                    <div class="iti-body-top">
-                      <h3 class="timeline-name">{{ item.name }}</h3>
-                      <span class="iti-order">
-                        <span class="timeline-drag-handle material-symbols-outlined" aria-hidden="true" [title]="'trip.itinerary.drag' | translate">drag_indicator</span>
-                        <button type="button" class="order-btn" [disabled]="i === 0"
-                          [attr.aria-label]="'trip.itinerary.move_up' | translate: { name: item.name }" [title]="'trip.itinerary.move_up_title' | translate"
-                          (click)="move(i, -1)">
-                          <span class="material-symbols-outlined" aria-hidden="true">arrow_upward</span>
-                        </button>
-                        <button type="button" class="order-btn" [disabled]="i === timelineItems().length - 1"
-                          [attr.aria-label]="'trip.itinerary.move_down' | translate: { name: item.name }" [title]="'trip.itinerary.move_down_title' | translate"
-                          (click)="move(i, 1)">
-                          <span class="material-symbols-outlined" aria-hidden="true">arrow_downward</span>
-                        </button>
-                      </span>
-                    </div>
-                    <p class="iti-meta">
-                      <span class="timeline-time">{{ item.timeLabel || ('trip.itinerary.flexible' | translate) }}</span>
-                      @if (item.isDefaultTime) {
-                        <span class="timeline-time-default" [title]="'trip.itinerary.default_time_hint' | translate">{{ 'trip.itinerary.default_time' | translate }}</span>
-                      }
-                      <span> · {{ itemMeta(item) }}</span>
-                      @if (item.isCompleted) {
-                        <span class="badge-completed"> · {{ 'live.guide.status.done' | translate }}</span>
-                      }
-                      @if (item.isSkipped) {
-                        <span class="badge-skipped"> · {{ 'live.guide.status.skipped' | translate }}</span>
-                      }
-                    </p>
-                    @if (item.address) {
-                      <p class="iti-detail">
-                        <span class="material-symbols-outlined" aria-hidden="true">location_on</span>
-                        {{ item.address }}
-                      </p>
-                    }
-                    @if (item.priceInfo || item.bookingInfo) {
-                      <p class="iti-chips">
-                        @if (item.priceInfo) { <span class="meta-pill">{{ item.priceInfo }}</span> }
-                        @if (item.bookingInfo) { <span class="meta-pill meta-pill--warn">{{ item.bookingInfo }}</span> }
-                      </p>
-                    }
-                    @if (item.notes) {
-                      <p class="iti-detail iti-notes">{{ item.notes }}</p>
-                    }
-                    @if (item.overlapsWith.length) {
-                      <p class="timeline-overlap" role="note">
-                        <span class="material-symbols-outlined" aria-hidden="true">warning</span>
-                        {{ 'trip.itinerary.overlap' | translate: { names: item.overlapsWith.join(', ') } }}
-                      </p>
-                    }
-                    @if (!item.hasLocation) {
-                      <div class="timeline-no-location">
-                        <p class="timeline-no-location-text">
-                          <span class="material-symbols-outlined" aria-hidden="true">location_off</span>
-                          {{ 'trip.itinerary.no_location' | translate }}
-                        </p>
-                        <app-poi-locate [query]="locateQuery(item)" [near]="near()" [stopName]="item.name" (located)="located(item, $event)" />
-                      </div>
-                    }
-                  </div>
-                </div>
-                <div class="iti-actions">
-                  <a [href]="navUrl(item.name, item.address)" target="_blank" rel="noopener" class="iti-link"
-                    [attr.aria-label]="'live.guide.directions_label' | translate: { name: item.name }">{{ 'live.guide.directions' | translate }}</a>
-                  <button type="button" class="iti-link" (click)="editTime.emit(item)" [attr.aria-label]="'trip.itinerary.time_label' | translate: { name: item.name }">{{ 'trip.itinerary.time' | translate }}</button>
-                  <button type="button" class="iti-link" (click)="moveItem.emit(item)" [attr.aria-label]="'live.guide.move_label' | translate: { name: item.name }">{{ 'live.guide.move' | translate }}</button>
-                  <button type="button" class="iti-link" (click)="editItem.emit(item)" [attr.aria-label]="'trip.itinerary.edit_label' | translate: { name: item.name }">{{ 'trip.itinerary.edit' | translate }}</button>
-                  <button type="button" class="iti-link" (click)="unassignItem.emit(item)" [attr.aria-label]="'trip.itinerary.unassign_label' | translate: { name: item.name }">{{ 'trip.itinerary.unassign' | translate }}</button>
-                </div>
+                <app-trip-stop-row
+                  [item]="item"
+                  [meta]="itemMeta(item)"
+                  [leg]="legLabel(i)"
+                  [legWalk]="legIsWalk(i)"
+                  [expanded]="openStop() === item.type + ':' + item.id"
+                  [first]="i === 0"
+                  [last]="i === timelineItems().length - 1"
+                  [dragHandle]="canDrag"
+                  [navigationUrl]="navUrl(item.name, item.address)"
+                  [near]="near()"
+                  (toggle)="toggleStop(item)"
+                  (toggleDone)="toggleDone.emit(item)"
+                  (moveUp)="move(i, -1)"
+                  (moveDown)="move(i, 1)"
+                  (editTime)="editTime.emit(item)"
+                  (moveItem)="moveItem.emit(item)"
+                  (editItem)="editItem.emit(item)"
+                  (unassign)="unassignItem.emit(item)"
+                  (located)="located(item, $event)" />
               </li>
             }
           }

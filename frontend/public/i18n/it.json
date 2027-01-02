@@ -643,7 +643,11 @@
       "next_day": "Il giorno dopo · {{date}}",
       "next_empty": "Ancora niente in programma.",
       "leg_walk": "{{distance}} · ~{{minutes}} min a piedi",
-      "leg_transit": "{{distance}} · con i mezzi"
+      "leg_transit": "{{distance}} · con i mezzi",
+      "mark_todo": "Segna di nuovo da fare",
+      "actions_label": "Azioni: {{name}}",
+      "done_toast": "\"{{name}}\" fatta ✓",
+      "todo_toast": "\"{{name}}\" di nuovo da fare."
     },
     "group": {
       "title": "Chi c'è",
