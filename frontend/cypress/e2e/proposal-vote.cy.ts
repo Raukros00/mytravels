@@ -196,7 +196,8 @@ describe('Votazione in corso (#203)', () => {
           voteButton().should('be.visible');
           cy.get('.pv-foot').then($foot => {
             const rect = $foot[0].getBoundingClientRect();
-            expect(rect.bottom).to.be.at.most(Cypress.config('viewportHeight') + 1);
+            // Altezza reale della finestra: cy.viewport non aggiorna Cypress.config('viewportHeight').
+            expect(rect.bottom).to.be.at.most($foot[0].ownerDocument.defaultView!.innerHeight + 1);
           });
         });
       });

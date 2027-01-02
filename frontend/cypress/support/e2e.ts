@@ -59,3 +59,26 @@ afterEach(function () {
   if (this.allowAppErrors) return;
   expect(appErrors, 'errori dell\'app in console').to.deep.equal([]);
 });
+
+/**
+ * Bug di Cypress 14: sui link e sui form che gestisce (click, submit) sostituisce `el.removeAttribute` con una
+ * versione che toglie solo `target` e per ogni altro attributo non fa nulla. Così, per esempio, l'`aria-current`
+ * della scheda di prima restava sul link (nel browser vero l'app lo toglie). Qui l'assegnazione di Cypress passa da
+ * un setter che tiene la sua gestione di `target` e per il resto usa il metodo nativo.
+ */
+Cypress.on('window:before:load', win => {
+  const native = win.Element.prototype.removeAttribute;
+  for (const proto of [win.HTMLAnchorElement.prototype, win.HTMLFormElement.prototype]) {
+    Object.defineProperty(proto, 'removeAttribute', {
+      configurable: true,
+      get(this: Element & { __cyRemoveAttribute?: (k: string) => void }) {
+        return this.__cyRemoveAttribute ?? native;
+      },
+      set(this: Element & { __cyRemoveAttribute?: (k: string) => void }, fn: (k: string) => void) {
+        this.__cyRemoveAttribute = function (this: Element, k: string) {
+          return k === 'target' ? fn.call(this, k) : native.call(this, k);
+        };
+      },
+    });
+  }
+});

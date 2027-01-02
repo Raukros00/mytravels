@@ -80,7 +80,7 @@ describe('Itinerario (#231)', () => {
 
   it('la giornata: riepilogo, tappe fatte, dettagli, spostamenti e la cena da decidere in fondo', () => {
     openItinerary(trip);
-    cy.get('[data-cy="itinerary-summary"]').should('contain.text', '3 tappe · 1 fatta').and('match', /km a piedi/);
+    cy.get('[data-cy="itinerary-summary"]').should('contain.text', '3 tappe · 1 fatta').invoke('text').should('match', /km a piedi/);
     stop('Castelo').should('have.class', 'timeline-entry--completed').and('contain.text', 'Fatta');
     // #248 Righe del design: la fatta ha il segno nel cerchio e l'orario nel dettaglio, le altre l'orario nel cerchio.
     stopDone('Castelo').should('have.attr', 'aria-pressed', 'true').find('.material-symbols-outlined').should('have.text', 'check');

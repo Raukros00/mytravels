@@ -74,7 +74,7 @@
   margin: 0;
   padding: 0;
   display: grid;
-  grid-template-columns: 1fr;
+  grid-template-columns: minmax(0, 1fr); /* 1fr da solo si allarga con i nomi lunghi (#180) */
   gap: var(--space-2);
   align-items: start;
 }

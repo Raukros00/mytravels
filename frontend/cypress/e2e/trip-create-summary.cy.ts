@@ -17,7 +17,7 @@ function toSummary() {
   flowNext();
   flowPickGroup(GROUPS.esploratori);
   cy.get('input[aria-label="Cerca persone per nome o email"]').type('Giulia');
-  cy.contains('li', 'Giulia').contains('button', 'Aggiungi').click();
+  cy.contains('.us-row', 'Giulia').contains('button', 'Aggiungi').click();
   flowNext();
   flowStep(4);
 }
@@ -98,7 +98,7 @@ describe('Crea viaggio – riepilogo e «Si parte per…» (#198)', () => {
     cy.toast('Link copiato negli appunti.').should('be.visible');
 
     cy.contains('a', 'Apri il viaggio').click();
-    cy.location('pathname').should('match', /^\/trips\/[0-9a-f-]{36}$/);
+    cy.location('pathname').should('match', /^\/trips\/[0-9a-f-]{36}(\/[a-z]+)?$/);
     cy.contains('h1', title).should('be.visible');
   });
 

@@ -62,7 +62,8 @@ Cypress.Commands.add('api', (user: UserRef, method: HttpMethod, url: string, bod
   return cy.apiToken(user).then(token =>
     cy
       .request({ method, url, body, headers: { Authorization: `Bearer ${token}` } })
-      .its('body'),
+      // Non .its('body'): una risposta 204 (es. DELETE) non ha corpo e .its fallirebbe.
+      .then(res => res.body),
   );
 });
 
@@ -155,8 +156,9 @@ Cypress.Commands.add('toast', (text: string | RegExp) => {
 });
 
 Cypress.Commands.add('dialog', (title: string | RegExp) => {
-  // Modale classica (.modal-title) o foglio/dialogo Mercato (.mm-title).
-  return cy.contains('[role="dialog"] .modal-title, [role="dialog"] .mm-title', title).closest('[role="dialog"]');
+  // Modale classica (.modal-title) o foglio/dialogo Mercato (.mm-title); anche le conferme (alertdialog).
+  const panel = '[role="dialog"], [role="alertdialog"]';
+  return cy.contains(panel.split(', ').flatMap(p => [`${p} .modal-title`, `${p} .mm-title`]).join(', '), title).closest(panel);
 });
 
 export {};

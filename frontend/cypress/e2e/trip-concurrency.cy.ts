@@ -1,8 +1,6 @@
-import i18n from '../../public/i18n/it.json';
 import { uniq } from '../support/e2e';
 import { DemoUser } from '../support/users';
 
-const t = i18n.groups;
 
 /**
  * Modifiche contemporanee allo stesso viaggio (#79): il secondo utente agisce via API mentre
@@ -94,11 +92,21 @@ describe('Viaggi – voto sul server', () => {
 describe('Viaggi – due sessioni sulla stessa proposta', () => {
   beforeEach(() => cy.login('admin'));
 
+  // Schermata di voto (#203). Proposta vecchia: una sola meta e una sola data, già scelte; basta «Vota».
+  const row = (section: 'Dove' | 'Quando', label: string) =>
+    cy.contains('h2', new RegExp(`^${section}$`)).closest('app-vote-options').contains('li', label);
+  const voteButton = () => cy.contains('button', /^\s*(Vota|Salva il mio voto)\s*$/);
+  function voteOnScreen() {
+    row('Dove', 'Cagliari').should('be.visible');
+    row('Quando', '1 –').should('be.visible');
+    voteButton().click();
+  }
+
   it('votare da una pagina aperta da prima non cancella le modifiche degli altri', () => {
     // 4 membri: il voto di admin non conferma la proposta.
-    groupWithProposal(['sofia', 'marco', 'luca'], 'Proposta modifiche parallele').then(({ group, proposal }) => {
-      cy.visit(`/groups/${group.id}`);
-      cy.contains('.trip-title', 'Proposta modifiche parallele').should('be.visible');
+    groupWithProposal(['sofia', 'marco', 'luca'], 'Proposta modifiche parallele').then(({ proposal }) => {
+      cy.visit(`/trips/${proposal.id}/vote`);
+      cy.contains('h1', 'Proposta modifiche parallele').should('be.visible');
 
       // Intanto sofia, da un altro browser, aggiunge un'attività e cambia le note.
       cy.api('sofia', 'POST', `/api/v1/trips/${proposal.id}/activities`, {
@@ -106,10 +114,10 @@ describe('Viaggi – due sessioni sulla stessa proposta', () => {
       });
       cy.api('sofia', 'PUT', `/api/v1/trips/${proposal.id}`, { notes: 'Note di Sofia' });
 
-      cy.intercept('POST', `/api/v1/trips/${proposal.id}/vote`).as('vote');
-      cy.contains('button', t.proposal_vote).click();
+      cy.intercept('PUT', `/api/v1/trips/${proposal.id}/proposal/vote`).as('vote');
+      voteOnScreen();
       cy.wait('@vote').its('response.statusCode').should('eq', 200);
-      cy.contains('button', t.proposal_unvote).should('be.visible');
+      cy.contains('button', 'Cambia il mio voto').should('be.visible');
 
       cy.me('admin').then(me => cy.apiUntil('admin', `/api/v1/trips/${proposal.id}`, trip => {
         expect(trip.votes).to.deep.eq([me.id]);
@@ -120,21 +128,19 @@ describe('Viaggi – due sessioni sulla stessa proposta', () => {
   });
 
   it('il voto di un altro membro arrivato nel frattempo conta: la proposta è confermata', () => {
-    // 3 membri: servono 2 voti.
-    groupWithProposal(['sofia', 'marco'], 'Proposta voto quasi simultaneo').then(({ group, proposal }) => {
-      cy.visit(`/groups/${group.id}`);
-      cy.contains('.trip-title', 'Proposta voto quasi simultaneo').should('be.visible');
-      cy.contains('.vote-count', '0 di 2').should('be.visible');
+    // 3 membri, proposta senza scadenza: vale la maggioranza, servono 2 voti.
+    groupWithProposal(['sofia', 'marco'], 'Proposta voto quasi simultaneo').then(({ proposal }) => {
+      cy.visit(`/trips/${proposal.id}/vote`);
+      cy.contains('h1', 'Proposta voto quasi simultaneo').should('be.visible');
 
-      // Sofia vota da un altro browser: la pagina di admin mostra ancora 0 voti.
+      // Sofia vota da un altro browser: la pagina di admin non lo sa ancora.
       vote('sofia', proposal.id, { voted: true });
 
-      cy.contains('button', t.proposal_vote).click();
-      cy.toast('"Proposta voto quasi simultaneo" è stato scelto dal gruppo!').should('be.visible');
-      cy.contains('.trip-title', 'Proposta voto quasi simultaneo').should('be.visible');
-      cy.contains('.proposals-title', t.proposals_title).should('not.exist');
+      cy.intercept('PUT', `/api/v1/trips/${proposal.id}/proposal/vote`).as('vote');
+      voteOnScreen();
+      cy.wait('@vote').its('response.statusCode').should('eq', 200);
 
-      cy.api('admin', 'GET', `/api/v1/trips/${proposal.id}`).then(trip => {
+      cy.apiUntil('admin', `/api/v1/trips/${proposal.id}`, trip => {
         expect(trip.votes).to.have.length(2);
         expect(trip.decision).to.eq('confirmed');
       });

@@ -11,26 +11,11 @@ describe('Mobile – header e barra in basso', () => {
     cy.login('admin');
   });
 
-  it('l\'header mostra solo il logo, al centro', () => {
+  it('niente header (#250): la pagina parte dal titolo, sotto l\'area sicura', () => {
     cy.visit('/trips');
-    cy.get('header').within(() => {
-      cy.contains('a', 'WanderBite').should('be.visible').then($logo => {
-        const r = $logo[0].getBoundingClientRect();
-        const width = $logo[0].ownerDocument.defaultView!.innerWidth;
-        // centrato (tolleranza di qualche pixel)
-        expect(Math.abs(r.left + r.width / 2 - width / 2)).to.be.lessThan(6);
-      });
-      cy.get('button[title="Notifiche"]').should('not.be.visible');
-      cy.contains('button', 'EN').should('not.be.visible');
-    });
-  });
-
-  it('l\'header su mobile non ha ombra né bordo', () => {
-    cy.visit('/trips');
-    cy.get('header').should($h => {
-      const cs = getComputedStyle($h[0]);
-      expect(cs.boxShadow).to.eq('none');
-      expect(cs.borderBottomWidth).to.eq('0px');
+    cy.get('header.wb-header').should('not.be.visible');
+    cy.contains('h1', 'I tuoi viaggi').should('be.visible').then($h => {
+      expect($h[0].getBoundingClientRect().top, 'titolo in cima alla pagina').to.be.lessThan(80);
     });
   });
 

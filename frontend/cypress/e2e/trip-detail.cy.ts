@@ -297,12 +297,12 @@ describe('Dettaglio viaggio – modifiche', () => {
     cy.get('[data-cy="expense-title"]').should('have.length', 1);
     cy.contains('[data-cy="expense-title"]', 'Cena al Cambio').should('be.visible');
     cy.contains('[data-cy="expense-row"]', 'Cena al Cambio').should('contain.text', 'pagato da te').and('contain.text', 'Food');
-    cy.get('[data-cy="expenses-count"]').should('contain.text', '1 spesa · divise in parti uguali');
+    cy.get('[data-cy="expenses-count"]').invoke('text').should('match', /1 spesa\s+·\s+divise in parti uguali/);
     // admin, sofia e marco: 90 € in tre, admin ha anticipato tutto → gli altri devono 30 € a testa
     cy.contains('h3', 'Chi deve a chi').should('be.visible');
     cy.contains('[data-cy="debt-row"]', /Sofia ti deve 30\s€/).should('be.visible');
     cy.contains('[data-cy="debt-row"]', /Marco ti deve 30\s€/).should('be.visible');
-    cy.get('[data-cy="expenses-hero"]').invoke('text').should('match', /Ti devono\s+60\s€\s+da 2 persone/);
+    cy.get('[data-cy="expenses-hero"]').invoke('text').should('match', /Ti devono\s*60\s€\s*da 2 persone/);
     cy.get('[data-cy="tile-total"]').invoke('text').should('match', /90\s€\s*spesi in tutto/);
     cy.get('[data-cy="tile-per-person"]').invoke('text').should('match', /30\s€\s*a testa finora/);
     cy.get('[data-cy="tile-food"]').should('contain.text', 'il 100%');

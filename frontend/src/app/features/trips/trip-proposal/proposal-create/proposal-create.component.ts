@@ -168,7 +168,9 @@ export class ProposalCreateComponent {
     const before = this.mete().length;
     this.mete.update(list => addUniqueName(list, meta));
     if (this.mete().length === before) {
-      this.toast.info(`${meta.name} è già tra le mete in gara.`);
+      // Il nome com'è in lista ("Matera"), non come è stato scritto ("matera").
+      const same = this.mete().find(m => m.name.trim().toLocaleLowerCase('it-IT') === meta.name.trim().toLocaleLowerCase('it-IT'));
+      this.toast.info(`${same?.name ?? meta.name} è già tra le mete in gara.`);
       return;
     }
     if (meta.place) {

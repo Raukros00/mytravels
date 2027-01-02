@@ -90,6 +90,16 @@ export class TripExpenseModalComponent {
       if (!this.isOpen()) return;
       untracked(() => this.resetForm());
     });
+    // La regola «Dividi le spese in parti uguali» (#234) può arrivare dal server dopo l'apertura:
+    // una spesa nuova ancora da compilare segue la regola appena nota.
+    effect(() => {
+      const equal = this.splitEqually();
+      untracked(() => {
+        if (this.isOpen() && !this.expense() && Object.keys(this.customInputs()).length === 0) {
+          this.mode.set(equal ? 'equal' : 'custom');
+        }
+      });
+    });
   }
 
   private resetForm(): void {

@@ -57,6 +57,8 @@ describe('Unisciti con un codice (#207)', () => {
     tripWithCode().then(({ trip, code, group }) => {
       newUser().then(user => {
         cy.login(user);
+        // Il foglio «Nuovo viaggio» è il «+» della barra in basso, solo su telefono.
+        cy.viewport('iphone-x');
         cy.visit('/trips');
         cy.get('nav[aria-label="Navigazione"]').find('button[aria-label="Nuovo viaggio"]').click();
         cy.dialog('Nuovo viaggio').contains('a', 'Unisciti con un codice').click();

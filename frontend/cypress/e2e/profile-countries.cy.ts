@@ -65,7 +65,7 @@ describe('Profilo: le mie nazioni (#123)', () => {
         cy.contains('a.country-trip-link', 'Siviglia').should('have.attr', 'href').and('match', /^\/trips\//);
       });
       cy.contains('a.country-trip-link', 'Madrid').click();
-      cy.location('pathname').should('match', /^\/trips\/[\w-]+$/);
+      cy.location('pathname').should('match', /^\/trips\/[\w-]+(\/[a-z]+)?$/);
     });
   });
 

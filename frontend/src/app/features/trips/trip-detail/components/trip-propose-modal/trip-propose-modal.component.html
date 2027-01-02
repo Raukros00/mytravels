@@ -37,7 +37,7 @@
         <div class="tpm__field">
           <label class="tpm__label" for="propose_deadline">{{ 'trip.food.propose.deadline' | translate }}</label>
           <input id="propose_deadline" class="tpm__input" type="datetime-local" [value]="deadline()"
-            (change)="deadline.set(value($event))" [attr.aria-invalid]="deadlineMissing()"
+            (input)="deadline.set(value($event))" (change)="deadline.set(value($event))" [attr.aria-invalid]="deadlineMissing()"
             aria-describedby="propose_deadline_hint">
         </div>
       </div>

@@ -52,13 +52,9 @@ describe('Autenticazione (modale)', () => {
     describe('su mobile', () => {
       beforeEach(() => cy.viewport('iphone-x'));
 
-      it('l\'header mostra solo il logo; Esplora e Accedi sono nella barra in basso', () => {
+      it('niente header (#250); Esplora e Accedi sono nella barra in basso', () => {
         cy.visit('/explore');
-        cy.get('header').within(() => {
-          cy.contains('a', 'WanderBite').should('be.visible');
-          cy.contains('a', 'Esplora').should('not.be.visible');
-          cy.get('button[aria-label="Accedi o registrati"]').should('not.be.visible');
-        });
+        cy.get('header.wb-header').should('not.be.visible');
         cy.get('nav[aria-label="Navigazione"]').within(() => {
           cy.contains('a', 'Esplora').should('be.visible');
           cy.contains('a', 'Viaggi').should('not.exist');

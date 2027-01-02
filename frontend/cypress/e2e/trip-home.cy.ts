@@ -207,7 +207,7 @@ describe('In viaggio – homepage durante il viaggio', () => {
       cy.get('[data-cy="trip-recap"]').should('not.exist');
 
       cy.reload();
-      cy.contains('h1', 'Viaggi').should('be.visible');
+      cy.contains('h1', 'I tuoi viaggi').should('be.visible');
       cy.get('[data-cy="trip-recap"]').should('not.exist');
     });
   });

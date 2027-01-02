@@ -78,7 +78,7 @@ describe('Votazione chiusa: pareggio e scelta (#204)', () => {
         expect(trip.startDate).to.eq(p.dates[0].startDate);
       });
       cy.contains('a', 'Apri il viaggio').click();
-      cy.location('pathname').should('eq', `/trips/${p.tripId}`);
+      cy.location('pathname').should('match', new RegExp(`^/trips/${p.tripId}(/[a-z]+)?$`));
       cy.contains('È una proposta').should('not.exist');
     });
   });

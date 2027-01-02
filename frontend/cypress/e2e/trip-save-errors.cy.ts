@@ -64,8 +64,10 @@ describe('Viaggi – creazione con errori del server', () => {
     // Nessuna traccia del viaggio: né in lista, né nella cache del browser.
     cy.window().then(win => expect(win.localStorage.getItem('wb_trips') ?? '').not.to.contain(title));
     cy.visit('/trips');
-    cy.contains('.trip-title', /.+/).should('exist');
-    cy.contains('.trip-title', title).should('not.exist');
+    // Home «I tuoi viaggi» (#192): caricata (c'è almeno un viaggio dei dati demo), senza il viaggio fantasma.
+    cy.contains('h1', 'I tuoi viaggi').should('be.visible');
+    cy.get('main a[href^="/trips/"]').should('have.length.greaterThan', 0);
+    cy.contains(title).should('not.exist');
   });
 
   it('mentre il server salva il pulsante è bloccato; il viaggio si apre con l\'id definitivo', () => {
