@@ -164,4 +164,24 @@ describe('Oggi – il viaggio in corso (#230)', () => {
     pollRow().find('button[aria-label^="Vota"]').each($b => expect($b[0].getBoundingClientRect().height).to.be.gte(44));
     cy.document().then(doc => expect(doc.documentElement.scrollWidth).to.be.lte(doc.documentElement.clientWidth));
   });
+
+  it('su telefono «Adesso» è una fascia sotto la testata: a tutta larghezza, arrotondata solo in basso', () => {
+    cy.viewport('iphone-x');
+    openToday(trip);
+    cy.get('[data-cy="live-now"] .now-hero').should('be.visible').then($hero => {
+      const hero = $hero[0];
+      const win = hero.ownerDocument.defaultView!;
+      const rect = hero.getBoundingClientRect();
+      const css = win.getComputedStyle(hero);
+      expect(rect.left, 'bordo sinistro dello schermo').to.be.closeTo(0, 1);
+      expect(rect.right, 'bordo destro dello schermo').to.be.closeTo(hero.ownerDocument.documentElement.clientWidth, 1);
+      expect(css.borderTopLeftRadius).to.eq('0px');
+      expect(css.borderTopRightRadius).to.eq('0px');
+      expect(css.borderBottomLeftRadius).to.eq('32px');
+      expect(css.borderBottomRightRadius).to.eq('32px');
+      // Attaccata alla testata del viaggio: è il primo blocco della sezione.
+      cy.get('app-trip-header').then($h => expect(rect.top).to.be.closeTo($h[0].getBoundingClientRect().bottom, 1));
+    });
+    cy.document().then(doc => expect(doc.documentElement.scrollWidth).to.be.lte(doc.documentElement.clientWidth));
+  });
 });
